@@ -177,6 +177,10 @@ public class MacroFlowAtlasTests
 
         var logs = await scanner.GetLogsAsync(10);
         Assert.Contains(logs, l => l.SourceName == "UnitTest Custom Feed");
+
+        var status = await scanner.GetStatusAsync();
+        Assert.True(status.IntervalHours >= 1);
+        Assert.True(status.TotalScans >= 1);
     }
 
     [Fact]

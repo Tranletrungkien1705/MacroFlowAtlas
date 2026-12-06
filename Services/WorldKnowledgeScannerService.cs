@@ -15,6 +15,7 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
     private readonly AppDbContext _db;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IForecastEngineService _forecastEngine;
+    private readonly AutoScannerRuntimeState? _runtimeState;
 
     private static readonly Dictionary<string, string> Iso3ToGeoCode = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -42,11 +43,13 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
     public WorldKnowledgeScannerService(
         AppDbContext db,
         IHttpClientFactory httpClientFactory,
-        IForecastEngineService forecastEngine)
+        IForecastEngineService forecastEngine,
+        AutoScannerRuntimeState? runtimeState = null)
     {
         _db = db;
         _httpClientFactory = httpClientFactory;
         _forecastEngine = forecastEngine;
+        _runtimeState = runtimeState;
     }
 
     /// <inheritdoc />
@@ -152,6 +155,7 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
             ? "Success"
             : (liveHits > 0 ? "PartialFallback" : "FallbackCalibrated");
 
+        var trigger = string.IsNullOrWhiteSpace(request.Trigger) ? "Manual" : request.Trigger.Trim();
         var log = new ScanJobLog
         {
             SourceName = "WorldBank Open Data API v2",
@@ -160,11 +164,19 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
             RecordsInserted = inserted,
             RecordsUpdated = updated,
             Status = status,
-            Message = $"Đã quét {isoList.Count} quốc gia (Live API: {liveHits}, Calibrated Fallback: {fallbackHits}). Cập nhật {updated} và thêm mới {inserted} bản ghi."
+            Trigger = trigger,
+            Message = $"[{trigger}] Đã quét {isoList.Count} quốc gia (Live API: {liveHits}, Calibrated Fallback: {fallbackHits}). Cập nhật {updated} và thêm mới {inserted} bản ghi."
         };
 
         _db.ScanJobLogs.Add(log);
         await _db.SaveChangesAsync(ct);
+
+        if (_runtimeState != null)
+        {
+            _runtimeState.LastRunAtUtc = log.FinishedAtUtc;
+            _runtimeState.LastRecordsUpdated = inserted + updated;
+        }
+
         return log;
     }
 
@@ -240,6 +252,50 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
             .OrderByDescending(x => x.StartedAtUtc)
             .Take(Math.Clamp(take, 1, 100))
             .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<ScannerStatusDto> GetStatusAsync(CancellationToken ct = default)
+    {
+        var state = _runtimeState ?? new AutoScannerRuntimeState();
+        int totalScans = 0;
+        ScanJobLog? latestLog = null;
+
+        try
+        {
+            totalScans = await _db.ScanJobLogs.CountAsync(ct);
+            latestLog = await _db.ScanJobLogs.AsNoTracking()
+                .OrderByDescending(x => x.FinishedAtUtc)
+                .FirstOrDefaultAsync(ct);
+        }
+        catch
+        {
+            // An toàn khi DB đang khởi tạo bất đồng bộ
+        }
+
+        DateTime? rawLastRun = state.LastRunAtUtc ?? latestLog?.FinishedAtUtc;
+        DateTime? lastRunAt = rawLastRun.HasValue
+            ? DateTime.SpecifyKind(rawLastRun.Value, DateTimeKind.Utc)
+            : null;
+        var lastRecordsUpdated = state.LastRecordsUpdated
+                                 ?? (latestLog != null ? latestLog.RecordsInserted + latestLog.RecordsUpdated : 0);
+
+        DateTime? rawNextRun = state.AutoScanEnabled
+            ? state.NextRunAtUtc ?? (lastRunAt?.AddHours(state.IntervalHours) ?? DateTime.UtcNow.AddSeconds(20))
+            : null;
+        DateTime? nextRunAt = rawNextRun.HasValue
+            ? DateTime.SpecifyKind(rawNextRun.Value, DateTimeKind.Utc)
+            : null;
+
+        return new ScannerStatusDto
+        {
+            AutoScanEnabled = state.AutoScanEnabled,
+            IntervalHours = state.IntervalHours,
+            LastRunAt = lastRunAt,
+            LastRecordsUpdated = lastRecordsUpdated,
+            TotalScans = totalScans,
+            NextRunAt = nextRunAt
+        };
     }
 
     private async Task<(int Inserted, int Updated)> UpsertSingleMetricAsync(

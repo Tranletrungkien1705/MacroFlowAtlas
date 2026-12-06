@@ -582,6 +582,10 @@ public class ScanJobLog
     [Required, MaxLength(32)]
     public string Status { get; set; } = "Success";
 
+    /// <summary>Nguồn kích hoạt phiên quét (Manual, BaselineSeed, Auto-Scheduled (6h)).</summary>
+    [MaxLength(64)]
+    public string Trigger { get; set; } = "Manual";
+
     /// <summary>Thông điệp chi tiết kết quả phiên quét.</summary>
     [MaxLength(1000)]
     public string Message { get; set; } = string.Empty;

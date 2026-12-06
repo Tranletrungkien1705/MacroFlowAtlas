@@ -143,3 +143,8 @@ export function syncWorldBankScanner(payload = {}) {
 export function fetchScannerLogs() {
   return requestJson('/scanner/logs?take=20');
 }
+
+/** Lấy trạng thái bộ quét dữ liệu World Bank Open Data API tự động. */
+export function fetchScannerStatus() {
+  return requestJson('/scanner/status');
+}

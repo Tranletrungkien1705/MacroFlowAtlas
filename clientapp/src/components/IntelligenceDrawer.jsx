@@ -162,6 +162,7 @@ export default function IntelligenceDrawer({
   sectors,
   subIndustries,
   scannerLogs,
+  scannerStatus,
   busyAction,
   onSyncWorldBank,
   onRecomputeForecast,
@@ -251,8 +252,7 @@ export default function IntelligenceDrawer({
         <button
           type="button"
           data-testid="drawer-open-btn"
-          className="pill-btn primary"
-          style={{ position: 'absolute', top: 76, left: 12, zIndex: 960 }}
+          className="pill-btn primary drawer-toggle-pill"
           onClick={onToggleOpen}
         >
           ☰ Mở Bảng Phân tích
@@ -754,7 +754,47 @@ export default function IntelligenceDrawer({
           {activeTab === 'scanner' && (
             <>
               <div className="card-box">
-                <div className="card-title"><span>Bộ quét Tri thức Thế giới (World Bank API)</span></div>
+                <div className="card-title">
+                  <span>Bộ quét Tri thức Thế giới (World Bank API)</span>
+                </div>
+                <div
+                  data-testid="scanner-autoscan-badge"
+                  className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
+                  style={{ marginBottom: 8, cursor: 'default' }}
+                >
+                  <span
+                    className="autoscan-dot"
+                    style={scannerStatus?.autoScanEnabled === false ? { background: '#94a3b8', boxShadow: 'none' } : undefined}
+                  />
+                  <span>
+                    Tự động quét World Bank API:{' '}
+                    {scannerStatus?.autoScanEnabled === false
+                      ? 'Tắt'
+                      : `Bật · ${scannerStatus?.intervalHours || 6}h/lần`}
+                  </span>
+                </div>
+                {scannerStatus && (
+                  <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 8, lineHeight: 1.5 }}>
+                    <div>
+                      Lần quét gần nhất:{' '}
+                      <strong>
+                        {scannerStatus.lastRunAt
+                          ? new Date(scannerStatus.lastRunAt).toLocaleString('vi-VN')
+                          : 'Chờ chu kỳ đầu (~20s)'}
+                      </strong>
+                      {' · '}Cập nhật: <strong>{scannerStatus.lastRecordsUpdated ?? 0}</strong> bản ghi
+                    </div>
+                    <div>
+                      Tổng lượt quét: <strong>{scannerStatus.totalScans ?? 0}</strong>
+                      {scannerStatus.nextRunAt && (
+                        <>
+                          {' · '}Kế tiếp:{' '}
+                          <strong>{new Date(scannerStatus.nextRunAt).toLocaleString('vi-VN')}</strong>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <p style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 0 }}>
                   Quét chỉ số tăng trưởng GDP & cơ cấu dịch vụ từ World Bank Open Data API v2, tự động hiệu chuẩn và tính lại dự báo 2027–2036.
                 </p>
@@ -827,9 +867,16 @@ export default function IntelligenceDrawer({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11 }}>
                   {(scannerLogs || []).slice(0, 5).map((log) => (
                     <div key={log.id} style={{ padding: '6px 8px', background: 'rgba(6,11,20,0.6)', borderRadius: 8, border: '1px solid rgba(148,163,184,0.12)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, gap: 6 }}>
                         <span style={{ color: '#e2e8f0' }}>{log.sourceName}</span>
-                        <span style={{ color: log.status === 'Success' ? '#4ade80' : '#fbbf24' }}>{log.status}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          {log.trigger && (
+                            <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.16)', color: '#7dd3fc' }}>
+                              {log.trigger}
+                            </span>
+                          )}
+                          <span style={{ color: log.status === 'Success' ? '#4ade80' : '#fbbf24' }}>{log.status}</span>
+                        </span>
                       </div>
                       <div style={{ color: '#94a3b8', marginTop: 2 }}>{log.message}</div>
                     </div>

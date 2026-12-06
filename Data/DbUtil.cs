@@ -8,6 +8,24 @@ namespace MacroFlowAtlas.Data;
 public static class DbUtil
 {
     /// <summary>
+    /// Kiểm tra chuỗi kết nối thô hoặc Npgsql có trỏ tới PostgreSQL hay không.
+    /// </summary>
+    public static bool IsPostgres(string? rawConnection)
+    {
+        if (string.IsNullOrWhiteSpace(rawConnection)) return false;
+        var raw = rawConnection.Trim();
+        return raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+               || raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)
+               || (raw.Contains("Host=", StringComparison.OrdinalIgnoreCase)
+                   && raw.Contains("Database=", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Kiểm tra cấu hình hiện tại có sử dụng PostgreSQL hay không.
+    /// </summary>
+    public static bool IsPostgres(IConfiguration configuration) => ResolveConnection(configuration).UsePostgres;
+
+    /// <summary>
     /// Xác định chuỗi kết nối ưu tiên từ biến môi trường CONNECTION_STRING, DATABASE_URL hoặc appsettings,
     /// tự động nhận diện PostgreSQL (Neon) hoặc fallback về SQLite cục bộ.
     /// </summary>
@@ -27,8 +45,7 @@ public static class DbUtil
             return (true, ConvertPostgresUriToNpgsql(raw));
         }
 
-        if (raw.Contains("Host=", StringComparison.OrdinalIgnoreCase) &&
-            raw.Contains("Database=", StringComparison.OrdinalIgnoreCase))
+        if (IsPostgres(raw))
         {
             return (true, raw);
         }
@@ -83,7 +100,8 @@ public static class DbUtil
                 "ALTER TABLE \"SectorFlowEdges\" ADD COLUMN \"SubIndustryCode\" TEXT NULL;",
                 "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"GlobalTrajectoryScore\" REAL NOT NULL DEFAULT 75;",
                 "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"LocalMaturityNote\" TEXT NOT NULL DEFAULT '';",
-                "ALTER TABLE \"IndustryTransitions\" ADD COLUMN \"ModernAnalog\" TEXT NOT NULL DEFAULT '';"
+                "ALTER TABLE \"IndustryTransitions\" ADD COLUMN \"ModernAnalog\" TEXT NOT NULL DEFAULT '';",
+                "ALTER TABLE \"ScanJobLogs\" ADD COLUMN \"Trigger\" TEXT NOT NULL DEFAULT 'Manual';"
             })
             {
                 try
@@ -93,6 +111,23 @@ public static class DbUtil
                 catch
                 {
                     // Cột hoặc bảng chưa/đã tồn tại
+                }
+            }
+        }
+        else if (db.Database.IsNpgsql())
+        {
+            foreach (var alterSql in new[]
+            {
+                "ALTER TABLE \"ScanJobLogs\" ADD COLUMN IF NOT EXISTS \"Trigger\" character varying(64) NOT NULL DEFAULT 'Manual';"
+            })
+            {
+                try
+                {
+                    await db.Database.ExecuteSqlRawAsync(alterSql);
+                }
+                catch
+                {
+                    // Bỏ qua an toàn nếu bảng chưa khởi tạo xong
                 }
             }
         }

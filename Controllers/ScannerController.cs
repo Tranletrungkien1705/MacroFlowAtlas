@@ -58,4 +58,14 @@ public class ScannerController : ControllerBase
         var logs = await _scanner.GetLogsAsync(take, ct);
         return Ok(logs);
     }
+
+    /// <summary>
+    /// Trả về trạng thái cấu hình và lịch chạy của bộ quét World Bank Open Data API tự động.
+    /// </summary>
+    [HttpGet("status")]
+    public async Task<IActionResult> GetStatus(CancellationToken ct = default)
+    {
+        var status = await _scanner.GetStatusAsync(ct);
+        return Ok(status);
+    }
 }

@@ -44,18 +44,24 @@ export default function WindyFlowCanvas({ map, flows, activeSector, selectedGeoC
     // Khởi tạo trạng thái hạt chuyển động độc lập theo từng cạnh dòng chảy
     const particleOffsets = Array.from({ length: 14 }, (_, i) => i / 14);
 
+    let lastW = 0;
+    let lastH = 0;
+
     const resize = () => {
       const size = map.getSize();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, size.x * dpr);
-      canvas.height = Math.max(1, size.y * dpr);
-      canvas.style.width = `${size.x}px`;
-      canvas.style.height = `${size.y}px`;
+      const targetW = Math.max(1, Math.round(size.x * dpr));
+      const targetH = Math.max(1, Math.round(size.y * dpr));
+      if (targetW !== lastW || targetH !== lastH) {
+        lastW = targetW;
+        lastH = targetH;
+        canvas.width = targetW;
+        canvas.height = targetH;
+        canvas.style.width = `${size.x}px`;
+        canvas.style.height = `${size.y}px`;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-
-    resize();
-    map.on('resize move zoom viewreset', resize);
 
     const drawGridFallback = (width, height) => {
       ctx.save();
@@ -80,7 +86,7 @@ export default function WindyFlowCanvas({ map, flows, activeSector, selectedGeoC
       ctx.restore();
     };
 
-    const renderFrame = () => {
+    const drawScene = (advanceTick = true) => {
       const size = map.getSize();
       const width = size.x;
       const height = size.y;
@@ -89,7 +95,9 @@ export default function WindyFlowCanvas({ map, flows, activeSector, selectedGeoC
       drawGridFallback(width, height);
 
       const currentFlows = flowsRef.current || [];
-      tick += 0.012;
+      if (advanceTick) {
+        tick += 0.012;
+      }
 
       for (let fIdx = 0; fIdx < currentFlows.length; fIdx++) {
         const edge = currentFlows[fIdx];
@@ -180,7 +188,18 @@ export default function WindyFlowCanvas({ map, flows, activeSector, selectedGeoC
 
         ctx.restore();
       }
+    };
 
+    const onMapTransform = () => {
+      drawScene(false);
+    };
+
+    resize();
+    map.on('resize viewreset', resize);
+    map.on('move zoom moveend zoomend', onMapTransform);
+
+    const renderFrame = () => {
+      drawScene(true);
       animId = requestAnimationFrame(renderFrame);
     };
 
@@ -188,13 +207,15 @@ export default function WindyFlowCanvas({ map, flows, activeSector, selectedGeoC
 
     return () => {
       cancelAnimationFrame(animId);
-      map.off('resize move zoom viewreset', resize);
+      map.off('resize viewreset', resize);
+      map.off('move zoom moveend zoomend', onMapTransform);
     };
   }, [map, activeSector]);
 
   return (
     <canvas
       ref={canvasRef}
+      className="windy-flow-canvas"
       data-testid="windy-flow-canvas"
       style={{
         position: 'absolute',

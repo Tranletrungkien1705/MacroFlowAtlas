@@ -81,6 +81,7 @@ public static partial class MacroSeeder
                 RecordsInserted = await db.SectorAnnualMetrics.CountAsync() + await db.SectorFlowEdges.CountAsync(),
                 RecordsUpdated = 0,
                 Status = "Success",
+                Trigger = "BaselineSeed",
                 Message = "Khởi tạo thành công bản đồ luồng đa cấp (-3000 TCN -> 2036), 28 phân ngành và hệ thống tri thức."
             });
             await db.SaveChangesAsync();

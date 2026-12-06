@@ -418,6 +418,33 @@ public class ScannerSyncRequest
 
     /// <summary>Có tự động tính lại dự báo 2027-2036 sau khi đồng bộ hay không.</summary>
     public bool RecomputeForecastAfterSync { get; set; } = true;
+
+    /// <summary>Nguồn kích hoạt phiên quét (Manual hoặc Auto-Scheduled (6h)).</summary>
+    public string Trigger { get; set; } = "Manual";
+}
+
+/// <summary>
+/// Trạng thái hiện tại của dịch vụ quét dữ liệu tự động World Bank API.
+/// </summary>
+public class ScannerStatusDto
+{
+    /// <summary>Trạng thái bật/tắt quét tự động theo lịch.</summary>
+    public bool AutoScanEnabled { get; set; }
+
+    /// <summary>Chu kỳ quét tự động tính theo giờ.</summary>
+    public int IntervalHours { get; set; }
+
+    /// <summary>Thời điểm hoàn thành lượt quét gần nhất (UTC).</summary>
+    public DateTime? LastRunAt { get; set; }
+
+    /// <summary>Tổng số bản ghi được thêm/cập nhật ở lượt quét gần nhất.</summary>
+    public int LastRecordsUpdated { get; set; }
+
+    /// <summary>Tổng số phiên quét đã ghi nhận trong ScanJobLogs.</summary>
+    public int TotalScans { get; set; }
+
+    /// <summary>Thời điểm dự kiến thực hiện lượt quét tự động tiếp theo (UTC).</summary>
+    public DateTime? NextRunAt { get; set; }
 }
 
 /// <summary>

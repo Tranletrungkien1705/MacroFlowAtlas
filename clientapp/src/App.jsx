@@ -10,6 +10,7 @@ import {
   fetchKnowledgeDossiers,
   fetchMacroEvents,
   fetchScannerLogs,
+  fetchScannerStatus,
   fetchSectors,
   fetchServiceAnalysis,
   fetchSubIndustries,
@@ -93,8 +94,9 @@ export default function App() {
   });
   const [events, setEvents] = useState([]);
   const [scannerLogs, setScannerLogs] = useState([]);
+  const [scannerStatus, setScannerStatus] = useState(null);
 
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('services');
   const [busyAction, setBusyAction] = useState('');
   const [toastMsg, setToastMsg] = useState('');
@@ -114,7 +116,15 @@ export default function App() {
       minZoom: 2,
       maxZoom: 17,
       zoomControl: false,
-      worldCopyJump: true
+      worldCopyJump: true,
+      dragging: true,
+      inertia: true,
+      inertiaDeceleration: 2400,
+      inertiaMaxSpeed: 1800,
+      scrollWheelZoom: true,
+      doubleClickZoom: true,
+      touchZoom: true,
+      boxZoom: true
     });
 
     const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
@@ -130,14 +140,28 @@ export default function App() {
     const markerLayer = L.layerGroup().addTo(map);
     markerLayerRef.current = markerLayer;
     mapInstanceRef.current = map;
+    window.__macroflowMap = map;
 
+    const syncMapMeta = () => {
+      if (mapContainerRef.current) {
+        const c = map.getCenter();
+        mapContainerRef.current.setAttribute('data-center', `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`);
+        mapContainerRef.current.setAttribute('data-zoom', String(map.getZoom()));
+      }
+    };
+    syncMapMeta();
+    map.on('move moveend', syncMapMeta);
     map.on('zoomend', () => {
       setZoomLevel(map.getZoom());
+      syncMapMeta();
     });
 
     setMapReady(map);
 
     return () => {
+      if (window.__macroflowMap === map) {
+        delete window.__macroflowMap;
+      }
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -145,12 +169,19 @@ export default function App() {
 
   // 2. Tải danh mục nút địa lý, 8 nhóm ngành & 28+ phân ngành cụ thể
   useEffect(() => {
-    Promise.all([fetchGeoNodes(), fetchSectors(), fetchSubIndustries(), fetchScannerLogs()])
-      .then(([nodesData, sectorsData, subsData, logsData]) => {
+    Promise.all([
+      fetchGeoNodes(),
+      fetchSectors(),
+      fetchSubIndustries(),
+      fetchScannerLogs(),
+      fetchScannerStatus().catch(() => null)
+    ])
+      .then(([nodesData, sectorsData, subsData, logsData, statusData]) => {
         setAllNodes(nodesData);
         setSectors(sectorsData);
         setSubIndustries(subsData);
         setScannerLogs(logsData);
+        if (statusData) setScannerStatus(statusData);
       })
       .catch((err) => showToast(`Lỗi khởi tạo dữ liệu: ${err.message}`));
   }, []);
@@ -308,12 +339,14 @@ export default function App() {
     setBusyAction('sync');
     try {
       const log = await syncWorldBankScanner({ recomputeForecastAfterSync: true });
-      const [logs, fcData] = await Promise.all([
+      const [logs, fcData, statusData] = await Promise.all([
         fetchScannerLogs(),
-        fetchForecastSeries(selectedGeoCode, activeSector === 'ALL' ? 'SERVICES' : activeSector, scenario)
+        fetchForecastSeries(selectedGeoCode, activeSector === 'ALL' ? 'SERVICES' : activeSector, scenario),
+        fetchScannerStatus().catch(() => null)
       ]);
       setScannerLogs(logs);
       setForecast(fcData);
+      if (statusData) setScannerStatus(statusData);
       showToast(`Quét tri thức hoàn tất: ${log.status}`);
     } catch (err) {
       showToast(`Lỗi quét World Bank: ${err.message}`);
@@ -452,6 +485,27 @@ export default function App() {
         </nav>
 
         <div className="hud-actions glass-panel" style={{ padding: '6px 10px', borderRadius: 14 }}>
+          <button
+            type="button"
+            data-testid="topbar-autoscan-badge"
+            className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
+            title="Nhấn để mở bảng trạng thái quét tự động World Bank Open Data API"
+            onClick={() => {
+              setActiveTab('scanner');
+              setDrawerOpen(true);
+            }}
+          >
+            <span
+              className="autoscan-dot"
+              style={scannerStatus?.autoScanEnabled === false ? { background: '#94a3b8', boxShadow: 'none' } : undefined}
+            />
+            <span>
+              Tự động quét World Bank API:{' '}
+              {scannerStatus?.autoScanEnabled === false
+                ? 'Tắt'
+                : `Bật · ${scannerStatus?.intervalHours || 6}h/lần`}
+            </span>
+          </button>
           <span style={{ fontSize: 11, color: '#94a3b8' }} data-testid="zoom-level-indicator">
             Zoom {Math.round(zoomLevel)} · Cấp {displayLevel}
           </span>
@@ -491,6 +545,7 @@ export default function App() {
         sectors={sectors}
         subIndustries={subIndustries}
         scannerLogs={scannerLogs}
+        scannerStatus={scannerStatus}
         busyAction={busyAction}
         onSyncWorldBank={handleSyncWorldBank}
         onRecomputeForecast={handleRecomputeForecast}

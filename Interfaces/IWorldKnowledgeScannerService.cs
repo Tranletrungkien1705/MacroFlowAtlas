@@ -35,4 +35,11 @@ public interface IWorldKnowledgeScannerService
     /// <param name="ct">Token hủy bất đồng bộ.</param>
     /// <returns>Danh sách nhật ký quét.</returns>
     Task<List<ScanJobLog>> GetLogsAsync(int take = 25, CancellationToken ct = default);
+
+    /// <summary>
+    /// Lấy trạng thái hiện tại của dịch vụ quét tự động World Bank Open Data API.
+    /// </summary>
+    /// <param name="ct">Token hủy bất đồng bộ.</param>
+    /// <returns>Thông tin trạng thái quét tự động và phiên quét gần nhất.</returns>
+    Task<ScannerStatusDto> GetStatusAsync(CancellationToken ct = default);
 }
