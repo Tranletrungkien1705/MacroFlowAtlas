@@ -12,17 +12,19 @@ namespace MacroFlowAtlas.Controllers;
 public class HealthController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly ILogger<HealthController> _logger;
 
     /// <summary>
     /// Khởi tạo HealthController.
     /// </summary>
-    public HealthController(AppDbContext db)
+    public HealthController(AppDbContext db, ILogger<HealthController> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     /// <summary>
-    /// Trả về trạng thái hệ thống, loại DB đang chạy và tổng số bản ghi địa lý/luồng/chỉ số.
+    /// Trả về trạng thái hệ thống, loại DB đang chạy và tổng số bản ghi địa lý/luồng/chỉ số/sản phẩm.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetHealth(CancellationToken ct)
@@ -34,6 +36,7 @@ public class HealthController : ControllerBase
             var wardCount = await _db.GeoNodes.CountAsync(x => x.Level == 4, ct);
             var flowCount = await _db.SectorFlowEdges.CountAsync(ct);
             var metricCount = await _db.SectorAnnualMetrics.CountAsync(ct);
+            var productCount = await _db.EconomicProducts.CountAsync(ct);
 
             return Ok(new
             {
@@ -43,11 +46,13 @@ public class HealthController : ControllerBase
                 vietnamWards = wardCount,
                 flowEdges = flowCount,
                 annualMetrics = metricCount,
+                economicProducts = productCount,
                 utc = DateTime.UtcNow
             });
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Health check chạy trong lúc DB đang khởi tạo schema.");
             // Trong những giây đầu khởi tạo schema bất đồng bộ trên PostgreSQL vẫn trả 200 cho Render health check
             return Ok(new
             {
@@ -57,6 +62,7 @@ public class HealthController : ControllerBase
                 vietnamWards = 0,
                 flowEdges = 0,
                 annualMetrics = 0,
+                economicProducts = 0,
                 utc = DateTime.UtcNow
             });
         }

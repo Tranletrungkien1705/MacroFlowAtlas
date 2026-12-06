@@ -49,6 +49,9 @@ public class AppDbContext : DbContext
     /// <summary>Bảng nhật ký các phiên quét tri thức.</summary>
     public DbSet<ScanJobLog> ScanJobLogs => Set<ScanJobLog>();
 
+    /// <summary>Bảng danh mục sản phẩm, hàng hóa và dịch vụ kinh tế chiến lược toàn cầu và Việt Nam.</summary>
+    public DbSet<EconomicProduct> EconomicProducts => Set<EconomicProduct>();
+
     /// <summary>Cấu hình khóa và chỉ mục truy vấn nhanh.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +121,14 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ScanJobLog>(entity =>
         {
             entity.HasIndex(x => x.StartedAtUtc);
+        });
+
+        modelBuilder.Entity<EconomicProduct>(entity =>
+        {
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasIndex(x => new { x.SectorCode, x.SubIndustryCode });
+            entity.HasIndex(x => x.InvestmentVerdict);
+            entity.HasIndex(x => x.EraTag);
         });
     }
 }

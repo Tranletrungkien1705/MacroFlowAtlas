@@ -148,3 +148,34 @@ export function fetchScannerLogs() {
 export function fetchScannerStatus() {
   return requestJson('/scanner/status');
 }
+
+/** Lấy danh mục sản phẩm kinh tế chiến lược (64+ sản phẩm across 8 ngành & các thời kỳ). */
+export function fetchProducts({ sectorCode = 'ALL', regionCode = '', era = 'ALL', q = '', verdict = 'ALL' } = {}) {
+  const params = new URLSearchParams();
+  if (sectorCode && sectorCode !== 'ALL') params.set('sectorCode', sectorCode);
+  if (regionCode && regionCode !== 'ALL') params.set('regionCode', regionCode);
+  if (era && era !== 'ALL') params.set('era', era);
+  if (q && q.trim()) params.set('q', q.trim());
+  if (verdict && verdict !== 'ALL') params.set('verdict', verdict);
+  return requestJson(`/products?${params.toString()}`);
+}
+
+/** Lấy chi tiết một sản phẩm theo mã định danh Code. */
+export function fetchProductByCode(code) {
+  return requestJson(`/products/${encodeURIComponent(code)}`);
+}
+
+/** Lấy hồ sơ chi tiết địa bàn gồm sản phẩm chủ lực (topProducts) và chỉ số ngành. */
+export function fetchRegionDetail(geoCode, year = 2026) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/detail?year=${year}`);
+}
+
+/** Lấy thông số tổng quan hệ thống (/api/v1/health). */
+export function fetchHealth() {
+  return requestJson('/health');
+}
+
+/** Lấy bộ chỉ số của 8 nhóm ngành tại một địa bàn và năm xác định. */
+export function fetchSectorMetrics(geoCode, year = 2026) {
+  return requestJson(`/flows/metrics?geoCode=${encodeURIComponent(geoCode)}&year=${year}`);
+}

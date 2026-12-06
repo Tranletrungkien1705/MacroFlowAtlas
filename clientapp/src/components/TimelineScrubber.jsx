@@ -1,3 +1,5 @@
+import { SECTOR_COLORS } from './WindyFlowCanvas';
+
 /**
  * Danh sách các mốc năm chuẩn hóa từ Cổ đại (-3000 TCN) đến Dự báo 10 năm (2036).
  */
@@ -8,12 +10,12 @@ export const TIMELINE_ANCHORS = [
 ];
 
 const ERA_JUMPS = [
-  { label: 'Cổ đại (-3000)', year: -3000, isForecast: false },
-  { label: 'Trung đại (1000)', year: 1000, isForecast: false },
-  { label: 'Cận đại (1760)', year: 1760, isForecast: false },
-  { label: 'Đổi mới (1986)', year: 1986, isForecast: false },
-  { label: 'Hiện tại (2026)', year: 2026, isForecast: false },
-  { label: 'Dự báo (2036)', year: 2036, isForecast: true }
+  { label: '-3000 Cổ đại', year: -3000, isForecast: false },
+  { label: '1000 Trung đại', year: 1000, isForecast: false },
+  { label: '1760 CMCN', year: 1760, isForecast: false },
+  { label: '1986 Đổi mới', year: 1986, isForecast: false },
+  { label: '2026 Hiện tại', year: 2026, isForecast: false },
+  { label: '2036 Dự báo', year: 2036, isForecast: true }
 ];
 
 /**
@@ -27,18 +29,19 @@ export function formatDisplayYear(year) {
   return `${year}`;
 }
 
+export function resolveEraTagForYear(year) {
+  if (year < 500) return 'Cổ đại';
+  if (year < 1750) return 'Trung đại';
+  if (year < 1995) return 'Công nghiệp';
+  if (year >= 2027) return 'Tương lai';
+  return 'Hiện đại';
+}
+
 /**
- * Thanh trượt thời gian nổi phía dưới kiểu Windy.com cho phép tua nhanh từ -3000 TCN tới 2036,
- * chuyển thời kỳ lịch sử, phát tự động và chọn kịch bản dự báo 10 năm.
- *
- * @param {{
- *   year: number,
- *   onYearChange: (yr: number) => void,
- *   isPlaying: boolean,
- *   onTogglePlay: () => void,
- *   scenario: string,
- *   onScenarioChange: (sc: string) => void
- * }} props
+ * Thanh trượt thời gian nổi phía dưới kiểu Windy/Bloomberg gồm:
+ * - Các mốc thời kỳ lịch sử (-3000 TCN -> 2036) & kịch bản dự báo
+ * - Thanh tua Play/Pause
+ * - Dải sản phẩm chủ lực thống trị chính năm đang chọn (Live Year Product Highlight Strip)
  */
 export default function TimelineScrubber({
   year,
@@ -46,13 +49,21 @@ export default function TimelineScrubber({
   isPlaying,
   onTogglePlay,
   scenario,
-  onScenarioChange
+  onScenarioChange,
+  allProducts = [],
+  onSelectProduct
 }) {
   const currentIdx = Math.max(
     0,
     TIMELINE_ANCHORS.findIndex((y) => y === year)
   );
   const isForecast = year >= 2027;
+  const eraKey = resolveEraTagForYear(year);
+
+  const eraProducts = (allProducts || [])
+    .filter((p) => (p.eraTag || '').toLowerCase().includes(eraKey.toLowerCase()))
+    .slice(0, 6);
+  const displayStrip = eraProducts.length > 0 ? eraProducts : (allProducts || []).slice(0, 6);
 
   return (
     <section className="timeline-bar glass-panel" data-testid="timeline-scrubber">
@@ -81,56 +92,76 @@ export default function TimelineScrubber({
           })}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, color: '#94a3b8' }}>Kịch bản 2027–2036:</span>
+        <div className="timeline-slider-center">
+          <button
+            type="button"
+            data-testid="timeline-play-btn"
+            className="pill-btn primary"
+            style={{ padding: '4px 10px', fontSize: 11, minWidth: 74 }}
+            onClick={onTogglePlay}
+          >
+            {isPlaying ? '❚❚ Dừng' : '▶ Chạy'}
+          </button>
+
+          <input
+            data-testid="timeline-range"
+            type="range"
+            min={0}
+            max={TIMELINE_ANCHORS.length - 1}
+            step={1}
+            value={currentIdx}
+            className="timeline-range"
+            onChange={(e) => {
+              const idx = Number(e.target.value);
+              onYearChange(TIMELINE_ANCHORS[idx] ?? 2026);
+            }}
+          />
+
+          <div
+            data-testid="active-year-badge"
+            className={`year-badge ${isForecast ? 'forecast' : ''}`}
+          >
+            {formatDisplayYear(year)}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <select
             data-testid="scenario-select"
             className="atlas-select"
-            style={{ width: 175, padding: '4px 8px', fontSize: 11.5 }}
+            style={{ width: 158, padding: '4px 8px', fontSize: 11 }}
             value={scenario}
             onChange={(e) => onScenarioChange(e.target.value)}
+            title="Kịch bản dự báo 2027–2036"
           >
-            <option value="baseline">Cơ sở (Baseline)</option>
-            <option value="optimistic">Tăng trưởng cao (Optimistic)</option>
-            <option value="stress">Rủi ro địa chính trị (Stress)</option>
+            <option value="baseline">Kịch bản: Cơ sở</option>
+            <option value="optimistic">Kịch bản: Lạc quan</option>
+            <option value="stress">Kịch bản: Rủi ro</option>
           </select>
         </div>
       </div>
 
-      <div className="timeline-slider-row">
-        <button
-          type="button"
-          data-testid="timeline-play-btn"
-          className="pill-btn primary"
-          style={{ minWidth: 82 }}
-          onClick={onTogglePlay}
-        >
-          {isPlaying ? '❚❚ Dừng' : '▶ Chạy'}
-        </button>
-
-        <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>-3000 TCN</span>
-
-        <input
-          data-testid="timeline-range"
-          type="range"
-          min={0}
-          max={TIMELINE_ANCHORS.length - 1}
-          step={1}
-          value={currentIdx}
-          className="timeline-range"
-          onChange={(e) => {
-            const idx = Number(e.target.value);
-            onYearChange(TIMELINE_ANCHORS[idx] ?? 2026);
-          }}
-        />
-
-        <span style={{ fontSize: 11, color: '#d8b4fe', whiteSpace: 'nowrap' }}>2036</span>
-
-        <div
-          data-testid="active-year-badge"
-          className={`year-badge ${isForecast ? 'forecast' : ''}`}
-        >
-          {formatDisplayYear(year)}
+      <div className="timeline-product-strip" data-testid="timeline-product-strip">
+        <span className="strip-label">SP chủ lực {eraKey}:</span>
+        <div className="strip-chips">
+          {displayStrip.map((p) => {
+            const c = SECTOR_COLORS[p.sectorCode] || '#38bdf8';
+            return (
+              <button
+                key={p.code}
+                type="button"
+                className="strip-prod-chip"
+                onClick={() => onSelectProduct && onSelectProduct(p)}
+                title={`${p.nameVi} · Quy mô $${p.marketSizeUsdBn}B · CAGR +${p.cagr2026To2036Pct}%`}
+              >
+                <span className="sector-chip-dot" style={{ background: c }} />
+                <span>{p.nameVi}</span>
+                <span style={{ color: p.cagr2026To2036Pct >= 0 ? '#4ade80' : '#fda4af', fontWeight: 700 }}>
+                  {p.cagr2026To2036Pct >= 0 ? '+' : ''}{p.cagr2026To2036Pct}%
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

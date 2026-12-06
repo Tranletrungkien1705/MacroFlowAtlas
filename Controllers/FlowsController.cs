@@ -12,14 +12,16 @@ namespace MacroFlowAtlas.Controllers;
 public class FlowsController : ControllerBase
 {
     private readonly IMacroFlowService _flowService;
+    private readonly IProductCatalogService _productService;
 
     /// <summary>Khởi tạo FlowsController.</summary>
-    public FlowsController(IMacroFlowService flowService)
+    public FlowsController(IMacroFlowService flowService, IProductCatalogService productService)
     {
         _flowService = flowService;
+        _productService = productService;
     }
 
-    /// <summary>Truy vấn danh sách luồng dòng chảy được lưu trữ trên DB server để vẽ bản đồ Windy.</summary>
+    /// <summary>Truy vấn danh sách luồng dòng chảy được lưu trữ trên DB server kèm sản phẩm tiêu biểu trên từng tuyến.</summary>
     [HttpGet]
     public async Task<IActionResult> GetFlows(
         [FromQuery] int year = 2026,
@@ -30,7 +32,8 @@ public class FlowsController : ControllerBase
         CancellationToken ct = default)
     {
         var flows = await _flowService.GetFlowsAsync(year, sector, level, parentCode, subIndustry, ct);
-        return Ok(flows);
+        var enriched = await _productService.EnrichFlowEdgesAsync(flows, ct);
+        return Ok(enriched);
     }
 
     /// <summary>Thêm mới hoặc cập nhật hàng loạt luồng dòng chảy trực tiếp vào cơ sở dữ liệu server.</summary>

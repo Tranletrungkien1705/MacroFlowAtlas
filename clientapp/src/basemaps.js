@@ -1,0 +1,195 @@
+/**
+ * Cấu hình hệ thống bản đồ nền đa lớp 100% miễn phí (không cần API key)
+ * và tùy chọn dán API key miễn phí (MapTiler / Stadia / OpenFreeMap).
+ */
+
+export const STORAGE_BASEMAP_ID = 'macroflow_basemap_id';
+export const STORAGE_CUSTOM_PROVIDER = 'macroflow_map_api_provider';
+export const STORAGE_CUSTOM_KEY = 'macroflow_map_api_key';
+
+export const FREE_BASEMAPS = [
+  {
+    id: 'satellite',
+    label: 'Vệ tinh Trái Đất (Esri)',
+    shortLabel: 'Vệ tinh',
+    badge: 'Mặc định',
+    isDark: true,
+    layers: [
+      {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        options: {
+          attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+          maxZoom: 18
+        }
+      },
+      {
+        url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        options: {
+          attribution: 'Labels &copy; Esri',
+          maxZoom: 18,
+          opacity: 0.94
+        }
+      }
+    ]
+  },
+  {
+    id: 'dark',
+    label: 'Đêm Vĩ mô',
+    shortLabel: 'Đêm Vĩ mô',
+    badge: '0 Key',
+    isDark: true,
+    layers: [
+      {
+        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        options: {
+          attribution: '&copy; OpenStreetMap &copy; CARTO | MacroFlow Atlas',
+          subdomains: 'abcd',
+          maxZoom: 19
+        }
+      }
+    ]
+  },
+  {
+    id: 'topo',
+    label: 'Địa hình Relief (Esri)',
+    shortLabel: 'Địa hình',
+    badge: '0 Key',
+    isDark: false,
+    layers: [
+      {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        options: {
+          attribution: 'Tiles &copy; Esri World Topographic Map',
+          maxZoom: 18
+        }
+      }
+    ]
+  },
+  {
+    id: 'light',
+    label: 'Bản đồ Sáng (Voyager)',
+    shortLabel: 'Sáng',
+    badge: '0 Key',
+    isDark: false,
+    layers: [
+      {
+        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        options: {
+          attribution: '&copy; OpenStreetMap &copy; CARTO Voyager',
+          subdomains: 'abcd',
+          maxZoom: 19
+        }
+      }
+    ]
+  }
+];
+
+export const FREE_API_PROVIDERS = [
+  {
+    id: 'openfreemap',
+    name: 'OpenFreeMap (0 Key · Không giới hạn)',
+    freeQuota: 'Miễn phí vĩnh viễn, không cần đăng ký hay thẻ',
+    signupUrl: 'https://openfreemap.org/',
+    requiresKey: false,
+    description: 'Dự án mã nguồn mở chạy tile OSM toàn cầu miễn phí không cần API key (hiển thị lớp OSM chuẩn sạch).'
+  },
+  {
+    id: 'maptiler_dark',
+    name: 'MapTiler Cloud — Streets / Dark (100k lượt/tháng)',
+    freeQuota: '100,000 map loads / tháng miễn phí',
+    signupUrl: 'https://cloud.maptiler.com/account/keys/',
+    requiresKey: true,
+    description: 'Bản đồ sắc nét độ phân giải Retina 512px, hỗ trợ cả lớp tối lẫn vệ tinh hybrid.'
+  },
+  {
+    id: 'maptiler_hybrid',
+    name: 'MapTiler Cloud — Satellite Hybrid (100k lượt/tháng)',
+    freeQuota: '100,000 map loads / tháng miễn phí',
+    signupUrl: 'https://cloud.maptiler.com/account/keys/',
+    requiresKey: true,
+    description: 'Ảnh vệ tinh siêu nét kèm nhãn hành chính đa ngôn ngữ.'
+  },
+  {
+    id: 'stadia_dark',
+    name: 'Stadia Maps — Alidade Smooth Dark (200k tiles/tháng)',
+    freeQuota: '200,000 tiles / tháng miễn phí',
+    signupUrl: 'https://client.stadiamaps.com/dashboard/',
+    requiresKey: true,
+    description: 'Nền tối Alidade Smooth Dark chuyên dụng cho bản đồ dữ liệu tài chính và dòng chảy.'
+  },
+  {
+    id: 'esri_dev',
+    name: 'Esri ArcGIS Developer Free (2M tiles/tháng)',
+    freeQuota: '2,000,000 basemap tiles / tháng miễn phí',
+    signupUrl: 'https://developers.arcgis.com/sign-up/',
+    requiresKey: true,
+    description: 'Hạn mức miễn phí khổng lồ từ ArcGIS Platform với dữ liệu đường phố & vệ tinh.'
+  }
+];
+
+export function resolveBasemapLayers(basemapId, customProvider, customApiKey) {
+  if (basemapId === 'custom') {
+    const key = (customApiKey || '').trim();
+    if (customProvider === 'maptiler_dark' && key) {
+      return {
+        isDark: true,
+        layers: [
+          {
+            url: `https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
+            options: { attribution: '&copy; MapTiler &copy; OpenStreetMap', maxZoom: 19 }
+          }
+        ]
+      };
+    }
+    if (customProvider === 'maptiler_hybrid' && key) {
+      return {
+        isDark: true,
+        layers: [
+          {
+            url: `https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=${encodeURIComponent(key)}`,
+            options: { attribution: '&copy; MapTiler &copy; OpenStreetMap', maxZoom: 19 }
+          }
+        ]
+      };
+    }
+    if (customProvider === 'stadia_dark' && key) {
+      return {
+        isDark: true,
+        layers: [
+          {
+            url: `https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=${encodeURIComponent(key)}`,
+            options: { attribution: '&copy; Stadia Maps &copy; OpenMapTiles &copy; OSM', maxZoom: 19 }
+          }
+        ]
+      };
+    }
+    if (customProvider === 'esri_dev' && key) {
+      return {
+        isDark: true,
+        layers: [
+          {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            options: { attribution: '&copy; Esri ArcGIS', maxZoom: 16 }
+          },
+          {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+            options: { attribution: '&copy; Esri', maxZoom: 16 }
+          }
+        ]
+      };
+    }
+    // OpenFreeMap / 0-key fallback: OpenStreetMap Standard + CARTO labels
+    return {
+      isDark: false,
+      layers: [
+        {
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          options: { attribution: '&copy; OpenStreetMap / OpenFreeMap', maxZoom: 19 }
+        }
+      ]
+    };
+  }
+
+  const found = FREE_BASEMAPS.find((b) => b.id === basemapId) || FREE_BASEMAPS[0];
+  return { isDark: found.isDark, layers: found.layers };
+}

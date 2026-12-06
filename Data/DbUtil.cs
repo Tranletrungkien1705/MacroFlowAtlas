@@ -81,56 +81,149 @@ public static class DbUtil
     }
 
     /// <summary>
-    /// Đảm bảo bảng và chỉ mục tồn tại (xử lý an toàn ngay cả khi tệp SQLite cũ đã có mặt trước đó).
+    /// Đảm bảo bảng và chỉ mục tồn tại (xử lý an toàn ngay cả khi tệp SQLite hoặc Postgres cũ đã có mặt trước đó).
     /// </summary>
     /// <param name="db">Ngữ cảnh DB hiện tại.</param>
     public static async Task EnsureDatabaseReadyAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
 
-        // Nếu đang dùng SQLite, thực thi lệnh bổ sung phòng hờ trường hợp DB rỗng thiếu bảng
+        // Nếu đang dùng SQLite, thực thi lệnh bổ sung phòng hờ trường hợp DB cũ thiếu bảng/cột
         if (db.Database.IsSqlite())
         {
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
             await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous=NORMAL;");
 
-            // Guard idempotent khi file SQLite cũ thiếu cột mới
-            foreach (var alterSql in new[]
+            await db.Database.ExecuteSqlRawAsync(@"
+                CREATE TABLE IF NOT EXISTS ""EconomicProducts"" (
+                    ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_EconomicProducts"" PRIMARY KEY AUTOINCREMENT,
+                    ""Code"" TEXT NOT NULL,
+                    ""NameVi"" TEXT NOT NULL,
+                    ""NameEn"" TEXT NOT NULL,
+                    ""HsCode"" TEXT NOT NULL DEFAULT '',
+                    ""SectorCode"" TEXT NOT NULL,
+                    ""SubIndustryCode"" TEXT NOT NULL,
+                    ""EraTag"" TEXT NOT NULL,
+                    ""PrimaryRegions"" TEXT NOT NULL,
+                    ""ExportHub"" TEXT NOT NULL DEFAULT '',
+                    ""ImportHub"" TEXT NOT NULL DEFAULT '',
+                    ""MarketSizeUsdBn"" REAL NOT NULL DEFAULT 0,
+                    ""GrossMarginPct"" REAL NOT NULL DEFAULT 0,
+                    ""Cagr2026To2036Pct"" REAL NOT NULL DEFAULT 0,
+                    ""ReplacesProduct"" TEXT NOT NULL DEFAULT '',
+                    ""NextGenReplacement"" TEXT NOT NULL DEFAULT '',
+                    ""ValueChainSummary"" TEXT NOT NULL DEFAULT '',
+                    ""ActionableOpportunityVi"" TEXT NOT NULL,
+                    ""InvestmentVerdict"" TEXT NOT NULL,
+                    ""EvidenceUrl"" TEXT NOT NULL,
+                    ""SummaryVi"" TEXT NOT NULL
+                );
+            ");
+            await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_EconomicProducts_Code\" ON \"EconomicProducts\" (\"Code\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_SectorCode_SubIndustryCode\" ON \"EconomicProducts\" (\"SectorCode\", \"SubIndustryCode\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_InvestmentVerdict\" ON \"EconomicProducts\" (\"InvestmentVerdict\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_EraTag\" ON \"EconomicProducts\" (\"EraTag\");");
+
+            // Guard idempotent khi file SQLite cũ thiếu cột mới (kiểm tra PRAGMA trước khi ALTER để không nuốt lỗi)
+            var columnGuards = new (string Table, string Column, string AlterSql)[]
             {
-                "ALTER TABLE \"SectorFlowEdges\" ADD COLUMN \"SubIndustryCode\" TEXT NULL;",
-                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"GlobalTrajectoryScore\" REAL NOT NULL DEFAULT 75;",
-                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"LocalMaturityNote\" TEXT NOT NULL DEFAULT '';",
-                "ALTER TABLE \"IndustryTransitions\" ADD COLUMN \"ModernAnalog\" TEXT NOT NULL DEFAULT '';",
-                "ALTER TABLE \"ScanJobLogs\" ADD COLUMN \"Trigger\" TEXT NOT NULL DEFAULT 'Manual';"
-            })
+                ("SectorFlowEdges", "SubIndustryCode", "ALTER TABLE \"SectorFlowEdges\" ADD COLUMN \"SubIndustryCode\" TEXT NULL;"),
+                ("SubIndustryMetrics", "GlobalTrajectoryScore", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"GlobalTrajectoryScore\" REAL NOT NULL DEFAULT 75;"),
+                ("SubIndustryMetrics", "LocalMaturityNote", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"LocalMaturityNote\" TEXT NOT NULL DEFAULT '';"),
+                ("IndustryTransitions", "ModernAnalog", "ALTER TABLE \"IndustryTransitions\" ADD COLUMN \"ModernAnalog\" TEXT NOT NULL DEFAULT '';"),
+                ("ScanJobLogs", "Trigger", "ALTER TABLE \"ScanJobLogs\" ADD COLUMN \"Trigger\" TEXT NOT NULL DEFAULT 'Manual';")
+            };
+
+            foreach (var (table, column, alterSql) in columnGuards)
             {
-                try
+                if (!await SqliteColumnExistsAsync(db, table, column))
                 {
                     await db.Database.ExecuteSqlRawAsync(alterSql);
-                }
-                catch
-                {
-                    // Cột hoặc bảng chưa/đã tồn tại
                 }
             }
         }
         else if (db.Database.IsNpgsql())
         {
-            foreach (var alterSql in new[]
+            await db.Database.ExecuteSqlRawAsync(@"
+                CREATE TABLE IF NOT EXISTS ""EconomicProducts"" (
+                    ""Id"" integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+                    ""Code"" character varying(48) NOT NULL,
+                    ""NameVi"" character varying(180) NOT NULL,
+                    ""NameEn"" character varying(180) NOT NULL,
+                    ""HsCode"" character varying(32) NOT NULL DEFAULT '',
+                    ""SectorCode"" character varying(32) NOT NULL,
+                    ""SubIndustryCode"" character varying(48) NOT NULL,
+                    ""EraTag"" character varying(64) NOT NULL,
+                    ""PrimaryRegions"" character varying(240) NOT NULL,
+                    ""ExportHub"" character varying(140) NOT NULL DEFAULT '',
+                    ""ImportHub"" character varying(140) NOT NULL DEFAULT '',
+                    ""MarketSizeUsdBn"" double precision NOT NULL DEFAULT 0,
+                    ""GrossMarginPct"" double precision NOT NULL DEFAULT 0,
+                    ""Cagr2026To2036Pct"" double precision NOT NULL DEFAULT 0,
+                    ""ReplacesProduct"" character varying(240) NOT NULL DEFAULT '',
+                    ""NextGenReplacement"" character varying(240) NOT NULL DEFAULT '',
+                    ""ValueChainSummary"" character varying(600) NOT NULL DEFAULT '',
+                    ""ActionableOpportunityVi"" character varying(800) NOT NULL,
+                    ""InvestmentVerdict"" character varying(48) NOT NULL,
+                    ""EvidenceUrl"" character varying(500) NOT NULL,
+                    ""SummaryVi"" character varying(800) NOT NULL
+                );
+            ");
+            await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_EconomicProducts_Code\" ON \"EconomicProducts\" (\"Code\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_SectorCode_SubIndustryCode\" ON \"EconomicProducts\" (\"SectorCode\", \"SubIndustryCode\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_InvestmentVerdict\" ON \"EconomicProducts\" (\"InvestmentVerdict\");");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_EraTag\" ON \"EconomicProducts\" (\"EraTag\");");
+
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE \"ScanJobLogs\" ADD COLUMN IF NOT EXISTS \"Trigger\" character varying(64) NOT NULL DEFAULT 'Manual';");
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra xem một cột đã tồn tại trong bảng SQLite hay chưa thông qua PRAGMA table_info.
+    /// </summary>
+    private static async Task<bool> SqliteColumnExistsAsync(AppDbContext db, string tableName, string columnName)
+    {
+        var conn = db.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+        {
+            await conn.OpenAsync();
+        }
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"PRAGMA table_info(\"{tableName}\");";
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                "ALTER TABLE \"ScanJobLogs\" ADD COLUMN IF NOT EXISTS \"Trigger\" character varying(64) NOT NULL DEFAULT 'Manual';"
-            })
-            {
-                try
+                var name = reader["name"]?.ToString();
+                if (string.Equals(name, columnName, StringComparison.OrdinalIgnoreCase))
                 {
-                    await db.Database.ExecuteSqlRawAsync(alterSql);
-                }
-                catch
-                {
-                    // Bỏ qua an toàn nếu bảng chưa khởi tạo xong
+                    return true;
                 }
             }
+            return false;
         }
+        finally
+        {
+            if (shouldClose)
+            {
+                await conn.CloseAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tạo chuỗi mẫu LIKE/ILIKE an toàn sau khi thoát ký tự đại diện %, _ và \.
+    /// </summary>
+    public static string BuildContainsPattern(string input)
+    {
+        var escaped = input
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        return $"%{escaped}%";
     }
 
     /// <summary>

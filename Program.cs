@@ -22,6 +22,7 @@ builder.Services.AddScoped<IWorldKnowledgeScannerService, WorldKnowledgeScannerS
 builder.Services.AddScoped<IInvestmentAdvisorService, InvestmentAdvisorService>();
 builder.Services.AddScoped<IIndustryTransitionService, IndustryTransitionService>();
 builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensionService>();
+builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 
 if (!builder.Environment.IsEnvironment("Testing") &&
@@ -52,6 +53,7 @@ static async Task InitializeDatabaseAsync(IServiceProvider services, ILogger log
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DbUtil.EnsureDatabaseReadyAsync(db);
     await MacroSeeder.SeedAsync(db);
+    await ProductCatalogSeeder.SeedAsync(db);
     await KnowledgePackLoader.LoadPacksAsync(db);
     logger.LogInformation("Khởi tạo dữ liệu MacroFlowAtlas hoàn tất.");
 }

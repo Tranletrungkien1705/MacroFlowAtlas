@@ -590,3 +590,90 @@ public class ScanJobLog
     [MaxLength(1000)]
     public string Message { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Sản phẩm, hàng hóa hoặc dịch vụ kinh tế cụ thể gắn với chuỗi giá trị, dòng chảy thương mại và cơ hội đầu tư.
+/// </summary>
+public class EconomicProduct
+{
+    /// <summary>Khóa chính tự tăng.</summary>
+    [Key]
+    public int Id { get; set; }
+
+    /// <summary>Mã định danh duy nhất của sản phẩm/hàng hóa (ví dụ: AI-GPU-H100, EV-LFP-BAT, AG-RICE-ST25).</summary>
+    [Required, MaxLength(48)]
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Tên sản phẩm/dịch vụ bằng tiếng Việt.</summary>
+    [Required, MaxLength(180)]
+    public string NameVi { get; set; } = string.Empty;
+
+    /// <summary>Tên sản phẩm/dịch vụ bằng tiếng Anh chuẩn quốc tế.</summary>
+    [Required, MaxLength(180)]
+    public string NameEn { get; set; } = string.Empty;
+
+    /// <summary>Mã HS Code hải quan quốc tế hoặc mã phân loại dịch vụ.</summary>
+    [MaxLength(32)]
+    public string HsCode { get; set; } = string.Empty;
+
+    /// <summary>Mã nhóm ngành cấp 1 (ECONOMY, SCIENCE, INDUSTRY, ENERGY, SERVICES, HEALTHCARE, AGRICULTURE, CONSTRUCTION).</summary>
+    [Required, MaxLength(32)]
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Mã phân ngành cấp 2 liên kết trực tiếp (tham chiếu SubIndustry.Code).</summary>
+    [Required, MaxLength(48)]
+    public string SubIndustryCode { get; set; } = string.Empty;
+
+    /// <summary>Nhãn thời kỳ lịch sử/công nghệ (Cổ đại, Trung đại, Công nghiệp, Hiện đại 2026, Tương lai 2036).</summary>
+    [Required, MaxLength(64)]
+    public string EraTag { get; set; } = "Hiện đại 2026";
+
+    /// <summary>Danh sách mã địa bàn chính phân cách bởi dấu phẩy (ví dụ: VN,US,CN,TW,VN-BN).</summary>
+    [Required, MaxLength(240)]
+    public string PrimaryRegions { get; set; } = "WORLD";
+
+    /// <summary>Trung tâm sản xuất / xuất khẩu chủ lực.</summary>
+    [MaxLength(140)]
+    public string ExportHub { get; set; } = string.Empty;
+
+    /// <summary>Thị trường tiêu thụ / nhập khẩu chủ lực.</summary>
+    [MaxLength(140)]
+    public string ImportHub { get; set; } = string.Empty;
+
+    /// <summary>Quy mô thị trường toàn cầu ước tính (tỷ USD).</summary>
+    public double MarketSizeUsdBn { get; set; }
+
+    /// <summary>Biên lợi nhuận gộp bình quân (%).</summary>
+    public double GrossMarginPct { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng kép hàng năm dự kiến 2026–2036 (CAGR %).</summary>
+    public double Cagr2026To2036Pct { get; set; }
+
+    /// <summary>Sản phẩm / công nghệ cũ mà sản phẩm này đang thay thế.</summary>
+    [MaxLength(240)]
+    public string ReplacesProduct { get; set; } = string.Empty;
+
+    /// <summary>Thế hệ sản phẩm / công nghệ kế tiếp có thể thay thế trong tương lai.</summary>
+    [MaxLength(240)]
+    public string NextGenReplacement { get; set; } = string.Empty;
+
+    /// <summary>Tóm tắt chuỗi giá trị từ nguyên liệu, sản xuất tới phân phối.</summary>
+    [MaxLength(600)]
+    public string ValueChainSummary { get; set; } = string.Empty;
+
+    /// <summary>Cơ hội kinh doanh, thương mại điện tử hoặc đầu tư cụ thể bằng tiếng Việt.</summary>
+    [Required, MaxLength(800)]
+    public string ActionableOpportunityVi { get; set; } = string.Empty;
+
+    /// <summary>Khuyến nghị đầu tư: ĐẦU TƯ MẠNH | TÍCH LŨY | THEO DÕI TOÀN CẦU | SUY GIẢM.</summary>
+    [Required, MaxLength(48)]
+    public string InvestmentVerdict { get; set; } = "TÍCH LŨY";
+
+    /// <summary>Đường dẫn URL bằng chứng công khai (IEA, WSTS, UNCTAD, World Bank, FAO, WHO...).</summary>
+    [Required, MaxLength(500)]
+    public string EvidenceUrl { get; set; } = string.Empty;
+
+    /// <summary>Mô tả tổng quan ngắn gọn vai trò vĩ mô của sản phẩm.</summary>
+    [Required, MaxLength(800)]
+    public string SummaryVi { get; set; } = string.Empty;
+}

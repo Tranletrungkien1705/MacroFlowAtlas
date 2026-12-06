@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { formatDisplayYear } from './TimelineScrubber';
+import { useEffect, useState } from 'react';
+import { fetchRegionDetail, fetchSectorMetrics, fetchServiceAnalysis } from '../api';
+import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
+import { getVerdictStyle } from './ProductDock';
+import { SECTOR_COLORS } from './WindyFlowCanvas';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
@@ -19,21 +22,29 @@ const TIME_PRESETS = [
   { label: '2026–2036', from: 2026, to: 2036 }
 ];
 
-/**
- * Biểu đồ SVG chuỗi thời gian lịch sử nối tiếp dự báo 10 năm (2027-2036) kèm dải tin cậy P10-P90.
- * @param {{ points: Array<object> }} props
- */
+const DRAWER_TABS = [
+  { id: 'products', label: 'Sản phẩm' },
+  { id: 'services', label: 'Khu vực' },
+  { id: 'compare', label: 'So sánh' },
+  { id: 'screener', label: 'Screener' },
+  { id: 'transitions', label: 'Chuyển đổi' },
+  { id: 'forecast', label: 'Dự báo 2036' },
+  { id: 'knowledge', label: 'Tri thức' },
+  { id: 'history', label: 'Lịch sử' },
+  { id: 'scanner', label: 'Auto-Scan' }
+];
+
 function ForecastSvgChart({ points }) {
   if (!points || points.length === 0) {
     return <div style={{ fontSize: 12, color: '#94a3b8' }}>Chưa có dữ liệu chuỗi thời gian.</div>;
   }
 
-  const w = 410;
-  const h = 165;
-  const padL = 34;
-  const padR = 12;
+  const w = 340;
+  const h = 152;
+  const padL = 32;
+  const padR = 10;
   const padT = 14;
-  const padB = 24;
+  const padB = 22;
 
   const allVals = points.flatMap((p) => [p.p10 ?? p.indexValue, p.p90 ?? p.indexValue]);
   const minVal = Math.max(0, Math.min(...allVals) * 0.9);
@@ -60,14 +71,14 @@ function ForecastSvgChart({ points }) {
   const splitIdx = histPoints.length > 0 ? histPoints[histPoints.length - 1].idx : 0;
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 165, display: 'block' }}>
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 152, display: 'block' }}>
       {[0, 0.5, 1].map((r) => {
         const val = minVal + (maxVal - minVal) * r;
         const y = yAt(val);
         return (
           <g key={r}>
             <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="rgba(148,163,184,0.16)" strokeDasharray="3 3" />
-            <text x={2} y={y + 4} fill="#64748b" fontSize="9.5">{Math.round(val)}</text>
+            <text x={2} y={y + 4} fill="#64748b" fontSize="9">{Math.round(val)}</text>
           </g>
         );
       })}
@@ -75,52 +86,47 @@ function ForecastSvgChart({ points }) {
         <line x1={xAt(splitIdx)} y1={padT} x2={xAt(splitIdx)} y2={h - padB} stroke="rgba(168,85,247,0.45)" strokeDasharray="4 3" />
       )}
       {bandPolygon && <path d={bandPolygon} fill="rgba(168,85,247,0.22)" />}
-      {histPath && <path d={histPath} fill="none" stroke="#38bdf8" strokeWidth="2.4" />}
-      {fcPath && <path d={fcPath} fill="none" stroke="#c084fc" strokeWidth="2.4" strokeDasharray="5 4" />}
-      <text x={padL} y={h - 6} fill="#94a3b8" fontSize="9.5">{points[0]?.year}</text>
+      {histPath && <path d={histPath} fill="none" stroke="#38bdf8" strokeWidth="2.3" />}
+      {fcPath && <path d={fcPath} fill="none" stroke="#c084fc" strokeWidth="2.3" strokeDasharray="5 4" />}
+      <text x={padL} y={h - 6} fill="#94a3b8" fontSize="9">{points[0]?.year}</text>
       {histPoints.length > 0 && (
-        <text x={xAt(splitIdx) - 12} y={h - 6} fill="#38bdf8" fontSize="9.5" fontWeight="700">{histPoints[histPoints.length - 1]?.year}</text>
+        <text x={xAt(splitIdx) - 12} y={h - 6} fill="#38bdf8" fontSize="9" fontWeight="700">{histPoints[histPoints.length - 1]?.year}</text>
       )}
-      <text x={w - padR - 26} y={h - 6} fill="#d8b4fe" fontSize="9.5" fontWeight="700">{points[points.length - 1]?.year}</text>
+      <text x={w - padR - 24} y={h - 6} fill="#d8b4fe" fontSize="9" fontWeight="700">{points[points.length - 1]?.year}</text>
     </svg>
   );
 }
 
-/**
- * Sơ đồ SVG dòng chảy thay thế ngành kiểu Sankey minh họa quy luật bảo toàn chuyển dịch:
- * Ngành cũ suy giảm ===(% vốn & cơ chế)===> Ngành mới thay thế.
- * @param {{ transitions: Array<object> }} props
- */
 function TransitionSankeySvg({ transitions }) {
   const top = (transitions || []).slice(0, 4);
   if (top.length === 0) return null;
 
-  const h = top.length * 46 + 16;
+  const h = top.length * 44 + 14;
   return (
-    <svg viewBox={`0 0 416 ${h}`} style={{ width: '100%', height: h, display: 'block' }}>
+    <svg viewBox={`0 0 344 ${h}`} style={{ width: '100%', height: h, display: 'block' }}>
       {top.map((t, idx) => {
-        const y = 26 + idx * 46;
-        const ribbonW = Math.max(4, Math.min(14, (t.capitalShiftPct || 60) / 7));
+        const y = 24 + idx * 44;
+        const ribbonW = Math.max(4, Math.min(13, (t.capitalShiftPct || 60) / 7));
         return (
           <g key={t.id}>
-            <rect x="4" y={y - 14} width="142" height="28" rx="6" fill="rgba(244,63,94,0.16)" stroke="rgba(244,63,94,0.45)" />
-            <text x="10" y={y + 4} fill="#fda4af" fontSize="9.5" fontWeight="600">
-              {t.fromIndustryName.length > 22 ? `${t.fromIndustryName.slice(0, 22)}…` : t.fromIndustryName}
+            <rect x="2" y={y - 13} width="118" height="26" rx="5" fill="rgba(244,63,94,0.16)" stroke="rgba(244,63,94,0.45)" />
+            <text x="7" y={y + 3} fill="#fda4af" fontSize="8.5" fontWeight="600">
+              {t.fromIndustryName.length > 18 ? `${t.fromIndustryName.slice(0, 18)}…` : t.fromIndustryName}
             </text>
 
             <path
-              d={`M 146 ${y} C 185 ${y}, 215 ${y}, 256 ${y}`}
+              d={`M 120 ${y} C 152 ${y}, 178 ${y}, 212 ${y}`}
               fill="none"
-              stroke="rgba(56,189,248,0.42)"
+              stroke="rgba(56,189,248,0.44)"
               strokeWidth={ribbonW}
             />
-            <text x="201" y={y - 6} textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="700">
+            <text x="166" y={y - 6} textAnchor="middle" fill="#38bdf8" fontSize="8.5" fontWeight="700">
               {t.capitalShiftPct}% vốn
             </text>
 
-            <rect x="258" y={y - 14} width="154" height="28" rx="6" fill="rgba(34,197,94,0.16)" stroke="rgba(34,197,94,0.45)" />
-            <text x="264" y={y + 4} fill="#86efac" fontSize="9.5" fontWeight="600">
-              {t.toIndustryName.length > 24 ? `${t.toIndustryName.slice(0, 24)}…` : t.toIndustryName}
+            <rect x="214" y={y - 13} width="128" height="26" rx="5" fill="rgba(34,197,94,0.16)" stroke="rgba(34,197,94,0.45)" />
+            <text x="219" y={y + 3} fill="#86efac" fontSize="8.5" fontWeight="600">
+              {t.toIndustryName.length > 20 ? `${t.toIndustryName.slice(0, 20)}…` : t.toIndustryName}
             </text>
           </g>
         );
@@ -129,13 +135,14 @@ function TransitionSankeySvg({ transitions }) {
   );
 }
 
+function escapeCsvCell(val) {
+  const s = String(val ?? '').replace(/"/g, '""');
+  return `"${s}"`;
+}
+
 /**
- * Ngăn kéo thông minh kính mờ gồm 5 tab chuyên sâu:
- * 1. Dịch vụ & Ngành (Service Impact Analyzer + 2-tier Sub-Industry list)
- * 2. Đầu tư & 10 năm (2-Axis Investment Advisor theo kinh tế thế giới + Dự báo 2027-2036)
- * 3. Chuyển đổi Ngành (Multi-region checkboxes + Time-range presets + SVG Sankey + Evidence Links)
- * 4. Kho Tri thức (Đọc hiểu Toàn văn hồ sơ + 6 Trụ cột + Nạp báo cáo toàn văn mới)
- * 5. Luồng DB & WB (World Bank Sync + Server Flow Manager + ScanJobLogs)
+ * Ngăn kéo Phân tích Vĩ mô bên phải (380px, mở mặc định trên desktop >=1280px) với 9 tab thương mại:
+ * Sản phẩm | Khu vực | So sánh | Screener | Chuyển đổi | Dự báo 2036 | Tri thức | Lịch sử | Auto-Scan.
  */
 export default function IntelligenceDrawer({
   isOpen,
@@ -161,6 +168,11 @@ export default function IntelligenceDrawer({
   allNodes,
   sectors,
   subIndustries,
+  allProducts = [],
+  selectedProduct,
+  onSelectProduct,
+  regionDetail,
+  onSelectGeo,
   scannerLogs,
   scannerStatus,
   busyAction,
@@ -192,17 +204,127 @@ export default function IntelligenceDrawer({
     content: ''
   });
 
-  const handleCsvExport = () => {
+  // State cho Tab So sánh (Compare)
+  const [compareMode, setCompareMode] = useState('regions'); // 'regions' | 'years'
+  const [leftGeo, setLeftGeo] = useState('VN');
+  const [rightGeo, setRightGeo] = useState('US');
+  const [leftYear, setLeftYear] = useState(2026);
+  const [rightYear, setRightYear] = useState(2036);
+  const [compareData, setCompareData] = useState(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+
+  // State cho Tab Screener
+  const [screenerMinCagr, setScreenerMinCagr] = useState(12);
+  const [screenerMinMargin, setScreenerMinMargin] = useState(20);
+  const [screenerSector, setScreenerSector] = useState('ALL');
+  const [screenerVerdict, setScreenerVerdict] = useState('ALL');
+
+  useEffect(() => {
+    if (activeTab !== 'compare') return;
+    let cancelled = false;
+    setCompareLoading(true);
+
+    const gA = compareMode === 'regions' ? leftGeo : (selectedGeo?.code || 'VN');
+    const gB = compareMode === 'regions' ? rightGeo : (selectedGeo?.code || 'VN');
+    const yA = compareMode === 'regions' ? year : leftYear;
+    const yB = compareMode === 'regions' ? year : rightYear;
+
+    Promise.all([
+      fetchServiceAnalysis(gA, yA).catch(() => null),
+      fetchServiceAnalysis(gB, yB).catch(() => null),
+      fetchSectorMetrics(gA, yA).catch(() => []),
+      fetchSectorMetrics(gB, yB).catch(() => []),
+      fetchRegionDetail(gA, yA).catch(() => null),
+      fetchRegionDetail(gB, yB).catch(() => null)
+    ]).then(([aSvc, bSvc, aMet, bMet, aDet, bDet]) => {
+      if (cancelled) return;
+      setCompareData({ aSvc, bSvc, aMet, bMet, aDet, bDet, gA, gB, yA, yB });
+      setCompareLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, compareMode, leftGeo, rightGeo, leftYear, rightYear, year, selectedGeo]);
+
+  const handleForecastCsvExport = () => {
     if (!forecast?.points?.length) return;
     const header = 'Year,IsForecast,IndexValue,P10,P50,P90,GrowthRatePct,GdpBillionUsd\n';
     const rows = forecast.points
       .map((p) => `${p.year},${p.isForecast},${p.indexValue},${p.p10},${p.p50},${p.p90},${p.growthRatePct},${p.gdpBillionUsd}`)
       .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `macroflow_${forecast.geoCode}_${forecast.sectorCode}_${forecast.scenario}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleScreenerCsvExport = (filteredProds, filteredSubs) => {
+    const header = [
+      'Loai',
+      'Ma',
+      'Ten_Tieng_Viet',
+      'Nganh',
+      'HS_Code',
+      'Quy_Mo_USD_Ty',
+      'Bien_LN_Pct',
+      'CAGR_2036_Pct',
+      'Khuyen_Nghi',
+      'Thay_The_San_Pham_Cu',
+      'The_He_Tiep_Theo',
+      'Co_Hoi_Kinh_Doanh_Dau_Tu',
+      'Bang_Chung_URL'
+    ].join(',');
+
+    const prodRows = filteredProds.map((p) =>
+      [
+        'SanPham',
+        p.code,
+        p.nameVi,
+        p.sectorCode,
+        p.hsCode,
+        p.marketSizeUsdBn,
+        p.grossMarginPct,
+        p.cagr2026To2036Pct,
+        p.investmentVerdict,
+        p.replacesProduct,
+        p.nextGenReplacement,
+        p.actionableOpportunityVi,
+        p.evidenceUrl
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+
+    const subRows = filteredSubs.map((s) =>
+      [
+        'PhanNganh',
+        s.code,
+        s.name,
+        s.sectorCode,
+        '',
+        '',
+        s.avgMarginPct,
+        '',
+        s.maturityStage,
+        '',
+        '',
+        s.description,
+        ''
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+
+    const csvText = '\uFEFF' + [header, ...prodRows, ...subRows].join('\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `macroflow_screener_${selectedGeo?.code || 'GLOBAL'}_${year}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -246,6 +368,29 @@ export default function IntelligenceDrawer({
       ? subIndustries.filter((s) => s.sectorCode === activeSector)
       : subIndustries.slice(0, 8);
 
+  const regionTopProducts = regionDetail?.topProducts || [];
+  const activeProduct = selectedProduct || regionTopProducts[0] || allProducts[0] || null;
+  const activeProdVerdict = activeProduct ? getVerdictStyle(activeProduct.investmentVerdict) : null;
+
+  const eraKey = resolveEraTagForYear(year);
+  const eraProducts = allProducts.filter((p) => (p.eraTag || '').toLowerCase().includes(eraKey.toLowerCase()));
+
+  const screenerProducts = allProducts.filter((p) => {
+    if (screenerSector !== 'ALL' && p.sectorCode !== screenerSector) return false;
+    if (screenerVerdict !== 'ALL' && p.investmentVerdict !== screenerVerdict) return false;
+    if (Number(p.cagr2026To2036Pct) < screenerMinCagr) return false;
+    if (Number(p.grossMarginPct) < screenerMinMargin) return false;
+    return true;
+  });
+
+  const screenerSubs = subIndustries.filter((s) => {
+    if (screenerSector !== 'ALL' && s.sectorCode !== screenerSector) return false;
+    if (Number(s.avgMarginPct) < screenerMinMargin) return false;
+    return true;
+  });
+
+  const countryNodes = allNodes.filter((n) => n.level <= 2);
+
   return (
     <>
       {!isOpen && (
@@ -255,7 +400,7 @@ export default function IntelligenceDrawer({
           className="pill-btn primary drawer-toggle-pill"
           onClick={onToggleOpen}
         >
-          ☰ Mở Bảng Phân tích
+          📊 Phân tích Vĩ mô
         </button>
       )}
 
@@ -263,53 +408,181 @@ export default function IntelligenceDrawer({
         className={`intel-drawer glass-panel ${isOpen ? '' : 'collapsed'}`}
         data-testid="intel-drawer"
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 12px 6px',
-            borderBottom: '1px solid rgba(148,163,184,0.12)'
-          }}
-        >
+        <div className="dock-header">
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }} data-testid="selected-geo-name">
               {selectedGeo?.name || 'Việt Nam'}
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8' }}>
-              Mã: {selectedGeo?.code || 'VN'} · Mốc: {formatDisplayYear(year)}
+            <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
+              Mã: {selectedGeo?.code || 'VN'} · Mốc: {formatDisplayYear(year)} · {regionTopProducts.length} SP vùng
             </div>
           </div>
           <button
             type="button"
-            className="pill-btn"
-            style={{ padding: '4px 9px', fontSize: 11 }}
+            data-testid="drawer-close-btn"
+            className="icon-close-btn"
+            title="Thu gọn Bảng Phân tích"
             onClick={onToggleOpen}
           >
-            Thu gọn ✕
+            ▶
           </button>
         </div>
 
-        <div className="drawer-tabs">
-          <button type="button" data-testid="tab-services" className={`drawer-tab ${activeTab === 'services' ? 'active' : ''}`} onClick={() => onTabChange('services')} title="Dịch vụ & Ngành">
-            1. Dịch vụ
-          </button>
-          <button type="button" data-testid="tab-investment" className={`drawer-tab ${activeTab === 'investment' ? 'active' : ''}`} onClick={() => onTabChange('investment')} title="Đầu tư & Dự báo 10 năm">
-            2. Đầu tư 10Y
-          </button>
-          <button type="button" data-testid="tab-transitions" className={`drawer-tab ${activeTab === 'transitions' ? 'active' : ''}`} onClick={() => onTabChange('transitions')} title="Chuyển đổi Ngành">
-            3. Chuyển đổi
-          </button>
-          <button type="button" data-testid="tab-knowledge" className={`drawer-tab ${activeTab === 'knowledge' ? 'active' : ''}`} onClick={() => onTabChange('knowledge')} title="Kho Tri thức Đọc hiểu Toàn văn">
-            4. Tri thức
-          </button>
-          <button type="button" data-testid="tab-scanner" className={`drawer-tab ${activeTab === 'scanner' ? 'active' : ''}`} onClick={() => onTabChange('scanner')} title="Luồng DB & World Bank">
-            5. Luồng DB
-          </button>
+        <div className="drawer-tabs-dense">
+          {DRAWER_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              data-testid={`tab-${tab.id}`}
+              className={`drawer-tab ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => onTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         <div className="drawer-body">
-          {/* TAB 1: DỊCH VỤ & PHÂN NGÀNH CỤ THỂ */}
+          {/* TAB 1: SẢN PHẨM & CHUỖI GIÁ TRỊ */}
+          {activeTab === 'products' && (
+            <>
+              {activeProduct && (
+                <div className="card-box product-detail-card" data-testid="product-detail-panel">
+                  <div className="card-title">
+                    <span>Hồ sơ Sản phẩm &amp; Cơ hội</span>
+                    <span
+                      className="verdict-pill"
+                      style={{
+                        background: activeProdVerdict.bg,
+                        borderColor: activeProdVerdict.border,
+                        color: activeProdVerdict.color
+                      }}
+                    >
+                      {activeProduct.investmentVerdict}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#f8fafc', lineHeight: 1.3 }}>
+                    {activeProduct.nameVi}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, marginBottom: 8 }}>
+                    {activeProduct.nameEn} · <strong style={{ color: '#38bdf8' }}>HS {activeProduct.hsCode}</strong> · {activeProduct.eraTag}
+                  </div>
+
+                  <div className="kpi-grid-3">
+                    <div className="kpi-mini-box">
+                      <div className="kpi-mini-lbl">Quy mô TT</div>
+                      <div className="kpi-mini-val">${activeProduct.marketSizeUsdBn}B</div>
+                    </div>
+                    <div className="kpi-mini-box">
+                      <div className="kpi-mini-lbl">Biên LN gộp</div>
+                      <div className="kpi-mini-val" style={{ color: '#38bdf8' }}>{activeProduct.grossMarginPct}%</div>
+                    </div>
+                    <div className="kpi-mini-box">
+                      <div className="kpi-mini-lbl">CAGR 2036</div>
+                      <div className="kpi-mini-val" style={{ color: activeProduct.cagr2026To2036Pct >= 0 ? '#4ade80' : '#fda4af' }}>
+                        {activeProduct.cagr2026To2036Pct >= 0 ? '+' : ''}{activeProduct.cagr2026To2036Pct}%
+                      </div>
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.5, margin: '8px 0' }}>
+                    {activeProduct.summaryVi}
+                  </p>
+
+                  <div className="chain-box">
+                    <div><strong style={{ color: '#fda4af' }}>Thay thế SP cũ:</strong> {activeProduct.replacesProduct}</div>
+                    <div style={{ marginTop: 4 }}><strong style={{ color: '#c084fc' }}>Thế hệ kế tiếp:</strong> {activeProduct.nextGenReplacement}</div>
+                    <div style={{ marginTop: 4 }}><strong style={{ color: '#fbbf24' }}>Chuỗi giá trị:</strong> {activeProduct.valueChainSummary}</div>
+                  </div>
+
+                  <div className="opportunity-callout" data-testid="product-opportunity-box">
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: '#4ade80', marginBottom: 3 }}>
+                      💡 CƠ HỘI KINH DOANH / TMĐT / ĐẦU TƯ CỤ THỂ
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#ecfdf5', lineHeight: 1.5 }}>
+                      {activeProduct.actionableOpportunityVi}
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 8, lineHeight: 1.5 }}>
+                    <div><strong>Hub sản xuất/XK:</strong> {activeProduct.exportHub}</div>
+                    <div><strong>Thị trường NK:</strong> {activeProduct.importHub}</div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8, alignItems: 'center' }}>
+                    <span style={{ fontSize: 10.5, color: '#94a3b8' }}>Vùng trọng điểm:</span>
+                    {(activeProduct.primaryRegions || '')
+                      .split(',')
+                      .map((r) => r.trim())
+                      .filter(Boolean)
+                      .slice(0, 7)
+                      .map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          className="region-chip-btn"
+                          onClick={() => onSelectGeo && onSelectGeo(code)}
+                        >
+                          {code}
+                        </button>
+                      ))}
+                  </div>
+
+                  <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <a
+                      href={activeProduct.evidenceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontSize: 11, color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}
+                    >
+                      Nguồn kiểm chứng quốc tế ↗
+                    </a>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      style={{ padding: '3px 8px', fontSize: 10.5 }}
+                      onClick={() => onTabChange('screener')}
+                    >
+                      Mở Screener ➔
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="card-box" data-testid="region-top-products-card">
+                <div className="card-title">
+                  <span>Sản phẩm Chủ lực tại {selectedGeo?.name || 'Việt Nam'}</span>
+                  <span style={{ color: '#38bdf8' }}>{regionTopProducts.length} SP</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {regionTopProducts.map((rp) => {
+                    const secColor = SECTOR_COLORS[rp.sectorCode] || '#38bdf8';
+                    return (
+                      <button
+                        key={rp.code}
+                        type="button"
+                        className="region-prod-row"
+                        onClick={() => onSelectProduct && onSelectProduct(rp)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                          <span className="sector-chip-dot" style={{ background: secColor }} />
+                          <span style={{ fontWeight: 700, color: '#f1f5f9', fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {rp.nameVi}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 11, color: '#4ade80', fontWeight: 700, flexShrink: 0 }}>
+                          +{rp.cagr2026To2036Pct}%
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TAB 2: KHU VỰC & ĐẦU TƯ */}
           {activeTab === 'services' && (
             <>
               <div className="card-box" data-testid="service-health-card">
@@ -318,38 +591,38 @@ export default function IntelligenceDrawer({
                   <span style={{ color: '#38bdf8' }}>{health.toFixed(1)} / 100</span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <svg viewBox="0 0 120 70" style={{ width: 112, height: 66, flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <svg viewBox="0 0 120 70" style={{ width: 96, height: 58, flexShrink: 0 }}>
                     <path d="M 12 60 A 48 48 0 0 1 108 60" fill="none" stroke="rgba(148,163,184,0.2)" strokeWidth="10" strokeLinecap="round" />
                     <path d="M 12 60 A 48 48 0 0 1 108 60" fill="none" stroke="#38bdf8" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(gaugeAngle / 100) * 150.8} 150.8`} />
                     <text x="60" y="54" textAnchor="middle" fill="#f8fafc" fontSize="18" fontWeight="800">{health.toFixed(0)}</text>
                   </svg>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, flex: 1 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, flex: 1 }}>
                     <div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8' }}>Tăng trưởng YoY</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: (analysis?.serviceYoYGrowthPct ?? 0) >= 0 ? '#4ade80' : '#f87171' }}>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Tăng trưởng YoY</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: (analysis?.serviceYoYGrowthPct ?? 0) >= 0 ? '#4ade80' : '#f87171' }}>
                         {(analysis?.serviceYoYGrowthPct ?? 0) >= 0 ? '+' : ''}{(analysis?.serviceYoYGrowthPct ?? 0).toFixed(2)}%
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8' }}>Quy mô Dịch vụ</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc' }}>${(analysis?.serviceGdpBillionUsd ?? 0).toFixed(1)}B</div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Quy mô Dịch vụ</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>${(analysis?.serviceGdpBillionUsd ?? 0).toFixed(1)}B</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8' }}>Tỷ trọng LĐ</div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>{(analysis?.serviceEmploymentSharePct ?? 0).toFixed(1)}%</div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Tỷ trọng LĐ</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: '#cbd5e1' }}>{(analysis?.serviceEmploymentSharePct ?? 0).toFixed(1)}%</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 10.5, color: '#94a3b8' }}>Dân số vùng</div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Dân số vùng</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: '#cbd5e1' }}>
                         {selectedGeo?.population ? `${(selectedGeo.population / 1_000_000).toFixed(2)}M` : '—'}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <p style={{ fontSize: 12, lineHeight: 1.5, color: '#cbd5e1', margin: '10px 0 0' }} data-testid="service-narrative">
+                <p style={{ fontSize: 11.5, lineHeight: 1.5, color: '#cbd5e1', margin: '8px 0 0' }} data-testid="service-narrative">
                   {analysis?.executiveNarrative || 'Đang tổng hợp phân tích liên ngành...'}
                 </p>
               </div>
@@ -357,18 +630,17 @@ export default function IntelligenceDrawer({
               <div className="card-box">
                 <div className="card-title">
                   <span>Tác động từ 7 nhóm ngành lên Dịch vụ</span>
-                  <span style={{ color: '#94a3b8', fontSize: 10 }}>Co giãn truyền dẫn</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(analysis?.crossSectorElasticity || []).map((item) => (
                     <div key={item.sectorCode}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 3 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 2 }}>
                         <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{item.sectorName}</span>
                         <span style={{ color: item.growthRatePct >= 0 ? '#4ade80' : '#f87171' }}>
                           {item.contributionScore.toFixed(1)}đ ({item.growthRatePct >= 0 ? '+' : ''}{item.growthRatePct.toFixed(1)}%)
                         </span>
                       </div>
-                      <div style={{ height: 6, background: 'rgba(148,163,184,0.14)', borderRadius: 99, overflow: 'hidden' }}>
+                      <div style={{ height: 5, background: 'rgba(148,163,184,0.14)', borderRadius: 99, overflow: 'hidden' }}>
                         <div style={{ width: `${Math.min(100, item.contributionScore * 4)}%`, height: '100%', background: item.colorHex, borderRadius: 99 }} />
                       </div>
                     </div>
@@ -376,137 +648,362 @@ export default function IntelligenceDrawer({
                 </div>
               </div>
 
-              <div className="card-box">
+              <div className="card-box" data-testid="investment-advisor-card">
                 <div className="card-title">
-                  <span>Phân ngành cụ thể đang lọc ({visibleSubIndustries.length})</span>
+                  <span>Cố vấn Đầu tư &amp; Quỹ đạo Thế giới</span>
+                  <span style={{ color: '#4ade80' }}>{investmentAdvice?.topInvest?.length || 0} ưu tiên</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {visibleSubIndustries.map((sub) => (
-                    <div key={sub.code} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(6,11,20,0.55)', border: '1px solid rgba(148,163,184,0.12)', fontSize: 11 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#e2e8f0' }}>
-                        <span>{sub.name}</span>
-                        <span style={{ color: '#38bdf8' }}>{sub.maturityStage} · Biên {sub.avgMarginPct}%</span>
+                <p style={{ fontSize: 11, color: '#cbd5e1', margin: '0 0 8px' }}>
+                  {investmentAdvice?.policyFocusSummary}
+                </p>
+
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#86efac', marginBottom: 4 }}>
+                  ▲ NÊN ĐẦU TƯ ({visibleSubIndustries.length} phân ngành lọc)
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 8 }}>
+                  {(investmentAdvice?.topInvest || []).slice(0, 5).map((item) => (
+                    <div key={item.subIndustryCode} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.28)', fontSize: 11 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#f8fafc' }}>
+                        <span>{item.subIndustryName}</span>
+                        <span style={{ color: '#4ade80' }}>{item.investmentScore}đ</span>
                       </div>
-                      <div style={{ color: '#94a3b8', marginTop: 2 }}>{sub.description}</div>
+                      <div style={{ color: '#cbd5e1', marginTop: 2 }}>{item.rationale}</div>
                     </div>
                   ))}
                 </div>
-              </div>
 
-              <div className="card-box">
-                <div className="card-title"><span>Cột mốc vĩ mô quanh năm {formatDisplayYear(year)}</span></div>
-                <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5, color: '#cbd5e1' }}>
-                  {(events || []).slice(0, 4).map((ev) => (
-                    <li key={ev.id} style={{ marginBottom: 4 }}>
-                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>{formatDisplayYear(ev.year)}:</span> {ev.title}
-                    </li>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#38bdf8', marginBottom: 4 }}>
+                  ◎ THEO DÕI TOÀN CẦU
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 8 }} data-testid="investment-watchlist">
+                  {(investmentAdvice?.watchList || []).slice(0, 3).map((item) => (
+                    <div key={item.subIndustryCode} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', fontSize: 11 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#e0f2fe' }}>
+                        <span>{item.subIndustryName}</span>
+                        <span style={{ color: '#38bdf8' }}>{item.recommendation}</span>
+                      </div>
+                      <div style={{ color: '#cbd5e1', marginTop: 2 }}>{item.localMaturityNote}</div>
+                    </div>
                   ))}
-                </ul>
+                </div>
+
+                <div style={{ padding: 7, borderRadius: 8, background: 'rgba(6,11,20,0.65)', fontSize: 11, color: '#cbd5e1' }}>
+                  <div style={{ marginBottom: 3 }}><strong style={{ color: '#fbbf24' }}>1–3 năm:</strong> {investmentAdvice?.roadmap1To3Years}</div>
+                  <div><strong style={{ color: '#c084fc' }}>3–10 năm:</strong> {investmentAdvice?.roadmap3To10Years}</div>
+                </div>
               </div>
             </>
           )}
 
-          {/* TAB 2: CỐ VẤN ĐẦU TƯ & DỰ BÁO 10 NĂM (THEO KINH TẾ THẾ GIỚI) */}
-          {activeTab === 'investment' && (
+          {/* TAB 3: SO SÁNH QUỐC GIA / THỜI KỲ (COMMERCIAL FEATURE) */}
+          {activeTab === 'compare' && (
             <>
-              <div className="card-box" data-testid="investment-advisor-card">
+              <div className="card-box" data-testid="compare-panel">
                 <div className="card-title">
-                  <span>Cố vấn Đầu tư & Quỹ đạo Thế giới</span>
-                  <span style={{ color: '#4ade80' }}>{investmentAdvice?.topInvest?.length || 0} ưu tiên</span>
-                </div>
-                <p style={{ fontSize: 11.5, color: '#cbd5e1', margin: '0 0 8px' }}>
-                  {investmentAdvice?.policyFocusSummary}
-                </p>
-
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#86efac', marginBottom: 5 }}>
-                  ▲ NÊN ĐẦU TƯ (Hưởng lợi cộng hưởng & xu thế dài hạn)
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
-                  {(investmentAdvice?.topInvest || []).slice(0, 6).map((item) => (
-                    <div key={item.subIndustryCode} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.28)', fontSize: 11 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#f8fafc' }}>
-                        <span>{item.subIndustryName}</span>
-                        <span style={{ color: '#4ade80' }}>{item.investmentScore}đ · Toàn cầu {item.globalTrajectoryScore}đ</span>
-                      </div>
-                      <div style={{ color: '#cbd5e1', marginTop: 2 }}>{item.rationale}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8', marginBottom: 5 }}>
-                  ◎ THEO DÕI TOÀN CẦU / CHỌN LỌC (Không đóng khung theo độ trễ luật cục bộ)
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }} data-testid="investment-watchlist">
-                  {(investmentAdvice?.watchList || []).slice(0, 5).map((item) => (
-                    <div key={item.subIndustryCode} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', fontSize: 11 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#e0f2fe' }}>
-                        <span>{item.subIndustryName}</span>
-                        <span style={{ color: '#38bdf8' }}>{item.recommendation} · TG {item.globalTrajectoryScore}đ</span>
-                      </div>
-                      <div style={{ color: '#94a3b8', marginTop: 2 }}>{item.localMaturityNote}</div>
-                      <div style={{ color: '#cbd5e1', marginTop: 2 }}>{item.rationale}</div>
-                    </div>
-                  ))}
+                  <span>So sánh Quốc gia &amp; Thời kỳ</span>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button
+                      type="button"
+                      data-testid="compare-mode-regions"
+                      className={`era-btn ${compareMode === 'regions' ? 'active' : ''}`}
+                      style={{ padding: '2px 7px', fontSize: 10 }}
+                      onClick={() => setCompareMode('regions')}
+                    >
+                      2 Quốc gia
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="compare-mode-years"
+                      className={`era-btn ${compareMode === 'years' ? 'active' : ''}`}
+                      style={{ padding: '2px 7px', fontSize: 10 }}
+                      onClick={() => setCompareMode('years')}
+                    >
+                      2 Thời kỳ
+                    </button>
+                  </div>
                 </div>
 
-                {(investmentAdvice?.avoidList || []).length > 0 && (
-                  <>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#fda4af', marginBottom: 5 }}>
-                      ▼ CẦN CHUYỂN ĐỔI (Suy giảm biên lợi nhuận / Tự động hóa thay thế)
+                {compareMode === 'regions' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <div>
+                      <label style={{ fontSize: 10, color: '#38bdf8', fontWeight: 700 }}>Bên A</label>
+                      <select
+                        data-testid="compare-left-geo"
+                        className="atlas-select"
+                        style={{ fontSize: 11, padding: '5px 6px' }}
+                        value={leftGeo}
+                        onChange={(e) => setLeftGeo(e.target.value)}
+                      >
+                        {countryNodes.map((n) => (
+                          <option key={`ca-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
+                        ))}
+                      </select>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
-                      {investmentAdvice.avoidList.map((item) => (
-                        <div key={item.subIndustryCode} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(244,63,94,0.1)', border: '1px solid rgba(244,63,94,0.3)', fontSize: 11 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#fecdd3' }}>
-                            <span>{item.subIndustryName}</span>
-                            <span>{item.recommendation} ({item.investmentScore}đ)</span>
-                          </div>
-                          <div style={{ color: '#cbd5e1', marginTop: 2 }}>{item.rationale}</div>
-                        </div>
-                      ))}
+                    <div>
+                      <label style={{ fontSize: 10, color: '#f59e0b', fontWeight: 700 }}>Bên B</label>
+                      <select
+                        data-testid="compare-right-geo"
+                        className="atlas-select"
+                        style={{ fontSize: 11, padding: '5px 6px' }}
+                        value={rightGeo}
+                        onChange={(e) => setRightGeo(e.target.value)}
+                      >
+                        {countryNodes.map((n) => (
+                          <option key={`cb-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
+                        ))}
+                      </select>
                     </div>
-                  </>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                    <div>
+                      <label style={{ fontSize: 10, color: '#38bdf8', fontWeight: 700 }}>Năm A ({selectedGeo?.code})</label>
+                      <select
+                        className="atlas-select"
+                        style={{ fontSize: 11, padding: '5px 6px' }}
+                        value={leftYear}
+                        onChange={(e) => setLeftYear(Number(e.target.value))}
+                      >
+                        {[-3000, 1760, 1986, 2015, 2020, 2026].map((y) => (
+                          <option key={`ya-${y}`} value={y}>{formatDisplayYear(y)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 10, color: '#f59e0b', fontWeight: 700 }}>Năm B ({selectedGeo?.code})</label>
+                      <select
+                        className="atlas-select"
+                        style={{ fontSize: 11, padding: '5px 6px' }}
+                        value={rightYear}
+                        onChange={(e) => setRightYear(Number(e.target.value))}
+                      >
+                        {[2026, 2030, 2033, 2036].map((y) => (
+                          <option key={`yb-${y}`} value={y}>{formatDisplayYear(y)}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 )}
-
-                <div style={{ padding: 8, borderRadius: 8, background: 'rgba(6,11,20,0.65)', fontSize: 11, color: '#cbd5e1' }}>
-                  <div style={{ marginBottom: 4 }}><strong style={{ color: '#fbbf24' }}>Lộ trình 1–3 năm:</strong> {investmentAdvice?.roadmap1To3Years}</div>
-                  <div><strong style={{ color: '#c084fc' }}>Lộ trình 3–10 năm:</strong> {investmentAdvice?.roadmap3To10Years}</div>
-                </div>
               </div>
 
-              <div className="card-box" data-testid="forecast-chart-card">
+              {compareLoading && (
+                <div className="card-box" style={{ fontSize: 11.5, color: '#94a3b8' }}>Đang tính toán đối chiếu đa chiều...</div>
+              )}
+
+              {!compareLoading && compareData && (
+                <>
+                  <div className="card-box">
+                    <div className="card-title">
+                      <span>Chênh lệch Chỉ số Vĩ mô (Delta)</span>
+                    </div>
+                    <div className="compare-kpi-table">
+                      {[
+                        {
+                          label: 'Sức khỏe Dịch vụ',
+                          a: compareData.aSvc?.serviceHealthScore ?? 0,
+                          b: compareData.bSvc?.serviceHealthScore ?? 0,
+                          unit: 'đ'
+                        },
+                        {
+                          label: 'Tăng trưởng YoY',
+                          a: compareData.aSvc?.serviceYoYGrowthPct ?? 0,
+                          b: compareData.bSvc?.serviceYoYGrowthPct ?? 0,
+                          unit: '%'
+                        },
+                        {
+                          label: 'GDP Dịch vụ',
+                          a: compareData.aSvc?.serviceGdpBillionUsd ?? 0,
+                          b: compareData.bSvc?.serviceGdpBillionUsd ?? 0,
+                          unit: 'B'
+                        }
+                      ].map((row) => {
+                        const delta = row.a - row.b;
+                        return (
+                          <div key={row.label} className="compare-delta-row">
+                            <span style={{ color: '#cbd5e1', fontSize: 11 }}>{row.label}</span>
+                            <span style={{ color: '#38bdf8', fontWeight: 700 }}>{row.a.toFixed(1)}{row.unit}</span>
+                            <span style={{ color: '#f59e0b', fontWeight: 700 }}>{row.b.toFixed(1)}{row.unit}</span>
+                            <span style={{ color: delta >= 0 ? '#4ade80' : '#fda4af', fontWeight: 700, fontSize: 10.5 }}>
+                              {delta >= 0 ? '+' : ''}{delta.toFixed(1)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="card-box">
+                    <div className="card-title"><span>Thống lĩnh 8 Nhóm ngành (Index 0–1000)</span></div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      {sectors.map((sec) => {
+                        const mA = (compareData.aMet || []).find((m) => m.sectorCode === sec.code)?.indexValue ?? 0;
+                        const mB = (compareData.bMet || []).find((m) => m.sectorCode === sec.code)?.indexValue ?? 0;
+                        return (
+                          <div key={sec.code}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginBottom: 2 }}>
+                              <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{sec.name}</span>
+                              <span>
+                                <strong style={{ color: '#38bdf8' }}>{Math.round(mA)}</strong>
+                                <span style={{ color: '#64748b' }}> vs </span>
+                                <strong style={{ color: '#f59e0b' }}>{Math.round(mB)}</strong>
+                              </span>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3 }}>
+                              <div style={{ height: 5, background: 'rgba(148,163,184,0.14)', borderRadius: 99, overflow: 'hidden' }}>
+                                <div style={{ width: `${Math.min(100, mA / 10)}%`, height: '100%', background: '#38bdf8' }} />
+                              </div>
+                              <div style={{ height: 5, background: 'rgba(148,163,184,0.14)', borderRadius: 99, overflow: 'hidden' }}>
+                                <div style={{ width: `${Math.min(100, mB / 10)}%`, height: '100%', background: '#f59e0b' }} />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="card-box">
+                    <div className="card-title"><span>Lợi thế Sản phẩm Chủ lực</span></div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                      <div>
+                        <div style={{ fontSize: 10.5, fontWeight: 700, color: '#38bdf8', marginBottom: 4 }}>
+                          {compareData.gA} ({formatDisplayYear(compareData.yA)})
+                        </div>
+                        {(compareData.aDet?.topProducts || []).slice(0, 4).map((p) => (
+                          <div key={`pa-${p.code}`} className="compare-prod-chip" onClick={() => onSelectProduct && onSelectProduct(p)}>
+                            <span>{p.nameVi}</span>
+                            <strong style={{ color: '#4ade80' }}>+{p.cagr2026To2036Pct}%</strong>
+                          </div>
+                        ))}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10.5, fontWeight: 700, color: '#f59e0b', marginBottom: 4 }}>
+                          {compareData.gB} ({formatDisplayYear(compareData.yB)})
+                        </div>
+                        {(compareData.bDet?.topProducts || []).slice(0, 4).map((p) => (
+                          <div key={`pb-${p.code}`} className="compare-prod-chip" onClick={() => onSelectProduct && onSelectProduct(p)}>
+                            <span>{p.nameVi}</span>
+                            <strong style={{ color: '#4ade80' }}>+{p.cagr2026To2036Pct}%</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {/* TAB 4: SCREENER CƠ HỘI ĐẦU TƯ & EXPORT UTF-8 BOM CSV */}
+          {activeTab === 'screener' && (
+            <>
+              <div className="card-box" data-testid="screener-panel">
                 <div className="card-title">
-                  <span>Dự báo 10 năm (2027–2036)</span>
-                  <span style={{ color: '#d8b4fe' }}>CAGR: {(forecast?.forecastCagrPct ?? 0).toFixed(2)}%/năm</span>
+                  <span>Bộ lọc Cơ hội Đầu tư (Screener)</span>
+                  <span style={{ color: '#4ade80' }}>{screenerProducts.length} SP · {screenerSubs.length} ngành</span>
                 </div>
-                <div style={{ fontSize: 11.5, color: '#94a3b8', marginBottom: 6 }}>
-                  Ngành: <strong style={{ color: '#f8fafc' }}>{forecast?.sectorName || activeSector}</strong> · Kịch bản: <strong style={{ color: '#d8b4fe' }}>{scenario.toUpperCase()}</strong>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+                  <div>
+                    <label style={{ fontSize: 10, color: '#94a3b8' }}>Ngành</label>
+                    <select
+                      data-testid="screener-sector-select"
+                      className="atlas-select"
+                      style={{ fontSize: 11, padding: '4px 6px' }}
+                      value={screenerSector}
+                      onChange={(e) => setScreenerSector(e.target.value)}
+                    >
+                      <option value="ALL">Tất cả 8 ngành</option>
+                      {sectors.map((s) => (
+                        <option key={s.code} value={s.code}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 10, color: '#94a3b8' }}>Khuyến nghị</label>
+                    <select
+                      data-testid="screener-verdict-select"
+                      className="atlas-select"
+                      style={{ fontSize: 11, padding: '4px 6px' }}
+                      value={screenerVerdict}
+                      onChange={(e) => setScreenerVerdict(e.target.value)}
+                    >
+                      <option value="ALL">Tất cả khuyến nghị</option>
+                      <option value="ĐẦU TƯ MẠNH">ĐẦU TƯ MẠNH</option>
+                      <option value="TÍCH LŨY">TÍCH LŨY</option>
+                      <option value="THEO DÕI TOÀN CẦU">THEO DÕI TOÀN CẦU</option>
+                    </select>
+                  </div>
                 </div>
-                <ForecastSvgChart points={forecast?.points || []} />
-                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  <button type="button" data-testid="recompute-forecast-btn" className="pill-btn primary" disabled={busyAction === 'recompute'} onClick={onRecomputeForecast}>
-                    {busyAction === 'recompute' ? 'Đang tính...' : '↻ Tính lại & Lưu DB'}
-                  </button>
-                  <button type="button" className="pill-btn" onClick={handleCsvExport}>⬇ Xuất CSV</button>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#cbd5e1' }}>
+                      <span>CAGR tối thiểu</span>
+                      <strong style={{ color: '#4ade80' }}>{screenerMinCagr}%+</strong>
+                    </div>
+                    <input
+                      type="range"
+                      data-testid="screener-cagr-range"
+                      min={0}
+                      max={35}
+                      step={1}
+                      value={screenerMinCagr}
+                      onChange={(e) => setScreenerMinCagr(Number(e.target.value))}
+                      style={{ width: '100%', accentColor: '#4ade80' }}
+                    />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#cbd5e1' }}>
+                      <span>Biên LN tối thiểu</span>
+                      <strong style={{ color: '#38bdf8' }}>{screenerMinMargin}%+</strong>
+                    </div>
+                    <input
+                      type="range"
+                      data-testid="screener-margin-range"
+                      min={0}
+                      max={70}
+                      step={2}
+                      value={screenerMinMargin}
+                      onChange={(e) => setScreenerMinMargin(Number(e.target.value))}
+                      style={{ width: '100%', accentColor: '#38bdf8' }}
+                    />
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  data-testid="screener-export-csv-btn"
+                  className="pill-btn primary"
+                  style={{ width: '100%' }}
+                  onClick={() => handleScreenerCsvExport(screenerProducts, screenerSubs)}
+                >
+                  ⬇ Xuất Hồ sơ Đầu tư CSV (UTF-8 BOM · {screenerProducts.length + screenerSubs.length} dòng)
+                </button>
               </div>
 
               <div className="card-box">
-                <div className="card-title"><span>Bảng dự báo 2027 – 2036 (P10 / P50 / P90)</span></div>
-                <table className="data-table" data-testid="forecast-table">
+                <div className="card-title"><span>Sản phẩm Đạt Chuẩn Lọc ({screenerProducts.length})</span></div>
+                <table className="data-table" data-testid="screener-results-table">
                   <thead>
-                    <tr><th>Năm</th><th>P10</th><th>P50</th><th>P90</th><th>Tăng trưởng</th></tr>
+                    <tr>
+                      <th>Sản phẩm</th>
+                      <th>Biên LN</th>
+                      <th>CAGR</th>
+                      <th>Verdict</th>
+                    </tr>
                   </thead>
                   <tbody>
-                    {(forecast?.points || []).filter((p) => p.isForecast).map((p) => (
-                      <tr key={p.year}>
-                        <td style={{ fontWeight: 700, color: '#d8b4fe' }}>{p.year}</td>
-                        <td>{p.p10.toFixed(1)}</td>
-                        <td style={{ fontWeight: 700, color: '#f8fafc' }}>{p.p50.toFixed(1)}</td>
-                        <td>{p.p90.toFixed(1)}</td>
-                        <td style={{ color: p.growthRatePct >= 0 ? '#4ade80' : '#f87171' }}>
-                          {p.growthRatePct >= 0 ? '+' : ''}{p.growthRatePct.toFixed(2)}%
-                        </td>
+                    {screenerProducts.slice(0, 20).map((p) => (
+                      <tr
+                        key={p.code}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => onSelectProduct && onSelectProduct(p)}
+                      >
+                        <td style={{ fontWeight: 600, color: '#f1f5f9' }}>{p.nameVi}</td>
+                        <td style={{ color: '#38bdf8' }}>{p.grossMarginPct}%</td>
+                        <td style={{ color: '#4ade80', fontWeight: 700 }}>+{p.cagr2026To2036Pct}%</td>
+                        <td style={{ fontSize: 9.5, color: '#fbbf24' }}>{p.investmentVerdict}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -515,16 +1012,16 @@ export default function IntelligenceDrawer({
             </>
           )}
 
-          {/* TAB 3: CHUYỂN ĐỔI NGÀNH (MULTI-REGION CHECKBOX + TIME RANGE + BẰNG CHỨNG) */}
+          {/* TAB 5: CHUYỂN ĐỔI NGÀNH */}
           {activeTab === 'transitions' && (
             <>
               <div className="card-box" data-testid="transition-filter-box">
                 <div className="card-title">
-                  <span>Bộ lọc Khu vực & Thời gian (Checkbox)</span>
+                  <span>Bộ lọc Khu vực &amp; Thời gian</span>
                   <span style={{ color: '#38bdf8' }}>{transitions.length} dịch chuyển</span>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>
                   {TRANSITION_REGIONS.map((r) => {
                     const checked = (transitionFilters.geoCodes || []).includes(r.code);
                     return (
@@ -535,9 +1032,9 @@ export default function IntelligenceDrawer({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 4,
-                          padding: '4px 8px',
-                          borderRadius: 8,
-                          fontSize: 11,
+                          padding: '3px 7px',
+                          borderRadius: 7,
+                          fontSize: 10.5,
                           cursor: 'pointer',
                           background: checked ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.7)',
                           border: `1px solid ${checked ? '#38bdf8' : 'rgba(148,163,184,0.22)'}`,
@@ -574,64 +1071,47 @@ export default function IntelligenceDrawer({
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  <div>
-                    <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Từ năm</label>
-                    <input
-                      type="number"
-                      className="atlas-input"
-                      data-testid="transition-from-year"
-                      value={transitionFilters.fromYear}
-                      onChange={(e) => onTransitionFiltersChange({ ...transitionFilters, fromYear: Number(e.target.value) })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Đến năm</label>
-                    <input
-                      type="number"
-                      className="atlas-input"
-                      data-testid="transition-to-year"
-                      value={transitionFilters.toYear}
-                      onChange={(e) => onTransitionFiltersChange({ ...transitionFilters, toYear: Number(e.target.value) })}
-                    />
-                  </div>
+                  <input
+                    type="number"
+                    className="atlas-input"
+                    data-testid="transition-from-year"
+                    value={transitionFilters.fromYear}
+                    onChange={(e) => onTransitionFiltersChange({ ...transitionFilters, fromYear: Number(e.target.value) })}
+                  />
+                  <input
+                    type="number"
+                    className="atlas-input"
+                    data-testid="transition-to-year"
+                    value={transitionFilters.toYear}
+                    onChange={(e) => onTransitionFiltersChange({ ...transitionFilters, toYear: Number(e.target.value) })}
+                  />
                 </div>
               </div>
 
               <div className="card-box">
-                <div className="card-title"><span>Sơ đồ Thay thế Ngành (Bảo toàn Dòng vốn)</span></div>
+                <div className="card-title"><span>Sơ đồ Thay thế Ngành</span></div>
                 <TransitionSankeySvg transitions={transitions} />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="transitions-list">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }} data-testid="transitions-list">
                 {transitions.map((t) => (
-                  <div key={t.id} className="card-box" style={{ padding: 10 }}>
+                  <div key={t.id} className="card-box" style={{ padding: 9 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                       <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.16)', color: '#38bdf8' }}>
                         {t.geoCode} · {formatDisplayYear(t.fromYear)} → {formatDisplayYear(t.toYear)}
                       </span>
-                      <span style={{ fontSize: 10.5, color: '#fbbf24', fontWeight: 700 }}>{t.substitutionType}</span>
+                      <span style={{ fontSize: 10, color: '#fbbf24', fontWeight: 700 }}>{t.substitutionType}</span>
                     </div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc', marginBottom: 4 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#f8fafc', marginBottom: 3 }}>
                       <span style={{ color: '#fda4af' }}>{t.fromIndustryName}</span>
                       <span style={{ color: '#94a3b8' }}> ➔ </span>
                       <span style={{ color: '#86efac' }}>{t.toIndustryName}</span>
                     </div>
-                    <p style={{ fontSize: 11.5, color: '#cbd5e1', margin: '0 0 5px', lineHeight: 1.45 }}>{t.mechanism}</p>
-                    {t.modernAnalog && (
-                      <div style={{ fontSize: 11, color: '#e9d5ff', background: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.28)', borderRadius: 7, padding: '4px 7px', marginBottom: 6 }}>
-                        <strong>Nhịp lặp 2026–2036:</strong> {t.modernAnalog}
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
-                      <span style={{ color: '#94a3b8' }}>Vốn dịch chuyển: <strong style={{ color: '#4ade80' }}>{t.capitalShiftPct}%</strong> · LĐ: {t.workforceShiftPct}%</span>
-                      <a
-                        href={t.evidenceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid={`transition-evidence-${t.id}`}
-                        style={{ color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}
-                      >
-                        Bằng chứng ({t.evidenceTitle.slice(0, 22)}) ↗
+                    <p style={{ fontSize: 11, color: '#cbd5e1', margin: '0 0 4px', lineHeight: 1.4 }}>{t.mechanism}</p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5 }}>
+                      <span style={{ color: '#94a3b8' }}>Vốn: <strong style={{ color: '#4ade80' }}>{t.capitalShiftPct}%</strong></span>
+                      <a href={t.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
+                        Bằng chứng ↗
                       </a>
                     </div>
                   </div>
@@ -640,12 +1120,56 @@ export default function IntelligenceDrawer({
             </>
           )}
 
-          {/* TAB 4: KHO TRI THỨC KINH TẾ (ĐỌC HIỂU TOÀN VĂN) */}
+          {/* TAB 6: DỰ BÁO 2036 */}
+          {activeTab === 'forecast' && (
+            <>
+              <div className="card-box" data-testid="forecast-chart-card">
+                <div className="card-title">
+                  <span>Dự báo 10 năm (2027–2036)</span>
+                  <span style={{ color: '#d8b4fe' }}>CAGR: {(forecast?.forecastCagrPct ?? 0).toFixed(2)}%/năm</span>
+                </div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6 }}>
+                  Ngành: <strong style={{ color: '#f8fafc' }}>{forecast?.sectorName || activeSector}</strong> · Kịch bản: <strong style={{ color: '#d8b4fe' }}>{scenario.toUpperCase()}</strong>
+                </div>
+                <ForecastSvgChart points={forecast?.points || []} />
+                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                  <button type="button" data-testid="recompute-forecast-btn" className="pill-btn primary" disabled={busyAction === 'recompute'} onClick={onRecomputeForecast}>
+                    {busyAction === 'recompute' ? 'Đang tính...' : '↻ Tính lại & Lưu DB'}
+                  </button>
+                  <button type="button" className="pill-btn" onClick={handleForecastCsvExport}>⬇ Xuất CSV</button>
+                </div>
+              </div>
+
+              <div className="card-box">
+                <div className="card-title"><span>Bảng dự báo P10 / P50 / P90</span></div>
+                <table className="data-table" data-testid="forecast-table">
+                  <thead>
+                    <tr><th>Năm</th><th>P10</th><th>P50</th><th>P90</th><th>YoY</th></tr>
+                  </thead>
+                  <tbody>
+                    {(forecast?.points || []).filter((p) => p.isForecast).map((p) => (
+                      <tr key={p.year}>
+                        <td style={{ fontWeight: 700, color: '#d8b4fe' }}>{p.year}</td>
+                        <td>{p.p10.toFixed(1)}</td>
+                        <td style={{ fontWeight: 700, color: '#f8fafc' }}>{p.p50.toFixed(1)}</td>
+                        <td>{p.p90.toFixed(1)}</td>
+                        <td style={{ color: p.growthRatePct >= 0 ? '#4ade80' : '#f87171' }}>
+                          {p.growthRatePct >= 0 ? '+' : ''}{p.growthRatePct.toFixed(1)}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* TAB 7: TRI THỨC TOÀN CẦU */}
           {activeTab === 'knowledge' && (
             <>
               <div className="card-box" data-testid="knowledge-comprehension-box">
                 <div className="card-title">
-                  <span>Kho Tri thức Kinh tế (Đọc hiểu Toàn văn)</span>
+                  <span>Kho Tri thức Toàn cầu</span>
                   <span style={{ color: '#38bdf8' }}>{dossierResponse?.totalDossiers || 0} hồ sơ</span>
                 </div>
 
@@ -656,7 +1180,7 @@ export default function IntelligenceDrawer({
                     value={knowledgeFilters.pillar}
                     onChange={(e) => onKnowledgeFiltersChange({ ...knowledgeFilters, pillar: e.target.value })}
                   >
-                    <option value="ALL">— Tất cả 6 Trụ cột —</option>
+                    <option value="ALL">— 6 Trụ cột —</option>
                     {(dossierResponse?.availablePillars || []).map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
@@ -677,86 +1201,102 @@ export default function IntelligenceDrawer({
                   disabled={busyAction === 'reloadPacks'}
                   onClick={onReloadKnowledgePacks}
                 >
-                  {busyAction === 'reloadPacks' ? 'Đang nạp gói JSON...' : '↻ Nạp lại gói KnowledgeBase/*.json'}
+                  {busyAction === 'reloadPacks' ? 'Đang nạp...' : '↻ Nạp lại gói KnowledgeBase/*.json'}
                 </button>
               </div>
 
-              <div className="card-box">
-                <div className="card-title"><span>Hồ sơ Phân tích Toàn văn</span></div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="dossiers-list">
-                  {(dossierResponse?.dossiers || []).map((doc) => (
-                    <div key={doc.id} style={{ padding: 9, borderRadius: 10, background: 'rgba(6,11,20,0.65)', border: '1px solid rgba(148,163,184,0.16)', fontSize: 11.5 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <span className="badge-tag" style={{ background: 'rgba(168,85,247,0.2)', color: '#e9d5ff' }}>{doc.domainPillar}</span>
-                        <span style={{ color: '#94a3b8', fontSize: 10.5 }}>{doc.geoCode} · {doc.yearRange}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, color: '#f8fafc', marginBottom: 4 }}>{doc.title}</div>
-                      <p style={{ color: '#cbd5e1', margin: '0 0 6px', lineHeight: 1.45 }}>{doc.fullNarrative}</p>
-                      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 3 }}>
-                        <strong style={{ color: '#38bdf8' }}>Động lực cầu:</strong> {doc.demandDrivers}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 3 }}>
-                        <strong style={{ color: '#fbbf24' }}>Dòng vốn:</strong> {doc.capitalFlowMechanism}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#86efac', marginBottom: 5 }}>
-                        <strong>Cơ hội mới:</strong> {doc.emergingOpportunities}
-                      </div>
-                      <a href={doc.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, fontSize: 11, textDecoration: 'none' }}>
-                        Nguồn: {doc.evidenceSource} ↗
-                      </a>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }} data-testid="dossiers-list">
+                {(dossierResponse?.dossiers || []).map((doc) => (
+                  <div key={doc.id} className="card-box" style={{ padding: 9, fontSize: 11 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+                      <span className="badge-tag" style={{ background: 'rgba(168,85,247,0.2)', color: '#e9d5ff' }}>{doc.domainPillar}</span>
+                      <span style={{ color: '#94a3b8', fontSize: 10 }}>{doc.geoCode} · {doc.yearRange}</span>
                     </div>
-                  ))}
-                </div>
+                    <div style={{ fontWeight: 700, color: '#f8fafc', marginBottom: 3 }}>{doc.title}</div>
+                    <p style={{ color: '#cbd5e1', margin: '0 0 5px', lineHeight: 1.45 }}>{doc.fullNarrative}</p>
+                    <div style={{ fontSize: 10.5, color: '#86efac', marginBottom: 4 }}>
+                      <strong>Cơ hội mới:</strong> {doc.emergingOpportunities}
+                    </div>
+                    <a href={doc.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, fontSize: 10.5, textDecoration: 'none' }}>
+                      Nguồn: {doc.evidenceSource} ↗
+                    </a>
+                  </div>
+                ))}
               </div>
 
               <div className="card-box">
-                <div className="card-title"><span>Nạp & Đọc hiểu Toàn văn Báo cáo Mới</span></div>
+                <div className="card-title"><span>Nạp &amp; Đọc hiểu Toàn văn Mới</span></div>
                 <form onSubmit={handleSubmitFullText} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <input
                     className="atlas-input"
                     data-testid="fulltext-title-input"
-                    placeholder="Tiêu đề báo cáo / bài phân tích..."
+                    placeholder="Tiêu đề báo cáo..."
                     value={docForm.title}
                     onChange={(e) => setDocForm({ ...docForm, title: e.target.value })}
                   />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                    <input
-                      className="atlas-input"
-                      placeholder="URL bằng chứng..."
-                      value={docForm.evidenceUrl}
-                      onChange={(e) => setDocForm({ ...docForm, evidenceUrl: e.target.value })}
-                    />
-                    <input
-                      className="atlas-input"
-                      type="number"
-                      value={docForm.year}
-                      onChange={(e) => setDocForm({ ...docForm, year: e.target.value })}
-                    />
-                  </div>
                   <textarea
                     className="atlas-input"
                     data-testid="fulltext-content-input"
                     rows={3}
-                    placeholder="Dán toàn văn phân tích kinh tế (hệ thống đọc hiểu toàn văn không giới hạn từ khóa)..."
+                    placeholder="Dán toàn văn phân tích kinh tế..."
                     value={docForm.content}
                     onChange={(e) => setDocForm({ ...docForm, content: e.target.value })}
                     required
                   />
                   <button type="submit" data-testid="fulltext-submit-btn" className="pill-btn primary" disabled={busyAction === 'analyzeText'}>
-                    {busyAction === 'analyzeText' ? 'Đang đọc hiểu & lưu...' : '+ Đọc hiểu Toàn văn & Lưu Hồ sơ'}
+                    {busyAction === 'analyzeText' ? 'Đang lưu...' : '+ Đọc hiểu & Lưu Hồ sơ'}
                   </button>
                 </form>
               </div>
             </>
           )}
 
-          {/* TAB 5: LUỒNG DB SERVER & WORLD BANK */}
+          {/* TAB 8: LỊCH SỬ (-3000 -> 2026) */}
+          {activeTab === 'history' && (
+            <>
+              <div className="card-box" data-testid="history-tab-panel">
+                <div className="card-title">
+                  <span>Cột mốc Lịch sử quanh {formatDisplayYear(year)}</span>
+                  <span style={{ color: '#fbbf24' }}>Thời kỳ {eraKey}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {(events || []).map((ev) => (
+                    <div key={ev.id} style={{ padding: 8, borderRadius: 8, background: 'rgba(6,11,20,0.65)', border: '1px solid rgba(148,163,184,0.16)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700 }}>
+                        <span style={{ color: '#fbbf24' }}>{formatDisplayYear(ev.year)} · {ev.era}</span>
+                        <span style={{ color: '#38bdf8' }}>{ev.sectorCode}</span>
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc', margin: '3px 0' }}>{ev.title}</div>
+                      <div style={{ fontSize: 11, color: '#cbd5e1', lineHeight: 1.4 }}>{ev.impactOnServices}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="card-box">
+                <div className="card-title"><span>Sản phẩm Định hình Thời kỳ {eraKey}</span></div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {eraProducts.slice(0, 8).map((p) => (
+                    <button
+                      key={p.code}
+                      type="button"
+                      className="region-prod-row"
+                      onClick={() => onSelectProduct && onSelectProduct(p)}
+                    >
+                      <span style={{ fontSize: 11.5, fontWeight: 600, color: '#f1f5f9', textAlign: 'left' }}>{p.nameVi}</span>
+                      <span style={{ fontSize: 10.5, color: '#fbbf24', flexShrink: 0 }}>${p.marketSizeUsdBn}B</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TAB 9: AUTO-SCAN & LUỒNG DB */}
           {activeTab === 'scanner' && (
             <>
               <div className="card-box">
-                <div className="card-title">
-                  <span>Bộ quét Tri thức Thế giới (World Bank API)</span>
-                </div>
+                <div className="card-title"><span>World Bank Open Data API</span></div>
                 <div
                   data-testid="scanner-autoscan-badge"
                   className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
@@ -767,79 +1307,39 @@ export default function IntelligenceDrawer({
                     style={scannerStatus?.autoScanEnabled === false ? { background: '#94a3b8', boxShadow: 'none' } : undefined}
                   />
                   <span>
-                    Tự động quét World Bank API:{' '}
-                    {scannerStatus?.autoScanEnabled === false
-                      ? 'Tắt'
-                      : `Bật · ${scannerStatus?.intervalHours || 6}h/lần`}
+                    Tự động quét: {scannerStatus?.autoScanEnabled === false ? 'Tắt' : `Bật · ${scannerStatus?.intervalHours || 6}h/lần`}
                   </span>
                 </div>
                 {scannerStatus && (
-                  <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 8, lineHeight: 1.5 }}>
-                    <div>
-                      Lần quét gần nhất:{' '}
-                      <strong>
-                        {scannerStatus.lastRunAt
-                          ? new Date(scannerStatus.lastRunAt).toLocaleString('vi-VN')
-                          : 'Chờ chu kỳ đầu (~20s)'}
-                      </strong>
-                      {' · '}Cập nhật: <strong>{scannerStatus.lastRecordsUpdated ?? 0}</strong> bản ghi
-                    </div>
-                    <div>
-                      Tổng lượt quét: <strong>{scannerStatus.totalScans ?? 0}</strong>
-                      {scannerStatus.nextRunAt && (
-                        <>
-                          {' · '}Kế tiếp:{' '}
-                          <strong>{new Date(scannerStatus.nextRunAt).toLocaleString('vi-VN')}</strong>
-                        </>
-                      )}
-                    </div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 8 }}>
+                    Tổng lượt quét: <strong>{scannerStatus.totalScans ?? 0}</strong> · Cập nhật gần nhất:{' '}
+                    <strong>{scannerStatus.lastRecordsUpdated ?? 0}</strong> bản ghi
                   </div>
                 )}
-                <p style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 0 }}>
-                  Quét chỉ số tăng trưởng GDP & cơ cấu dịch vụ từ World Bank Open Data API v2, tự động hiệu chuẩn và tính lại dự báo 2027–2036.
-                </p>
                 <button type="button" data-testid="sync-worldbank-btn" className="pill-btn primary" disabled={busyAction === 'sync'} onClick={onSyncWorldBank}>
-                  {busyAction === 'sync' ? 'Đang quét dữ liệu...' : '⟳ Quét & Đồng bộ World Bank ngay'}
+                  {busyAction === 'sync' ? 'Đang quét...' : '⟳ Quét & Đồng bộ World Bank ngay'}
                 </button>
               </div>
 
               <div className="card-box">
                 <div className="card-title"><span>Thêm Luồng Mới Vào DB Server</span></div>
-                <form onSubmit={handleSubmitFlow} style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                <form onSubmit={handleSubmitFlow} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                    <div>
-                      <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Nguồn</label>
-                      <select className="atlas-select" data-testid="flow-src-select" value={flowForm.sourceGeoCode} onChange={(e) => setFlowForm({ ...flowForm, sourceGeoCode: e.target.value })}>
-                        {allNodes.map((n) => (<option key={`src-${n.code}`} value={n.code}>{n.name} ({n.code})</option>))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Đích</label>
-                      <select className="atlas-select" data-testid="flow-tgt-select" value={flowForm.targetGeoCode} onChange={(e) => setFlowForm({ ...flowForm, targetGeoCode: e.target.value })}>
-                        {allNodes.map((n) => (<option key={`tgt-${n.code}`} value={n.code}>{n.name} ({n.code})</option>))}
-                      </select>
-                    </div>
+                    <select className="atlas-select" data-testid="flow-src-select" value={flowForm.sourceGeoCode} onChange={(e) => setFlowForm({ ...flowForm, sourceGeoCode: e.target.value })}>
+                      {allNodes.map((n) => (<option key={`src-${n.code}`} value={n.code}>{n.name}</option>))}
+                    </select>
+                    <select className="atlas-select" data-testid="flow-tgt-select" value={flowForm.targetGeoCode} onChange={(e) => setFlowForm({ ...flowForm, targetGeoCode: e.target.value })}>
+                      {allNodes.map((n) => (<option key={`tgt-${n.code}`} value={n.code}>{n.name}</option>))}
+                    </select>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
-                    <div>
-                      <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Ngành</label>
-                      <select className="atlas-select" value={flowForm.sectorCode} onChange={(e) => setFlowForm({ ...flowForm, sectorCode: e.target.value })}>
-                        {sectors.map((s) => (<option key={s.code} value={s.code}>{s.code}</option>))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Cường độ</label>
-                      <input className="atlas-input" type="number" min="1" max="100" value={flowForm.flowIntensity} onChange={(e) => setFlowForm({ ...flowForm, flowIntensity: e.target.value })} />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Quy mô ($B)</label>
-                      <input className="atlas-input" type="number" step="0.1" value={flowForm.volumeBillionUsd} onChange={(e) => setFlowForm({ ...flowForm, volumeBillionUsd: e.target.value })} />
-                    </div>
+                    <select className="atlas-select" value={flowForm.sectorCode} onChange={(e) => setFlowForm({ ...flowForm, sectorCode: e.target.value })}>
+                      {sectors.map((s) => (<option key={s.code} value={s.code}>{s.code}</option>))}
+                    </select>
+                    <input className="atlas-input" type="number" min="1" max="100" value={flowForm.flowIntensity} onChange={(e) => setFlowForm({ ...flowForm, flowIntensity: e.target.value })} />
+                    <input className="atlas-input" type="number" step="0.1" value={flowForm.volumeBillionUsd} onChange={(e) => setFlowForm({ ...flowForm, volumeBillionUsd: e.target.value })} />
                   </div>
-                  <div>
-                    <label style={{ fontSize: 10.5, color: '#94a3b8' }}>Nhãn hướng dòng chảy</label>
-                    <input className="atlas-input" data-testid="flow-label-input" value={flowForm.directionLabel} onChange={(e) => setFlowForm({ ...flowForm, directionLabel: e.target.value })} required />
-                  </div>
+                  <input className="atlas-input" data-testid="flow-label-input" value={flowForm.directionLabel} onChange={(e) => setFlowForm({ ...flowForm, directionLabel: e.target.value })} required />
                   <button type="submit" data-testid="flow-submit-btn" className="pill-btn primary" disabled={busyAction === 'addFlow'}>
                     {busyAction === 'addFlow' ? 'Đang lưu...' : '+ Lưu Luồng Lên Server DB'}
                   </button>
@@ -847,36 +1347,13 @@ export default function IntelligenceDrawer({
               </div>
 
               <div className="card-box">
-                <div className="card-title"><span>Các luồng đang hiển thị ({flows.length})</span></div>
-                <table className="data-table" data-testid="server-flows-table">
-                  <thead><tr><th>Tuyến dòng chảy</th><th>Ngành</th><th>Cường độ</th></tr></thead>
-                  <tbody>
-                    {flows.slice(0, 12).map((f) => (
-                      <tr key={f.id}>
-                        <td title={f.narrative}>{f.directionLabel}</td>
-                        <td style={{ color: '#38bdf8' }}>{f.sectorCode}</td>
-                        <td>{f.flowIntensity}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="card-box">
-                <div className="card-title"><span>Nhật ký Quét Tri thức</span></div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11 }}>
+                <div className="card-title"><span>Nhật ký Quét ({(scannerLogs || []).length})</span></div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 10.5 }}>
                   {(scannerLogs || []).slice(0, 5).map((log) => (
-                    <div key={log.id} style={{ padding: '6px 8px', background: 'rgba(6,11,20,0.6)', borderRadius: 8, border: '1px solid rgba(148,163,184,0.12)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, gap: 6 }}>
+                    <div key={log.id} style={{ padding: '6px 8px', background: 'rgba(6,11,20,0.6)', borderRadius: 7, border: '1px solid rgba(148,163,184,0.12)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
                         <span style={{ color: '#e2e8f0' }}>{log.sourceName}</span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          {log.trigger && (
-                            <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.16)', color: '#7dd3fc' }}>
-                              {log.trigger}
-                            </span>
-                          )}
-                          <span style={{ color: log.status === 'Success' ? '#4ade80' : '#fbbf24' }}>{log.status}</span>
-                        </span>
+                        <span style={{ color: log.status === 'Success' ? '#4ade80' : '#fbbf24' }}>{log.status}</span>
                       </div>
                       <div style={{ color: '#94a3b8', marginTop: 2 }}>{log.message}</div>
                     </div>

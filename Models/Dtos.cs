@@ -500,3 +500,159 @@ public class RecomputeForecastRequest
     /// <summary>Kịch bản áp dụng khi lưu dự báo: baseline, optimistic, stress.</summary>
     public string Scenario { get; set; } = "baseline";
 }
+
+/// <summary>
+/// Thông tin tóm tắt một sản phẩm gắn trên luồng chảy hoặc thẻ địa bàn.
+/// </summary>
+public class ProductMiniDto
+{
+    /// <summary>Mã sản phẩm.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Tên sản phẩm tiếng Việt.</summary>
+    public string NameVi { get; set; } = string.Empty;
+
+    /// <summary>Mã HS Code.</summary>
+    public string HsCode { get; set; } = string.Empty;
+
+    /// <summary>Mã ngành cấp 1.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Tốc độ tăng trưởng kép 2026–2036 (%).</summary>
+    public double Cagr2026To2036Pct { get; set; }
+
+    /// <summary>Quy mô thị trường (tỷ USD).</summary>
+    public double MarketSizeUsdBn { get; set; }
+
+    /// <summary>Biên lợi nhuận gộp (%).</summary>
+    public double GrossMarginPct { get; set; }
+
+    /// <summary>Khuyến nghị đầu tư.</summary>
+    public string InvestmentVerdict { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Cạnh dòng chảy vĩ mô được làm giàu với danh sách sản phẩm cụ thể lưu chuyển trên tuyến.
+/// </summary>
+public class EnrichedFlowEdgeDto
+{
+    /// <summary>Id cạnh dòng chảy.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Năm hiệu lực.</summary>
+    public int Year { get; set; }
+
+    /// <summary>Mã nhóm ngành.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Mã phân ngành cụ thể.</summary>
+    public string? SubIndustryCode { get; set; }
+
+    /// <summary>Mã địa bàn nguồn.</summary>
+    public string SourceGeoCode { get; set; } = string.Empty;
+
+    /// <summary>Mã địa bàn đích.</summary>
+    public string TargetGeoCode { get; set; } = string.Empty;
+
+    /// <summary>Vĩ độ nguồn.</summary>
+    public double SourceLat { get; set; }
+
+    /// <summary>Kinh độ nguồn.</summary>
+    public double SourceLng { get; set; }
+
+    /// <summary>Vĩ độ đích.</summary>
+    public double TargetLat { get; set; }
+
+    /// <summary>Kinh độ đích.</summary>
+    public double TargetLng { get; set; }
+
+    /// <summary>Cường độ dòng chảy (0–100).</summary>
+    public double FlowIntensity { get; set; }
+
+    /// <summary>Quy mô giá trị luân chuyển (tỷ USD).</summary>
+    public double VolumeBillionUsd { get; set; }
+
+    /// <summary>Tăng trưởng lưu lượng (%).</summary>
+    public double GrowthRatePct { get; set; }
+
+    /// <summary>Nhãn hướng dòng chảy.</summary>
+    public string DirectionLabel { get; set; } = string.Empty;
+
+    /// <summary>Diễn giải kinh tế tuyến luồng.</summary>
+    public string Narrative { get; set; } = string.Empty;
+
+    /// <summary>Các sản phẩm/hàng hóa tiêu biểu đang dịch chuyển dọc hành lang này.</summary>
+    public List<ProductMiniDto> FeaturedProducts { get; set; } = new();
+}
+
+/// <summary>
+/// Thống kê phân bổ sản phẩm theo từng nhóm ngành.
+/// </summary>
+public class ProductSectorSummaryDto
+{
+    /// <summary>Mã nhóm ngành.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Số lượng sản phẩm thuộc ngành.</summary>
+    public int Count { get; set; }
+
+    /// <summary>Tổng quy mô thị trường các sản phẩm trong ngành (tỷ USD).</summary>
+    public double TotalMarketSizeUsdBn { get; set; }
+
+    /// <summary>CAGR trung bình 2026–2036 (%).</summary>
+    public double AvgCagrPct { get; set; }
+}
+
+/// <summary>
+/// Kết quả truy vấn danh mục sản phẩm kinh tế kèm KPI tổng hợp.
+/// </summary>
+public class ProductCatalogResponseDto
+{
+    /// <summary>Tổng số sản phẩm khớp bộ lọc.</summary>
+    public int TotalCount { get; set; }
+
+    /// <summary>Tổng số sản phẩm trong toàn bộ cơ sở dữ liệu.</summary>
+    public int CatalogTotalCount { get; set; }
+
+    /// <summary>Tổng quy mô thị trường (tỷ USD) của tập sản phẩm lọc.</summary>
+    public double TotalMarketSizeUsdBn { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng CAGR cao nhất (%).</summary>
+    public double TopCagrPct { get; set; }
+
+    /// <summary>Tên sản phẩm có CAGR cao nhất.</summary>
+    public string TopGrowthProductName { get; set; } = string.Empty;
+
+    /// <summary>Biên lợi nhuận gộp bình quân (%).</summary>
+    public double AvgGrossMarginPct { get; set; }
+
+    /// <summary>Phân rã theo nhóm ngành.</summary>
+    public List<ProductSectorSummaryDto> SectorBreakdown { get; set; } = new();
+
+    /// <summary>Phân rã số lượng theo khuyến nghị đầu tư.</summary>
+    public Dictionary<string, int> VerdictBreakdown { get; set; } = new();
+
+    /// <summary>Danh sách sản phẩm chi tiết.</summary>
+    public List<EconomicProduct> Items { get; set; } = new();
+}
+
+/// <summary>
+/// Hồ sơ chi tiết một địa bàn gồm cây phân cấp, chỉ số ngành và danh sách sản phẩm chủ lực.
+/// </summary>
+public class RegionDetailResponseDto
+{
+    /// <summary>Thông tin nút địa lý.</summary>
+    public GeoNode Region { get; set; } = new();
+
+    /// <summary>Đường dẫn phân cấp từ vùng thế giới đến địa bàn hiện tại.</summary>
+    public List<GeoNode> Breadcrumb { get; set; } = new();
+
+    /// <summary>Danh sách địa bàn con trực tiếp.</summary>
+    public List<GeoNode> Children { get; set; } = new();
+
+    /// <summary>Các sản phẩm/dịch vụ kinh tế tiêu biểu gắn với địa bàn này.</summary>
+    public List<EconomicProduct> TopProducts { get; set; } = new();
+
+    /// <summary>Chỉ số các ngành tại địa bàn ở năm truy vấn.</summary>
+    public List<SectorAnnualMetric> SectorMetrics { get; set; } = new();
+}

@@ -1,6 +1,8 @@
+using MacroFlowAtlas.Controllers;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -23,6 +25,7 @@ public class MacroFlowAtlasTests
         await db.Database.OpenConnectionAsync();
         await DbUtil.EnsureDatabaseReadyAsync(db);
         await MacroSeeder.SeedAsync(db);
+        await ProductCatalogSeeder.SeedAsync(db);
         return db;
     }
 
@@ -269,6 +272,64 @@ public class MacroFlowAtlasTests
         var totalTransitions = await db.IndustryTransitions.CountAsync();
         Assert.True(totalDossiers >= 55);
         Assert.True(totalTransitions >= 50);
+    }
+
+    [Fact]
+    public async Task ProductsApi_ShouldReturn60PlusRichProductsAcrossAllSectors()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var productSvc = new ProductCatalogService(db);
+        var controller = new ProductsController(productSvc);
+
+        var actionResult = await controller.GetProducts();
+        var okResult = Assert.IsType<OkObjectResult>(actionResult);
+        var payload = Assert.IsType<ProductCatalogResponseDto>(okResult.Value);
+
+        Assert.True(payload.TotalCount >= 60, $"Expected >= 60 products, got {payload.TotalCount}");
+        Assert.True(payload.TotalMarketSizeUsdBn > 5000);
+        Assert.True(payload.SectorBreakdown.Count >= 8);
+
+        Assert.All(payload.Items, p =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.ActionableOpportunityVi), $"Empty ActionableOpportunityVi for {p.Code}");
+            Assert.False(string.IsNullOrWhiteSpace(p.ReplacesProduct), $"Empty ReplacesProduct for {p.Code}");
+            Assert.False(string.IsNullOrWhiteSpace(p.NextGenReplacement), $"Empty NextGenReplacement for {p.Code}");
+            Assert.False(string.IsNullOrWhiteSpace(p.EvidenceUrl), $"Empty EvidenceUrl for {p.Code}");
+            Assert.StartsWith("https://", p.EvidenceUrl);
+        });
+
+        // Kiểm thử lọc từ khóa không phân biệt hoa thường và theo ngành
+        var gpuResult = await controller.GetProducts(sectorCode: "SCIENCE", q: "nvidia");
+        var gpuOk = Assert.IsType<OkObjectResult>(gpuResult);
+        var gpuPayload = Assert.IsType<ProductCatalogResponseDto>(gpuOk.Value);
+        Assert.Contains(gpuPayload.Items, p => p.Code == "SCI-AI-GPU-B200");
+
+        // Kiểm thử RWA / Crypto vẫn giữ thái độ THEO DÕI TOÀN CẦU
+        var rwaResult = await controller.GetProducts(q: "Stablecoin");
+        var rwaOk = Assert.IsType<OkObjectResult>(rwaResult);
+        var rwaPayload = Assert.IsType<ProductCatalogResponseDto>(rwaOk.Value);
+        Assert.Contains(rwaPayload.Items, p => p.InvestmentVerdict == "THEO DÕI TOÀN CẦU");
+    }
+
+    [Fact]
+    public async Task FlowsAndRegionDetail_ShouldIncludeFeaturedProductsAndTopProducts()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var flowSvc = new MacroFlowService(db);
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+
+        var flowsCtrl = new FlowsController(flowSvc, productSvc);
+        var flowRes = Assert.IsType<OkObjectResult>(await flowsCtrl.GetFlows(2026, "ALL"));
+        var enrichedFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(flowRes.Value);
+        Assert.NotEmpty(enrichedFlows);
+        Assert.Contains(enrichedFlows, f => f.FeaturedProducts.Count > 0);
+
+        var geoCtrl = new GeoController(geoSvc, productSvc, flowSvc, db);
+        var detailRes = Assert.IsType<OkObjectResult>(await geoCtrl.GetRegionDetail(code: null, id: "VN-HN-CG-DV", year: 2026));
+        var detail = Assert.IsType<RegionDetailResponseDto>(detailRes.Value);
+        Assert.Equal("VN-HN-CG-DV", detail.Region.Code);
+        Assert.NotEmpty(detail.TopProducts);
     }
 
     private sealed class DummyHttpClientFactory : IHttpClientFactory

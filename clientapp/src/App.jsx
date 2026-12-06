@@ -6,9 +6,12 @@ import {
   fetchFlows,
   fetchForecastSeries,
   fetchGeoNodes,
+  fetchHealth,
   fetchInvestmentAdvice,
   fetchKnowledgeDossiers,
   fetchMacroEvents,
+  fetchProducts,
+  fetchRegionDetail,
   fetchScannerLogs,
   fetchScannerStatus,
   fetchSectors,
@@ -20,12 +23,20 @@ import {
   syncWorldBankScanner,
   upsertFlowBatch
 } from './api';
-import WindyFlowCanvas from './components/WindyFlowCanvas';
+import {
+  FREE_BASEMAPS,
+  resolveBasemapLayers,
+  STORAGE_BASEMAP_ID,
+  STORAGE_CUSTOM_KEY,
+  STORAGE_CUSTOM_PROVIDER
+} from './basemaps';
+import WindyFlowCanvas, { SECTOR_COLORS } from './components/WindyFlowCanvas';
 import SectorRail from './components/SectorRail';
+import ProductDock from './components/ProductDock';
 import TimelineScrubber, { TIMELINE_ANCHORS } from './components/TimelineScrubber';
 import IntelligenceDrawer from './components/IntelligenceDrawer';
+import ApiMapModal from './components/ApiMapModal';
 
-/** Xác định cấp hành chính phù hợp dựa trên mức thu phóng bản đồ Leaflet. */
 function resolveLevelFromZoom(zoom) {
   if (zoom >= 12) return 4;
   if (zoom >= 9) return 3;
@@ -33,7 +44,6 @@ function resolveLevelFromZoom(zoom) {
   return 1;
 }
 
-/** Mức thu phóng đích khi người dùng khoan sâu vào một nút địa lý. */
 function resolveTargetZoom(level) {
   switch (level) {
     case 0:
@@ -51,18 +61,44 @@ function resolveTargetZoom(level) {
   }
 }
 
+function readStorage(key, fallback) {
+  try {
+    return window.localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn storage
+  }
+}
+
 /**
- * Thành phần gốc của MacroFlow Atlas:
- * Bản đồ Windy-style + Canvas dòng chảy + Khoan sâu 5 cấp + 2 tầng ngành +
- * Cố vấn Đầu tư toàn cầu + Chuyển đổi ngành (Checkbox) + Kho Tri thức Đọc hiểu Toàn văn.
+ * Thành phần gốc MacroFlow Atlas v2:
+ * - Bản đồ Vệ tinh Trái Đất mặc định + Bộ chuyển đổi đa lớp bản đồ miễn phí + API Key Free
+ * - Tầng Heatmap Nhiệt Kinh tế + 720 hạt dòng chảy Windy.com + 8 nhãn hành lang chống chồng lấn
+ * - Thanh lớp Ngành Windy nổi (8 Ngành + 28 Ngành con) luôn hiển thị trên bản đồ
+ * - Dock Trái (64+ Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
  */
 export default function App() {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const tileGroupRef = useRef(null);
   const markerLayerRef = useRef(null);
+  const toastTimerRef = useRef(null);
 
   const [mapReady, setMapReady] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(5);
+
+  // Basemap state (Mặc định: 'satellite' - Vệ tinh Trái Đất Esri World Imagery + Labels)
+  const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, 'satellite'));
+  const [customProvider, setCustomProvider] = useState(() => readStorage(STORAGE_CUSTOM_PROVIDER, 'openfreemap'));
+  const [customApiKey, setCustomApiKey] = useState(() => readStorage(STORAGE_CUSTOM_KEY, ''));
+  const [apiModalOpen, setApiModalOpen] = useState(false);
 
   const [allNodes, setAllNodes] = useState([]);
   const [sectors, setSectors] = useState([]);
@@ -70,12 +106,19 @@ export default function App() {
   const [selectedGeoCode, setSelectedGeoCode] = useState('VN');
   const [breadcrumb, setBreadcrumb] = useState([]);
   const [childNodes, setChildNodes] = useState([]);
+  const [regionDetail, setRegionDetail] = useState(null);
 
   const [year, setYear] = useState(2026);
   const [activeSector, setActiveSector] = useState('ALL');
   const [activeSubIndustry, setActiveSubIndustry] = useState('ALL');
   const [scenario, setScenario] = useState('baseline');
   const [isPlaying, setIsPlaying] = useState(false);
+
+  // Product intelligence state
+  const [allProducts, setAllProducts] = useState([]);
+  const [productsCatalog, setProductsCatalog] = useState(null);
+  const [productFilters, setProductFilters] = useState({ q: '', verdict: 'ALL' });
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const [flows, setFlows] = useState([]);
   const [analysis, setAnalysis] = useState(null);
@@ -95,24 +138,31 @@ export default function App() {
   const [events, setEvents] = useState([]);
   const [scannerLogs, setScannerLogs] = useState([]);
   const [scannerStatus, setScannerStatus] = useState(null);
+  const [healthStats, setHealthStats] = useState(null);
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('services');
+  const [leftDockOpen, setLeftDockOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1180 : true
+  );
+  const [drawerOpen, setDrawerOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  const [activeTab, setActiveTab] = useState('products');
   const [busyAction, setBusyAction] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
   const showToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 3500);
   };
 
-  // 1. Khởi tạo bản đồ Leaflet tại [21.018, 105.846], zoom 5
+  // 1. Khởi tạo bản đồ Leaflet tại [16.5, 106.5], zoom 4 (thấy toàn cảnh Đông Á / ĐNA / Ấn Độ Dương)
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [21.018, 105.846],
-      zoom: 5,
+      center: [16.5, 106.5],
+      zoom: 4,
       minZoom: 2,
       maxZoom: 17,
       zoomControl: false,
@@ -127,13 +177,8 @@ export default function App() {
       boxZoom: true
     });
 
-    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO | MacroFlow Atlas',
-      subdomains: 'abcd',
-      maxZoom: 19
-    });
-    darkTiles.on('tileerror', () => {});
-    darkTiles.addTo(map);
+    const tileGroup = L.layerGroup().addTo(map);
+    tileGroupRef.current = tileGroup;
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -150,6 +195,7 @@ export default function App() {
       }
     };
     syncMapMeta();
+    setZoomLevel(map.getZoom());
     map.on('move moveend', syncMapMeta);
     map.on('zoomend', () => {
       setZoomLevel(map.getZoom());
@@ -159,6 +205,7 @@ export default function App() {
     setMapReady(map);
 
     return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (window.__macroflowMap === map) {
         delete window.__macroflowMap;
       }
@@ -167,37 +214,76 @@ export default function App() {
     };
   }, []);
 
-  // 2. Tải danh mục nút địa lý, 8 nhóm ngành & 28+ phân ngành cụ thể
+  // 1b. Cập nhật lớp bản đồ nền (Satellite / Dark / Topo / Light / Custom API)
+  const resolvedBasemap = useMemo(
+    () => resolveBasemapLayers(basemapId, customProvider, customApiKey),
+    [basemapId, customProvider, customApiKey]
+  );
+
+  useEffect(() => {
+    const group = tileGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+    resolvedBasemap.layers.forEach((layerCfg) => {
+      const tl = L.tileLayer(layerCfg.url, layerCfg.options || {});
+      tl.on('tileerror', () => {
+        // Tránh bắn lỗi chưa bắt lên console khi nhà cung cấp tile giới hạn tốc độ tạm thời
+      });
+      tl.addTo(group);
+    });
+    writeStorage(STORAGE_BASEMAP_ID, basemapId);
+  }, [basemapId, resolvedBasemap]);
+
+  // 2. Tải dữ liệu khởi tạo (GeoNodes, Sectors, SubIndustries, Products, Health, Scanner)
   useEffect(() => {
     Promise.all([
       fetchGeoNodes(),
       fetchSectors(),
       fetchSubIndustries(),
+      fetchProducts(),
       fetchScannerLogs(),
-      fetchScannerStatus().catch(() => null)
+      fetchScannerStatus().catch(() => null),
+      fetchHealth().catch(() => null)
     ])
-      .then(([nodesData, sectorsData, subsData, logsData, statusData]) => {
+      .then(([nodesData, sectorsData, subsData, prodData, logsData, statusData, healthData]) => {
         setAllNodes(nodesData);
         setSectors(sectorsData);
         setSubIndustries(subsData);
+        setAllProducts(prodData?.items || []);
+        setProductsCatalog(prodData);
         setScannerLogs(logsData);
         if (statusData) setScannerStatus(statusData);
+        if (healthData) setHealthStats(healthData);
       })
       .catch((err) => showToast(`Lỗi khởi tạo dữ liệu: ${err.message}`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 3. Tải breadcrumb & nút con trực tiếp
+  // 2b. Lọc danh mục sản phẩm theo ngành, từ khóa và khuyến nghị
+  useEffect(() => {
+    fetchProducts({
+      sectorCode: activeSector,
+      q: productFilters.q,
+      verdict: productFilters.verdict
+    })
+      .then((res) => setProductsCatalog(res))
+      .catch((err) => showToast(`Lỗi lọc sản phẩm: ${err.message}`));
+  }, [activeSector, productFilters]);
+
+  // 3. Tải breadcrumb, nút con & chi tiết sản phẩm vùng đang chọn
   useEffect(() => {
     Promise.all([
       fetchBreadcrumb(selectedGeoCode).catch(() => []),
-      fetchGeoNodes({ parentCode: selectedGeoCode }).catch(() => [])
-    ]).then(([crumb, children]) => {
+      fetchGeoNodes({ parentCode: selectedGeoCode }).catch(() => []),
+      fetchRegionDetail(selectedGeoCode, year).catch(() => null)
+    ]).then(([crumb, children, detail]) => {
       setBreadcrumb(crumb);
       setChildNodes(children);
+      setRegionDetail(detail);
     });
-  }, [selectedGeoCode]);
+  }, [selectedGeoCode, year]);
 
-  // 4. Tải luồng dòng chảy từ DB server
+  // 4. Tải luồng dòng chảy từ DB server (kèm featuredProducts)
   const displayLevel = resolveLevelFromZoom(zoomLevel);
 
   const reloadFlows = async () => {
@@ -222,7 +308,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, activeSector, activeSubIndustry, displayLevel, selectedGeoCode]);
 
-  // 5. Tải phân tích Dịch vụ, Dự báo 10 năm, Cố vấn Đầu tư và Sự kiện vĩ mô
+  // 5. Tải phân tích Dịch vụ, Dự báo 10 năm, Cố vấn Đầu tư & Sự kiện lịch sử
   useEffect(() => {
     const forecastSector = activeSector === 'ALL' ? 'SERVICES' : activeSector;
     Promise.all([
@@ -240,14 +326,14 @@ export default function App() {
       .catch((err) => showToast(`Lỗi phân tích: ${err.message}`));
   }, [selectedGeoCode, year, activeSector, scenario]);
 
-  // 6. Tải danh sách chuyển đổi ngành theo multi-checkbox vùng & khoảng năm
+  // 6. Tải chuyển đổi ngành
   useEffect(() => {
     fetchTransitions(transitionFilters)
       .then(setTransitions)
       .catch((err) => showToast(`Lỗi tải chuyển đổi ngành: ${err.message}`));
   }, [transitionFilters]);
 
-  // 7. Tải kho hồ sơ tri thức toàn văn
+  // 7. Tải kho hồ sơ tri thức
   const reloadDossiers = async () => {
     try {
       const data = await fetchKnowledgeDossiers({
@@ -266,7 +352,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [knowledgeFilters]);
 
-  // 8. Phát tự động dòng thời gian (-3000 TCN -> 2036)
+  // 8. Phát tự động dòng thời gian
   useEffect(() => {
     if (!isPlaying) return;
     const timer = setInterval(() => {
@@ -279,7 +365,7 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isPlaying]);
 
-  // 9. Vẽ marker địa bàn động theo cấp zoom
+  // 9. Vẽ marker địa bàn động theo cấp zoom (gắn chấm màu ngành + thẻ sản phẩm nổi bật)
   const visibleMarkers = useMemo(() => {
     if (allNodes.length === 0) return [];
     const byLevel = allNodes.filter((n) => n.level === displayLevel);
@@ -293,7 +379,7 @@ export default function App() {
   const handleSelectGeo = (nodeOrCode) => {
     const node =
       typeof nodeOrCode === 'string'
-        ? allNodes.find((n) => n.code === nodeOrCode)
+        ? allNodes.find((n) => n.code.toUpperCase() === nodeOrCode.toUpperCase())
         : nodeOrCode;
     if (!node) return;
 
@@ -306,6 +392,46 @@ export default function App() {
     }
   };
 
+  const handleSelectProduct = (product) => {
+    setSelectedProduct(product);
+    if (!product) return;
+
+    setActiveTab('products');
+    setDrawerOpen(true);
+
+    const regionCodes = (product.primaryRegions || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && s !== 'WORLD');
+
+    if (regionCodes.length > 0 && !regionCodes.includes(selectedGeoCode)) {
+      const matchNode = regionCodes
+        .map((c) => allNodes.find((n) => n.code.toUpperCase() === c.toUpperCase()))
+        .find(Boolean);
+      if (matchNode && mapInstanceRef.current) {
+        setSelectedGeoCode(matchNode.code);
+        mapInstanceRef.current.flyTo([matchNode.lat, matchNode.lng], Math.max(4, resolveTargetZoom(matchNode.level)), {
+          duration: 0.8
+        });
+      }
+    }
+  };
+
+  const handleSelectFlowBadge = (edge, topProduct) => {
+    if (topProduct) {
+      const fullProd = allProducts.find((p) => p.code === topProduct.code) || null;
+      if (fullProd) {
+        handleSelectProduct(fullProd);
+        return;
+      }
+    }
+    if (edge?.targetGeoCode) {
+      handleSelectGeo(edge.targetGeoCode);
+      setActiveTab('services');
+      setDrawerOpen(true);
+    }
+  };
+
   useEffect(() => {
     const layer = markerLayerRef.current;
     if (!layer) return;
@@ -313,14 +439,26 @@ export default function App() {
 
     visibleMarkers.forEach((node) => {
       const isSelected = node.code === selectedGeoCode;
+      const matchingProd = allProducts.find((p) =>
+        (p.primaryRegions || '')
+          .split(',')
+          .map((s) => s.trim().toUpperCase())
+          .includes(node.code.toUpperCase())
+      );
+      const dotColor = matchingProd ? SECTOR_COLORS[matchingProd.sectorCode] || '#38bdf8' : '#38bdf8';
+      const prodTag = matchingProd
+        ? (matchingProd.nameVi.length > 15 ? `${matchingProd.nameVi.slice(0, 14)}…` : matchingProd.nameVi)
+        : '';
+
       const icon = L.divIcon({
         className: '',
         html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''}" data-geo="${node.code}">
-                 <span class="geo-marker-dot"></span>
+                 <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
                  <span>${node.name}</span>
+                 ${prodTag ? `<span class="geo-prod-tag">${prodTag}</span>` : ''}
                </div>`,
         iconSize: null,
-        iconAnchor: [40, 12]
+        iconAnchor: [44, 12]
       });
 
       const marker = L.marker([node.lat, node.lng], { icon });
@@ -328,7 +466,7 @@ export default function App() {
       marker.addTo(layer);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleMarkers, selectedGeoCode]);
+  }, [visibleMarkers, selectedGeoCode, allProducts]);
 
   const selectedGeo = useMemo(
     () => allNodes.find((n) => n.code === selectedGeoCode) || { code: 'VN', name: 'Việt Nam' },
@@ -414,8 +552,19 @@ export default function App() {
     }
   };
 
+  const handleApplyCustomMap = (provider, key) => {
+    setCustomProvider(provider);
+    setCustomApiKey(key);
+    writeStorage(STORAGE_CUSTOM_PROVIDER, provider);
+    writeStorage(STORAGE_CUSTOM_KEY, key);
+    setBasemapId('custom');
+    showToast(`Đã chuyển bản đồ sang ${provider === 'openfreemap' ? 'OpenFreeMap (0 Key)' : provider}.`);
+  };
+
+  const windyRailRightPx = drawerOpen ? 394 : 14;
+
   return (
-    <div className="atlas-shell">
+    <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'}`}>
       <div
         ref={mapContainerRef}
         data-testid="windy-map-container"
@@ -427,99 +576,149 @@ export default function App() {
         flows={flows}
         activeSector={activeSector}
         selectedGeoCode={selectedGeoCode}
+        selectedProduct={selectedProduct}
+        visibleMarkers={visibleMarkers}
+        isDarkBasemap={resolvedBasemap.isDark}
+        leftSafePx={leftDockOpen ? 336 : 36}
+        rightSafePx={(drawerOpen ? 396 : 18) + 152}
+        onSelectFlowBadge={handleSelectFlowBadge}
       />
 
-      <header className="top-hud">
-        <div className="brand-bar glass-panel">
+      {/* COMPACT EXECUTIVE TOPBAR (52px) */}
+      <header className="top-hud glass-panel" data-testid="executive-topbar">
+        <div className="topbar-left">
           <div className="brand-logo">MF</div>
-          <div>
+          <div className="brand-text">
             <div className="brand-title">MacroFlow Atlas</div>
-            <div className="brand-sub">Bản đồ Luồng Kinh tế (-3000 TCN → 2036)</div>
-          </div>
-        </div>
-
-        <nav className="breadcrumb-pill glass-panel" data-testid="geo-breadcrumb">
-          <button
-            type="button"
-            className="crumb-btn"
-            onClick={() => {
-              setSelectedGeoCode('VN');
-              mapInstanceRef.current?.flyTo([21.018, 105.846], 5, { duration: 0.7 });
-            }}
-          >
-            🌍 Thế giới
-          </button>
-
-          {breadcrumb.map((node) => (
-            <span key={node.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ color: '#64748b' }}>›</span>
+            <div className="brand-kpis">
+              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 64}+ Sản phẩm</span>
+              <span className="kpi-pill">{healthStats?.geoNodes || allNodes.length || 103} Vùng</span>
+              <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
               <button
                 type="button"
-                data-testid={`crumb-${node.code}`}
-                className={`crumb-btn ${node.code === selectedGeoCode ? 'active' : ''}`}
-                onClick={() => handleSelectGeo(node)}
+                data-testid="topbar-autoscan-badge"
+                className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
+                onClick={() => {
+                  setActiveTab('scanner');
+                  setDrawerOpen(true);
+                }}
               >
-                {node.name}
+                <span className="autoscan-dot" />
+                <span>Auto-Scan {scannerStatus?.intervalHours || 6}h</span>
               </button>
-            </span>
-          ))}
+            </div>
+          </div>
 
-          {childNodes.length > 0 && (
-            <select
-              data-testid="drilldown-child-select"
-              className="atlas-select"
-              style={{ width: 170, padding: '4px 8px', fontSize: 11.5, marginLeft: 4 }}
-              value=""
-              onChange={(e) => {
-                if (e.target.value) handleSelectGeo(e.target.value);
+          <nav className="breadcrumb-pill" data-testid="geo-breadcrumb">
+            <button
+              type="button"
+              className="crumb-btn"
+              onClick={() => {
+                setSelectedGeoCode('VN');
+                mapInstanceRef.current?.flyTo([16.5, 106.5], 4, { duration: 0.7 });
               }}
             >
-              <option value="">↳ Khoan sâu cấp con ({childNodes.length})</option>
-              {childNodes.map((ch) => (
-                <option key={ch.code} value={ch.code}>
-                  {ch.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </nav>
+              🌍 Toàn cầu
+            </button>
+            {breadcrumb.slice(-2).map((node) => (
+              <span key={node.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ color: '#64748b', fontSize: 11 }}>›</span>
+                <button
+                  type="button"
+                  data-testid={`crumb-${node.code}`}
+                  className={`crumb-btn ${node.code === selectedGeoCode ? 'active' : ''}`}
+                  onClick={() => handleSelectGeo(node)}
+                >
+                  {node.name}
+                </button>
+              </span>
+            ))}
+            {childNodes.length > 0 && (
+              <select
+                data-testid="drilldown-child-select"
+                className="atlas-select"
+                style={{ width: 138, padding: '3px 6px', fontSize: 11 }}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) handleSelectGeo(e.target.value);
+                }}
+              >
+                <option value="">↳ Cấp con ({childNodes.length})</option>
+                {childNodes.map((ch) => (
+                  <option key={ch.code} value={ch.code}>{ch.name}</option>
+                ))}
+              </select>
+            )}
+          </nav>
+        </div>
 
-        <div className="hud-actions glass-panel" style={{ padding: '6px 10px', borderRadius: 14 }}>
-          <button
-            type="button"
-            data-testid="topbar-autoscan-badge"
-            className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
-            title="Nhấn để mở bảng trạng thái quét tự động World Bank Open Data API"
-            onClick={() => {
-              setActiveTab('scanner');
-              setDrawerOpen(true);
-            }}
+        <div className="topbar-right">
+          <div className="basemap-switcher" data-testid="basemap-switcher">
+            {FREE_BASEMAPS.map((bm) => (
+              <button
+                key={bm.id}
+                type="button"
+                data-testid={`basemap-btn-${bm.id}`}
+                className={`basemap-btn ${basemapId === bm.id ? 'active' : ''}`}
+                title={bm.label}
+                onClick={() => setBasemapId(bm.id)}
+              >
+                {bm.shortLabel}
+              </button>
+            ))}
+            <button
+              type="button"
+              data-testid="basemap-btn-custom"
+              className={`basemap-btn ${basemapId === 'custom' ? 'active' : ''}`}
+              onClick={() => setApiModalOpen(true)}
+            >
+              🔑 API Free
+            </button>
+          </div>
+
+          <a
+            href="https://minisso.onrender.com/portal"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="portal-link"
+            className="pill-btn portal-btn"
           >
-            <span
-              className="autoscan-dot"
-              style={scannerStatus?.autoScanEnabled === false ? { background: '#94a3b8', boxShadow: 'none' } : undefined}
-            />
-            <span>
-              Tự động quét World Bank API:{' '}
-              {scannerStatus?.autoScanEnabled === false
-                ? 'Tắt'
-                : `Bật · ${scannerStatus?.intervalHours || 6}h/lần`}
-            </span>
-          </button>
-          <span style={{ fontSize: 11, color: '#94a3b8' }} data-testid="zoom-level-indicator">
-            Zoom {Math.round(zoomLevel)} · Cấp {displayLevel}
-          </span>
-          <button
-            type="button"
-            data-testid="quick-vn-btn"
-            className="pill-btn"
-            onClick={() => handleSelectGeo('VN')}
-          >
-            🇻🇳 Việt Nam
-          </button>
+            Portal ↗
+          </a>
         </div>
       </header>
 
+      {/* LEFT DOCKED PRODUCT & VALUE CHAIN STREAM (310px) */}
+      <ProductDock
+        isOpen={leftDockOpen}
+        onToggleOpen={() => setLeftDockOpen((v) => !v)}
+        productsCatalog={productsCatalog}
+        selectedProduct={selectedProduct}
+        onSelectProduct={handleSelectProduct}
+        productFilters={productFilters}
+        onProductFiltersChange={setProductFilters}
+        sectors={sectors}
+        subIndustries={subIndustries}
+        activeSector={activeSector}
+        activeSubIndustry={activeSubIndustry}
+        onSelectSector={setActiveSector}
+        onSelectSubIndustry={setActiveSubIndustry}
+        flowCount={flows.length}
+      />
+
+      {/* ICONIC WINDY FLOATING SECTOR LAYER SWITCHER (ALWAYS VISIBLE ON MAP!) */}
+      <SectorRail
+        sectors={sectors}
+        subIndustries={subIndustries}
+        activeSector={activeSector}
+        activeSubIndustry={activeSubIndustry}
+        onSelectSector={setActiveSector}
+        onSelectSubIndustry={setActiveSubIndustry}
+        sectorBreakdown={productsCatalog?.sectorBreakdown || []}
+        rightOffsetPx={windyRailRightPx}
+      />
+
+      {/* RIGHT DOCKED MACRO INTELLIGENCE PANEL (380px) */}
       <IntelligenceDrawer
         isOpen={drawerOpen}
         onToggleOpen={() => setDrawerOpen((v) => !v)}
@@ -544,6 +743,11 @@ export default function App() {
         allNodes={allNodes}
         sectors={sectors}
         subIndustries={subIndustries}
+        allProducts={allProducts}
+        selectedProduct={selectedProduct}
+        onSelectProduct={handleSelectProduct}
+        regionDetail={regionDetail}
+        onSelectGeo={handleSelectGeo}
         scannerLogs={scannerLogs}
         scannerStatus={scannerStatus}
         busyAction={busyAction}
@@ -554,16 +758,7 @@ export default function App() {
         onAnalyzeFullText={handleAnalyzeFullText}
       />
 
-      <SectorRail
-        sectors={sectors}
-        subIndustries={subIndustries}
-        activeSector={activeSector}
-        activeSubIndustry={activeSubIndustry}
-        onSelectSector={setActiveSector}
-        onSelectSubIndustry={setActiveSubIndustry}
-        flowCount={flows.length}
-      />
-
+      {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}
       <TimelineScrubber
         year={year}
         onYearChange={setYear}
@@ -571,6 +766,16 @@ export default function App() {
         onTogglePlay={() => setIsPlaying((p) => !p)}
         scenario={scenario}
         onScenarioChange={setScenario}
+        allProducts={allProducts}
+        onSelectProduct={handleSelectProduct}
+      />
+
+      <ApiMapModal
+        isOpen={apiModalOpen}
+        onClose={() => setApiModalOpen(false)}
+        customProvider={customProvider}
+        customApiKey={customApiKey}
+        onApplyCustomMap={handleApplyCustomMap}
       />
 
       {toastMsg && (
@@ -579,11 +784,11 @@ export default function App() {
           className="glass-panel"
           style={{
             position: 'absolute',
-            top: 72,
+            top: 66,
             left: '50%',
             transform: 'translateX(-50%)',
-            zIndex: 1200,
-            padding: '8px 16px',
+            zIndex: 1300,
+            padding: '7px 16px',
             borderRadius: 999,
             borderColor: '#38bdf8',
             color: '#e0f2fe',
