@@ -84,8 +84,10 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
             return;
         }
 
+        bool initialAttemptRetried = false;
         while (!stoppingToken.IsCancellationRequested)
         {
+            bool succeeded = false;
             try
             {
                 await WaitForDatabaseSeededAsync(stoppingToken);
@@ -103,6 +105,7 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
                 _runtimeState.LastRunAtUtc = log.FinishedAtUtc;
                 _runtimeState.LastRecordsUpdated = log.RecordsInserted + log.RecordsUpdated;
                 _runtimeState.NextRunAtUtc = DateTime.UtcNow.AddHours(_runtimeState.IntervalHours);
+                succeeded = true;
 
                 _logger.LogInformation(
                     "AutoWorldBankScanner hoàn tất [{Trigger}]: Status={Status}, Inserted={Inserted}, Updated={Updated}",
@@ -114,12 +117,27 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "AutoWorldBankScanner gặp lỗi tạm thời, sẽ thử lại vào chu kỳ kế tiếp.");
+                _logger.LogWarning(ex, "AutoWorldBankScanner gặp lỗi tạm thời.");
+                if (!initialAttemptRetried)
+                {
+                    initialAttemptRetried = true;
+                    _runtimeState.NextRunAtUtc = DateTime.UtcNow.AddSeconds(15);
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
+                    continue;
+                }
                 _runtimeState.NextRunAtUtc = DateTime.UtcNow.AddHours(_runtimeState.IntervalHours);
             }
 
             try
             {
+                if (succeeded) initialAttemptRetried = true;
                 await Task.Delay(TimeSpan.FromHours(_runtimeState.IntervalHours), stoppingToken);
             }
             catch (OperationCanceledException)
@@ -131,14 +149,15 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
 
     private async Task WaitForDatabaseSeededAsync(CancellationToken ct)
     {
-        for (int attempt = 0; attempt < 15 && !ct.IsCancellationRequested; attempt++)
+        for (int attempt = 0; attempt < 45 && !ct.IsCancellationRequested; attempt++)
         {
             try
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                if (await db.GeoNodes.AnyAsync(ct))
+                if (await db.ScanJobLogs.AnyAsync(ct))
                 {
+                    await Task.Delay(TimeSpan.FromSeconds(3), ct);
                     return;
                 }
             }
