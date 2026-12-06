@@ -1,0 +1,433 @@
+{
+  "pillar": "PILLAR_4_INFRA_MFG_HEALTH_AGRI",
+  "title": "Hạ tầng, Xây dựng, Công nghiệp Chế tạo, Y tế Chính xác & Nông nghiệp Công nghệ cao (2020–2036)",
+  "generatedAt": "2026-12-06T15:30:00Z",
+  "horizon": "2020-2036",
+  "thesisSummary": "Chu kỳ đầu tư công vào siêu hạ tầng giao thông và tái cấu trúc sản xuất toàn cầu theo trục China+1 không hoạt động như các dự án đơn lẻ mà đóng vai trò bộ khuếch đại dòng vốn: kéo mạnh vốn tư nhân và tín dụng xanh vào vật liệu xây dựng phát thải thấp, khu công nghiệp sinh thái, logistics lạnh thông minh và cơ khí chính xác; đồng thời tái định hình cấu trúc dịch vụ đô thị, y tế số – dược phẩm sinh học trước áp lực già hóa dân số, và hệ thống nông nghiệp chính xác bảo đảm an ninh lương thực đến 2036.",
+  "dossiers": [
+    {
+      "id": "P4-D01",
+      "title": "Siêu hạ tầng Giao thông, Đường sắt Tốc độ cao & Hiệu ứng Lan tỏa Hành lang Kinh tế",
+      "geoScope": ["WORLD", "ASIA", "VN", "CN", "IN"],
+      "sectorCode": "CONSTRUCTION",
+      "subIndustryCode": "INFRASTRUCTURE_HIGHWAY",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Mỗi chu kỳ giải ngân đầu tư công vào cao tốc, đường sắt tốc độ cao (HSR) và cảng biển nước sâu tạo ra hai tầng kéo vốn: (1) tầng trực tiếp vào nhà thầu xây lắp, thép kết cấu, xi măng, thiết bị cơ giới và hệ thống tín hiệu đường sắt; (2) tầng lan tỏa không gian thông qua rút ngắn thời gian di chuyển liên vùng dưới ngưỡng 3 giờ / 750 km (ngưỡng cạnh tranh trực tiếp với hàng không nội địa theo nghiên cứu của World Bank), kích hoạt cụm đô thị vệ tinh (TOD), khu công nghiệp dọc hành lang và dịch vụ logistics đa phương thức.",
+      "supportingIndustryPull": [
+        "Thép ray, thép dự ứng lực và bê tông tính năng siêu cao (UHPC)",
+        "Cơ điện đường sắt, hệ thống tín hiệu thông minh (ETCS) và trạm biến áp kéo",
+        "Logistics đa phương thức kết nối cảng biển – đường sắt – khu công nghiệp",
+        "Dịch vụ đô thị định hướng giao thông công cộng (TOD) và bất động sản thương mại ga"
+      ],
+      "verifiedMetrics": [
+        "ADB ước tính châu Á đang phát triển cần đầu tư 1,7 nghìn tỷ USD/năm (tương đương ~26 nghìn tỷ USD giai đoạn 2016–2030 có điều chỉnh biến đổi khí hậu), trong đó hơn 30% tập trung vào hạ tầng giao thông.",
+        "World Bank (Beyond the Gap) chứng minh các quốc gia thu nhập thấp và trung bình có thể đáp ứng mục tiêu hạ tầng bền vững và khử carbon với trần chi tiêu khoảng 4,5% GDP/năm (riêng giao thông 0,5%–3,3% GDP/năm) nếu ưu tiên chuyển dịch sang đường sắt và vận tải công cộng.",
+        "Nghiên cứu HSR của World Bank cho thấy đường sắt tốc độ cao cạnh tranh hiệu quả với hàng không ở cự ly tới 750 km (~3 giờ di chuyển) và tạo hiệu ứng kinh tế tích tụ (agglomeration) cho các đô thị loại 2."
+      ],
+      "vietnamAndRegionalOutlook2036": "Giai đoạn 2025–2036 tại Việt Nam và ASEAN là bước chuyển từ hoàn thiện mạng cao tốc trục Bắc–Nam sang đường sắt tốc độ cao, đường sắt đô thị và cảng trung chuyển quốc tế, buộc doanh nghiệp nội địa phải nâng chuẩn từ thi công thô sang tổng thầu EPC, cơ khí kết cấu và bảo trì vòng đời tài sản số (BIM/Digital Twin).",
+      "evidenceTitle": "ADB Meeting Asia's Infrastructure Needs & World Bank Beyond the Gap / China HSR Studies",
+      "evidenceUrls": [
+        "https://www.adb.org/publications/asia-infrastructure-needs",
+        "https://www.adb.org/what-we-do/topics/transport/overview",
+        "https://openknowledge.worldbank.org/entities/publication/95801508-1130-5ed0-843a-113b50285006",
+        "https://openknowledge.worldbank.org/entities/publication/4240552f-3424-51ef-94a9-f297011a1fe4"
+      ]
+    },
+    {
+      "id": "P4-D02",
+      "title": "Đô thị Thông minh, Tòa nhà Xanh & Vật liệu Xây dựng Phát thải thấp",
+      "geoScope": ["WORLD", "VN", "SG", "ID", "IN"],
+      "sectorCode": "CONSTRUCTION",
+      "subIndustryCode": "GREEN_MATERIALS",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Khi các đô thị châu Á tạo ra tới ~80% tăng trưởng GDP khu vực nhưng đồng thời đối mặt tắc nghẽn và ngập lụt khí hậu, chi tiêu hạ tầng đô thị chuyển từ mở rộng diện tích bê tông sang nâng cấp mật độ thông minh và khử carbon hàm lượng (embodied carbon). Chuỗi giá trị xây dựng chiếm ~40% phát thải CO2 toàn cầu liên quan đến năng lượng và công nghiệp (riêng xi măng chiếm 7%–8%), khiến tiêu chuẩn mua sắm công xanh và quy chuẩn năng lượng tòa nhà trở thành đòn bẩy kéo vốn vào vật liệu thay thế clinker, thép xanh, kính tiết kiệm năng lượng và hệ thống quản lý tòa nhà (BMS).",
+      "supportingIndustryPull": [
+        "Xi măng phát thải thấp, phụ gia khoáng từ tro bay/xỉ lò cao và bê tông geopolymer",
+        "Thép tái chế lò điện hồ quang (EAF) và cấu kiện lắp ghép tiền chế (modular/precast)",
+        "Cảm biến IoT hạ tầng đô thị, lưới điện vi mô (microgrid) và hệ thống thoát nước chống ngập",
+        "Dịch vụ kiểm toán carbon (EPD), chứng chỉ công trình xanh (EDGE/LEED) và tài chính xanh"
+      ],
+      "verifiedMetrics": [
+        "Theo IFC (World Bank Group), chuỗi giá trị xây dựng chiếm khoảng 40% lượng phát thải CO2 từ năng lượng và công nghiệp toàn cầu, với hơn 2/3 phát thải đến từ các thị trường mới nổi.",
+        "IFC định giá cơ hội đầu tư công trình xanh tại các thành phố thị trường mới nổi đạt 24–24,7 nghìn tỷ USD lũy kế, riêng mảng khử carbon chuỗi vật liệu xây dựng đạt quy mô 1,5 nghìn tỷ USD trong một thập kỷ.",
+        "Báo cáo Building Green của World Bank nhấn mạnh bộ ba trụ cột: quy chuẩn năng lượng tòa nhà bắt buộc, tuyên bố sản phẩm môi trường (EPD) và mua sắm công xanh để tạo cầu ổn định cho vật liệu ít carbon."
+      ],
+      "vietnamAndRegionalOutlook2036": "Từ 2026–2036, các nhà phát triển khu đô thị và nhà xưởng FDI tại Việt Nam, Indonesia và Ấn Độ chịu áp lực kép từ cam kết Net Zero 2050 và cơ chế CBAM/Scope 3 của khách hàng EU–Mỹ, biến vật liệu phát thải thấp từ chi phí cộng thêm thành điều kiện tiên quyết để tiếp cận tín dụng xanh quốc tế.",
+      "evidenceTitle": "IFC Building Green: Sustainable Construction in Emerging Markets & World Bank Building Green",
+      "evidenceUrls": [
+        "https://www.ifc.org/en/insights-reports/2023/building-green-in-emerging-markets",
+        "https://openknowledge.worldbank.org/entities/publication/2a5b0916-8e99-482d-a313-858de9971b00",
+        "https://www.worldbank.org/en/building-green"
+      ]
+    },
+    {
+      "id": "P4-D03",
+      "title": "Chuyển dịch Sản xuất Toàn cầu China+1: Trục Kết nối ASEAN/Việt Nam – Ấn Độ – Mexico",
+      "geoScope": ["WORLD", "VN", "IN", "MX", "CN", "US"],
+      "sectorCode": "INDUSTRY",
+      "subIndustryCode": "INDUSTRIAL_PARKS",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Thay vì phi toàn cầu hóa, chuỗi giá trị toàn cầu (GVC) đang tái cấu hình thành mô hình 'tái toàn cầu hóa đa cực' với các nền kinh tế kết nối (connector economies). Các tập đoàn đa quốc gia phân bổ dòng vốn FDI sang Việt Nam (điện tử, thiết bị thông minh), Ấn Độ (điện tử, phần cứng với gói khuyến khích PLI và thị trường nội địa lớn) và Mexico (nearshoring lắp ráp ô tô, cơ điện vào Mỹ qua USMCA). Điểm nghẽn cấu trúc được OECD chỉ rõ là tỷ lệ liên kết ngược (backward GVC participation — nhập khẩu linh kiện trung gian để lắp ráp xuất khẩu) tại Việt Nam và Mexico còn rất cao, tạo ra lực hút đầu tư khổng lồ vào công nghiệp phụ trợ nội địa giai đoạn 2025–2036.",
+      "supportingIndustryPull": [
+        "Khu công nghiệp thế hệ mới, nhà xưởng xây sẵn chuẩn ESG và hạ tầng điện sạch PPA",
+        "Cụm sản xuất linh kiện cấp 2–3 (PCB, bao bì công nghiệp, ép nhựa kỹ thuật, dập kim loại)",
+        "Tài chính chuỗi cung ứng, bảo lãnh xuất nhập khẩu và dịch vụ hải quan số xuyên biên giới",
+        "Đào tạo kỹ sư vận hành nhà máy thông minh và kiểm định chất lượng quốc tế"
+      ],
+      "verifiedMetrics": [
+        "OECD ghi nhận tỷ trọng hàng hóa và dịch vụ trung gian nhập khẩu trong sản xuất toàn cầu năm 2024–2025 vẫn ở gần mức đỉnh lịch sử, khẳng định GVC dịch chuyển theo trục kết nối chứ không đứt gãy hoàn toàn.",
+        "Theo thống kê UNIDO, Mexico đạt tỷ trọng giá trị gia tăng chế biến chế tạo trung bình và cao (MHT MVA) trên 40% tổng MVA nhờ gắn chặt chuỗi sản xuất Bắc Mỹ.",
+        "UNIDO đánh giá Việt Nam là một trong các nền kinh tế công nghiệp tăng trưởng xuất khẩu chế tạo nhanh nhất tại ASEAN về điện tử, dệt may kỹ thuật và máy móc thiết bị."
+      ],
+      "vietnamAndRegionalOutlook2036": "Giai đoạn 2026–2036 quyết định liệu Việt Nam, Ấn Độ và Mexico có vượt qua bẫy gia công lắp ráp biên lợi nhuận thấp hay không: quốc gia nào nâng được tỷ lệ nội địa hóa linh kiện trung gian và cấp điện sạch ổn định sẽ giữ được dòng FDI lõi khi chi phí nhân công tăng.",
+      "evidenceTitle": "OECD Trends in Global Value Chains, OECD Mexico GVC Review & UNIDO Industrial Statistics",
+      "evidenceUrls": [
+        "https://www.oecd.org/en/publications/trends-in-global-value-chains_8217c2ff-en/full-report/component-8.html",
+        "https://www.oecd.org/en/publications/a-review-of-mexico-s-participation-in-global-value-chains_1ab1e52e-en.html",
+        "https://stat.unido.org/portal/storage/file/publications/yb/2025/UNIDO_IndustrialStatistics_Factsheet_AsiaOceania_2025.pdf"
+      ]
+    },
+    {
+      "id": "P4-D04",
+      "title": "Khu Công nghiệp Sinh thái (EIP) & Kinh tế Tuần hoàn Chuỗi Cung ứng",
+      "geoScope": ["WORLD", "VN", "ID", "TH"],
+      "sectorCode": "CONSTRUCTION",
+      "subIndustryCode": "INDUSTRIAL_PARKS",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Khi các thương hiệu toàn cầu bị ràng buộc bởi kiểm kê phát thải Phạm vi 3 (Scope 3) và Cơ chế Điều chỉnh Biên giới Carbon (CBAM) của EU, bất động sản công nghiệp truyền thống đối mặt nguy cơ mất khách thuê hạng A. Chương trình Khu Công nghiệp Sinh thái Toàn cầu (GEIPP) của UNIDO biến khu công nghiệp từ mô hình tuyến tính sang cộng sinh công nghiệp (Industrial Symbiosis): nhiệt dư, hơi nước, bùn thải và nước thải xử lý của nhà máy này trở thành đầu vào cho nhà máy khác, giúp giảm chi phí vận hành đồng thời mở khóa nguồn trái phiếu xanh và tín dụng ưu đãi IFC/World Bank.",
+      "supportingIndustryPull": [
+        "Hệ thống sản xuất sạch hơn và sử dụng hiệu quả tài nguyên (RECP), thu hồi nhiệt dư",
+        "Nhà máy tái chế nước công nghiệp khép kín và trạm xử lý chất thải công nghiệp cộng sinh",
+        "Điện mặt trời áp mái khu công nghiệp kết hợp hệ thống lưu trữ BESS và đo đếm thông minh",
+        "Phần mềm kiểm kê khí nhà kính Scope 1–2–3 và truy xuất dấu chân carbon sản phẩm"
+      ],
+      "verifiedMetrics": [
+        "Chương trình GEIPP của UNIDO (phối hợp Bộ Kế hoạch & Đầu tư Việt Nam và SECO Thụy Sĩ) triển khai tại Ninh Bình, Đà Nẵng, Cần Thơ và mở rộng sang các khu công nghiệp lớn như Amata, Deep C đã chứng minh khả năng cắt giảm đáng kể điện năng, nhiên liệu hóa thạch và nước ngọt trên mỗi đơn vị sản phẩm.",
+        "Mô hình cộng sinh công nghiệp (IS) giúp doanh nghiệp trong khu công nghiệp chuyển đổi phế phẩm thành nguyên liệu thứ cấp, tạo lợi thế chi phí cấu trúc và đáp ứng tiêu chí tài chính xanh."
+      ],
+      "vietnamAndRegionalOutlook2036": "Đến 2036, tiêu chuẩn Khu Công nghiệp Sinh thái sẽ trở thành chuẩn mặc định cho mọi khu công nghiệp mới tại Việt Nam và ASEAN nếu muốn thu hút các tập đoàn bán dẫn, xe điện, dược phẩm và dệt may xuất khẩu sang EU–Bắc Mỹ.",
+      "evidenceTitle": "UNIDO Global Eco-Industrial Parks Programme (GEIPP) Phase I Results & Lessons Learnt",
+      "evidenceUrls": [
+        "https://hub.unido.org/sites/default/files/publications/GEIPP%20Lessons%20Learnt%20Report%206-GEIPP%20I%20Results.pdf",
+        "https://www.unido.org/sites/default/files/unido-publications/2026-07/IDR26-AP.pdf"
+      ]
+    },
+    {
+      "id": "P4-D05",
+      "title": "Cơ khí Chính xác, Robotics Tự chủ & Công nghiệp Phụ trợ 4IR",
+      "geoScope": ["WORLD", "DE", "JP", "KR", "CN", "VN", "MX"],
+      "sectorCode": "INDUSTRY",
+      "subIndustryCode": "INDUSTRIAL_ROBOTICS",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Tình trạng thiếu hụt kỹ năng sản xuất tại các nền kinh tế phát triển và áp lực chất lượng khắt khe ở các trung tâm China+1 đang kéo dòng vốn vào gia công CNC đa trục, khuôn mẫu chính xác và 'Physical AI' — thế hệ robot công nghiệp tích hợp cảm biến lực, thị giác máy và robot tự hành (AMR). Thay vì tự động hóa cứng chỉ cho sản xuất hàng loạt, nhà máy thông minh chuyển sang dây chuyền linh hoạt, đẩy vai trò kỹ sư sang điều phối hệ thống và phân tích nguyên nhân gốc qua bản sao số (Digital Twin), đồng thời tạo thị trường dịch vụ bảo trì dự báo và tích hợp hệ thống (System Integrators).",
+      "supportingIndustryPull": [
+        "Gia công CNC 5 trục, khuôn đúc chính xác, xử lý bề mặt và nhiệt luyện công nghệ cao",
+        "Robot hợp tác (cobots), AMR điều hướng tự hành trong kho xưởng và cảm biến thị giác AI",
+        "Phần mềm CAD/CAM/PLM, Digital Twin dây chuyền và nền tảng bảo trì dự báo IIoT",
+        "Dịch vụ hiệu chuẩn đo lường chính xác (metrology) và chứng nhận chất lượng hàng không/y tế/ô tô"
+      ],
+      "verifiedMetrics": [
+        "Theo UNIDO (Industrial Development Report), nhóm máy móc chính xác, máy tính, điện tử và thiết bị điện là các phân ngành công nghệ cao tăng trưởng nhanh nhất trong làn sóng 4IR.",
+        "WEF Centre for Advanced Manufacturing and Supply Chains chỉ rõ sự chuyển dịch từ tự động hóa cứng sang Physical AI và hợp tác người–máy (Human-Machine Collaboration) đang tái định nghĩa năng suất nhà xưởng."
+      ],
+      "vietnamAndRegionalOutlook2036": "Đến 2036, các doanh nghiệp cơ khí phụ trợ tại Việt Nam, Ấn Độ và Mexico phải đầu tư đồng bộ trung tâm CNC tự động, đo lường tọa độ CMM và quản trị MES để tham gia chuỗi cung ứng cấp 1 của ngành bán dẫn, thiết bị y tế và xe điện, thay vì kẹt ở gia công cơ khí giản đơn.",
+      "evidenceTitle": "WEF Advanced Manufacturing & Supply Chains Strategic Intelligence & UNIDO IDR",
+      "evidenceUrls": [
+        "https://intelligence.weforum.org/topics/a1G68000000KzSNEA0",
+        "https://www.unido.org/sites/default/files/unido-publications/2026-07/IDR26-AP.pdf"
+      ]
+    },
+    {
+      "id": "P4-D06",
+      "title": "Logistics Thông minh, Chuỗi Lạnh (Cold Chain) & Hạ tầng Kho vận Xuyên biên giới",
+      "geoScope": ["WORLD", "VN", "SG", "CN", "US", "DE"],
+      "sectorCode": "SERVICES",
+      "subIndustryCode": "SMART_COLD_LOGISTICS",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Mọi chu kỳ mở rộng hạ tầng cảng–cao tốc và chuyển dịch nhà máy China+1 đều chuyển hóa trực tiếp thành nhu cầu dịch vụ logistics chuyên biệt. Sự gia tăng của linh kiện bán dẫn nhạy cảm rung chấn/nhiệt độ, dược phẩm sinh học (mRNA, vaccine) và nông sản giá trị cao thúc đẩy bùng nổ kho vận tự động hóa (AS/RS), chuỗi lạnh kiểm soát nhiệt độ IoT thời gian thực và cảng cạn ICD kết nối đường sắt. Logistics trở thành cầu nối giữa capex công nghiệp và hiệu quả thương mại dịch vụ đô thị.",
+      "supportingIndustryPull": [
+        "Kho lạnh thông minh đa dải nhiệt (-80°C đến +15°C) phục vụ sinh phẩm và nông sản xuất khẩu",
+        "Xe tải lạnh điện/hybrid, container thông minh gắn telemetry và cảng cạn (ICD) kết nối đường sắt",
+        "Hệ thống quản lý kho vận WMS/TMS tích hợp AI tối ưu tuyến và thông quan điện tử",
+        "Bảo hiểm hàng hóa chuỗi lạnh và dịch vụ kiểm soát chất lượng chuỗi cung ứng (GDP/GACP)"
+      ],
+      "verifiedMetrics": [
+        "ADB nhấn mạnh các tuyến hành lang vận tải và logistics đa phương thức tích hợp là điều kiện để giảm chi phí vận tải nội vùng và phát thải CO2 tại châu Á.",
+        "FAO chỉ ra chuỗi giá trị nông sản – thực phẩm toàn cầu ngày càng kéo dài về không gian chế biến và bán lẻ, khiến tổn thất sau thu hoạch và chi phí logistics lạnh trở thành điểm nghẽn quyết định biên lợi nhuận và an ninh lương thực."
+      ],
+      "vietnamAndRegionalOutlook2036": "Giai đoạn 2026–2036, khi tuyến cao tốc, cảng nước sâu và đường sắt liên vận hoàn thiện, logistics Việt Nam và ASEAN sẽ chuyển từ vận tải đường bộ phân mảnh sang hợp đồng logistics tích hợp 3PL/4PL và chuỗi lạnh chuẩn dược – nông sản xuất khẩu.",
+      "evidenceTitle": "ADB Transport Strategy 2030 & FAO Longer Agrifood Supply Chains Report",
+      "evidenceUrls": [
+        "https://www.adb.org/what-we-do/topics/transport/overview",
+        "https://www.fao.org/newsroom/detail/more-food-longer-supply-chains-and-new-vulnerabilities-have-reshaped-global-agrifood-systems/en"
+      ]
+    },
+    {
+      "id": "P4-D07",
+      "title": "Y tế Từ xa (Telemedicine), Hồ sơ Sức khỏe Số & Chẩn đoán Hình ảnh AI",
+      "geoScope": ["WORLD", "US", "EU", "SG", "VN", "IN"],
+      "sectorCode": "HEALTHCARE",
+      "subIndustryCode": "TELEMEDICINE",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Áp lực thiếu hụt nhân lực y tế, chi phí y tế bình quân tại OECD ổn định ở mức cao (~9,3% GDP) và sự dịch chuyển mô hình từ điều trị phản ứng tại bệnh viện trung tâm sang chăm sóc phòng ngừa tại cộng đồng đang định hình lại dòng vốn đầu tư y tế. Khám bệnh từ xa đã thoát khỏi giải pháp tình thế đại dịch để chiếm ổn định ~13% tổng lượt khám bác sĩ tại OECD, kết hợp với AI chẩn đoán hình ảnh X-quang/CT, nhãn khoa và sàng lọc bệnh mạn tính không lây (NCDs). Song song đó, khung quản trị của WHO đặt ra yêu cầu bắt buộc về dữ liệu liên thông, quyền riêng tư và chống thiên kiến thuật toán đối với người cao tuổi.",
+      "supportingIndustryPull": [
+        "Nền tảng bệnh án điện tử (EHR) liên thông HL7/FHIR, đơn thuốc điện tử và hạ tầng đám mây y tế",
+        "Phần mềm AI hỗ trợ chẩn đoán hình ảnh y khoa (X-quang, MRI, võng mạc) và phân loại bệnh nhân",
+        "Thiết bị đeo y tế (RPM — Remote Patient Monitoring) theo dõi tim mạch, đường huyết tại nhà",
+        "Dịch vụ bảo mật dữ liệu sức khỏe, kiểm định thiết bị y tế phần mềm (SaMD) và đạo đức AI"
+      ],
+      "verifiedMetrics": [
+        "OECD Health at a Glance 2025 ghi nhận các cuộc tư vấn y tế từ xa (teleconsultations) duy trì tỷ trọng trung bình khoảng 13% tổng lượt khám bác sĩ tại các quốc gia thành viên.",
+        "Chi tiêu y tế bình quân các nước OECD đạt khoảng 9,3% GDP trong bối cảnh già hóa dân số và công nghệ y khoa mới mở rộng.",
+        "WHO Global Strategy on Digital Health (giai đoạn 2020–2025 và lộ trình 2028–2033) cùng hướng dẫn 'Ageism in AI for Health' xác định hạ tầng y tế số công và quản trị AI an toàn là trụ cột tiếp cận công bằng."
+      ],
+      "vietnamAndRegionalOutlook2036": "Tại Việt Nam và châu Á giai đoạn 2026–2036, telemedicine kết hợp sàng lọc AI ở tuyến y tế cơ sở là lời giải kinh tế nhất để giảm quá tải bệnh viện tuyến cuối, mở rộng thị trường thiết bị theo dõi từ xa và dịch vụ chăm sóc bệnh mạn tính tại nhà.",
+      "evidenceTitle": "WHO Global Strategy on Digital Health, WHO Ageism in AI for Health & OECD Health at a Glance 2025",
+      "evidenceUrls": [
+        "https://www.who.int/publications/i/item/9789240020924",
+        "https://www.who.int/publications/i/item/9789240040793",
+        "https://www.oecd.org/en/publications/2025/11/health-at-a-glance-2025_a894f72e/full-report/component-80.html"
+      ]
+    },
+    {
+      "id": "P4-D08",
+      "title": "Dược phẩm Sinh học (mRNA, GLP-1) & Y học Dự phòng Tuổi thọ",
+      "geoScope": ["WORLD", "US", "EU", "JP", "SG", "IN"],
+      "sectorCode": "HEALTHCARE",
+      "subIndustryCode": "BIOPHARMA",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Công nghệ sinh học đang chuyển trọng tâm từ hóa dược phân tử nhỏ sang hai động cơ tăng trưởng tỷ đô: (1) nền tảng mRNA vượt ra ngoài vaccine phòng dịch để tiến vào vaccine ung thư cá thể hóa và liệu pháp miễn dịch với chu kỳ thiết kế nhanh; (2) nhóm thuốc đồng vận thụ thể GLP-1 chuyển hóa từ điều trị đái tháo đường type 2 sang quản lý béo phì, bảo vệ tim mạch – thận mạn và kéo dài tuổi thọ khỏe mạnh (healthspan). Tỷ trọng R&D dược phẩm đạt trên 20% tổng R&D doanh nghiệp tại các trung tâm như Thụy Sĩ, Đan Mạch, Bỉ, kéo theo làn sóng đầu tư nhà máy CDMO sinh học vô trùng và chuỗi lạnh dược.",
+      "supportingIndustryPull": [
+        "Cơ sở sản xuất hợp đồng dược sinh học (CDMO), hệ thống bioreactor dùng một lần và phòng sạch GMP",
+        "Vật tư tiêu hao sinh học, hạt nano lipid (LNP) cho mRNA và bút tiêm tự động cho GLP-1",
+        "Thử nghiệm lâm sàng phi tập trung, phân tích hệ gen (genomics) và dấu ấn sinh học (biomarkers)",
+        "Chuỗi lạnh dược phẩm chuẩn GDP và hệ thống truy xuất nguồn gốc chống thuốc giả"
+      ],
+      "verifiedMetrics": [
+        "Theo OECD Health at a Glance, đầu tư R&D dược phẩm chiếm trên 20% tổng chi R&D khu vực doanh nghiệp tại các nước dẫn đầu như Thụy Sĩ, Đan Mạch, Slovenia và Bỉ (so với dưới 5% ở khoảng một nửa số nước OECD).",
+        "WEF đánh giá mRNA thế hệ mới (vaccine ung thư cá thể hóa) và thuốc GLP-1 (tác động đồng thời lên chuyển hóa, tim mạch và thận) là hai đột phá chủ chốt định hình lại ngân sách y tế và ngành dược toàn cầu đến 2030+."
+      ],
+      "vietnamAndRegionalOutlook2036": "Đến 2036, các trung tâm châu Á như Singapore, Ấn Độ, Hàn Quốc mở rộng mạnh năng lực CDMO sinh phẩm và thuốc tương tự sinh học (biosimilars), trong khi Việt Nam có cơ hội tham gia khâu thử nghiệm lâm sàng, đóng gói vô trùng, logistics lạnh dược và sản xuất nguyên liệu tá dược chuẩn EU-GMP.",
+      "evidenceTitle": "OECD Health at a Glance 2025 & WEF GLP-1 / Longevity Healthcare Analyses",
+      "evidenceUrls": [
+        "https://www.oecd.org/en/publications/2025/11/health-at-a-glance-2025_a894f72e/full-report/component-80.html",
+        "https://www.weforum.org/stories/health-and-healthcare-systems/building-trust-is-key-to-unlocking-the-full-potential-of-glp-1-medication",
+        "https://intelligence.weforum.org/topics/a1GTG00000496rt2AA"
+      ]
+    },
+    {
+      "id": "P4-D09",
+      "title": "Kinh tế Già hóa Dân số (Silver Economy) & Tái cấu trúc Dịch vụ Đô thị",
+      "geoScope": ["WORLD", "JP", "KR", "EU", "CN", "VN"],
+      "sectorCode": "SERVICES",
+      "subIndustryCode": "TELEMEDICINE",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Tốc độ già hóa dân số toàn cầu làm thu hẹp lực lượng lao động trẻ đồng thời tạo ra nhóm tiêu dùng có tài sản tích lũy lớn nhất lịch sử. WHO dự báo dân số từ 60 tuổi trở lên tăng từ 1 tỷ (2020) lên 1,4 tỷ vào năm 2030 (1/6 dân số thế giới) và 2,1 tỷ vào năm 2050, trong đó 80% sống ở các nước thu nhập thấp và trung bình. Khoảng cách giữa tuổi thọ (lifespan) và số năm sống khỏe mạnh (healthspan) buộc dòng vốn dịch chuyển sang 'Kinh tế Trường thọ' (Longevity Economy): nhà ở thích ứng, dưỡng lão tích hợp y tế, tài chính hưu trí, du lịch phục hồi sức khỏe và thiết bị trợ giúp.",
+      "supportingIndustryPull": [
+        "Đô thị và căn hộ thiết kế phổ quát (age-friendly housing), nút gọi khẩn cấp và cảm biến ngã AI",
+        "Trung tâm chăm sóc dài hạn (LTC), phục hồi chức năng và dịch vụ điều dưỡng tại nhà",
+        "Sản phẩm tài chính hưu trí, bảo hiểm chăm sóc dài hạn và quản lý gia sản thế hệ cao tuổi",
+        "Thực phẩm dinh dưỡng y học, thiết bị trợ thính/vận động thông minh và du lịch y tế"
+      ],
+      "verifiedMetrics": [
+        "WHO Ageing and Health Fact Sheet xác nhận số người từ 60 tuổi trở lên đạt 1,4 tỷ người vào năm 2030 (so với 1 tỷ năm 2020) và 2,1 tỷ người vào năm 2050 (tỷ trọng tăng từ 12% lên 22%).",
+        "WEF định vị Kinh tế Bạc / Kinh tế Trường thọ quy mô nhiều nghìn tỷ USD là động lực tái thiết kế thị trường lao động (kéo dài tuổi làm việc linh hoạt), tài chính hưu trí và hạ tầng đô thị đến 2030–2036."
+      ],
+      "vietnamAndRegionalOutlook2036": "Việt Nam bước vào giai đoạn chuyển từ 'già hóa' sang 'dân số già' cực nhanh trong khung 2026–2036 (tương tự quỹ đạo Nhật Bản – Hàn Quốc nhưng ở mức thu nhập trung bình), tạo dư địa tăng trưởng đột biến cho bảo hiểm sức khỏe tư nhân, dịch vụ chăm sóc bán trú cho người cao tuổi và tự động hóa trong ngành dịch vụ thiếu lao động.",
+      "evidenceTitle": "WHO Ageing and Health Fact Sheet & WEF Ageing Consumers / Longevity Economy",
+      "evidenceUrls": [
+        "https://www.who.int/news-room/fact-sheets/detail/ageing-and-health",
+        "https://www.weforum.org/stories/economic-growth/ageing-consumers-reshaping-the-global-economy",
+        "https://intelligence.weforum.org/topics/a1GTG00000496rt2AA"
+      ]
+    },
+    {
+      "id": "P4-D10",
+      "title": "Nông nghiệp Chính xác (AgriTech), Tự động hóa Đồng ruộng & Hệ thống Lương thực 2036",
+      "geoScope": ["WORLD", "VN", "BR", "IN", "US", "NL"],
+      "sectorCode": "AGRICULTURE",
+      "subIndustryCode": "AGRITECH_PRECISION",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Trong bối cảnh tăng trưởng năng suất nhân tố tổng hợp (TFP) nông nghiệp chậm lại do biến đổi khí hậu và suy giảm đầu tư R&D công, trong khi SOFI 2024 ghi nhận ~733 triệu người đối mặt nạn đói (dự báo còn ~582 triệu người năm 2030 nếu không đột phá), nông nghiệp buộc phải chuyển từ thâm dụng phân bón – thuốc bảo vệ thực vật sang quản trị chính xác bằng dữ liệu vệ tinh, drone, cảm biến đất IoT và giống chọn lọc hệ gen. Công nghệ chính xác không chỉ cắt mạnh chi phí đầu vào mà còn đáp ứng truy xuất nguồn gốc carbon thấp cho chuỗi bán lẻ toàn cầu.",
+      "supportingIndustryPull": [
+        "Drone phun/rải chính xác, máy kéo tự lái GPS và hệ thống tưới nhỏ giọt tự động",
+        "Cảm biến độ ẩm/dinh dưỡng đất IoT, ảnh viễn thám vệ tinh và mô hình AI dự báo sâu bệnh",
+        "Phân bón giải phóng chậm, chế phẩm sinh học và nhà kính thông minh kiểm soát khí hậu (CEA)",
+        "Nền tảng tài chính nông nghiệp số, bảo hiểm chỉ số thời tiết và truy xuất nguồn gốc nông sản"
+      ],
+      "verifiedMetrics": [
+        "Dữ liệu công bố bởi FAO cho thấy nông nghiệp chính xác có thể giảm tới 20% lượng nhiên liệu sử dụng trên mỗi hecta và cắt giảm trên 70% lượng thuốc bảo vệ thực vật/hóa chất trong các tác vụ phun chọn lọc.",
+        "Báo cáo FAO SOFI 2024 ghi nhận khoảng 733 triệu người (dao động 713–757 triệu) bị đói năm 2023 và cảnh báo thế giới đang chậm ~15 năm so với mục tiêu SDG 2 (Zero Hunger) năm 2030.",
+        "FAO nhấn mạnh sự cần thiết của 'gói đổi mới đồng bộ' (innovation bundles) kết hợp công nghệ số, bảo đảm quyền sử dụng đất và tài chính hỗn hợp (FAST Partnership / GCF) để đưa SME nông nghiệp vào chuỗi giá trị."
+      ],
+      "vietnamAndRegionalOutlook2036": "Tại đồng bằng sông Cửu Long, Tây Nguyên và các vùng nông nghiệp ASEAN giai đoạn 2025–2036, AgriTech gắn với Đề án 1 triệu ha lúa chất lượng cao phát thải thấp, thủy sản tuần hoàn (RAS) và sàn truy xuất nguồn gốc xuất khẩu sẽ quyết định năng lực giữ thị phần tại EU, Nhật Bản và Trung Đông.",
+      "evidenceTitle": "FAO Precision Agriculture, SOFI 2024 & Longer Agrifood Supply Chains",
+      "evidenceUrls": [
+        "https://www.fao.org/family-farming/detail/en/c/1738176/",
+        "https://www.fao.org/china/news/detail/SOFI-2024-Hunger-numbers-stubbornly-high-for-three-consecutive-years-as-global-crises-deepen/en",
+        "https://www.fao.org/newsroom/detail/more-food-longer-supply-chains-and-new-vulnerabilities-have-reshaped-global-agrifood-systems/en"
+      ]
+    },
+    {
+      "id": "P4-D11",
+      "title": "Vòng phản hồi Vốn Hạ tầng – Công nghiệp – Dịch vụ Đô thị (Capital Flywheel 2020–2036)",
+      "geoScope": ["WORLD", "VN", "IN", "ID", "MX"],
+      "sectorCode": "ECONOMY",
+      "subIndustryCode": "SUPPLY_CHAIN_FINANCE",
+      "period": "2020-2036",
+      "capexMultiplierMechanism": "Khi đặt toàn bộ Trụ cột 4 vào một vòng phản hồi vĩ mô duy nhất: (1) Đầu tư công vào giao thông chiến lược và KCN sinh thái kéo vốn tư nhân vào vật liệu xanh, cơ khí chính xác và logistics lạnh; (2) Cụm sản xuất China+1 tạo thu nhập và đô thị hóa tầng lớp trung lưu, nhưng đồng thời đẩy nhanh tốc độ già hóa và ô nhiễm đô thị; (3) Áp lực nhân khẩu học và đô thị buộc chi tiêu xã hội đổ vào đô thị thông minh, telemedicine – AI chẩn đoán, dược phẩm sinh học và nông nghiệp chính xác phát thải thấp. Chu kỳ capex vật chất đầu kỳ vì thế trở thành bệ phóng cho nền kinh tế dịch vụ tri thức và công nghệ sinh học – nông nghiệp cuối kỳ.",
+      "supportingIndustryPull": [
+        "Trái phiếu xanh, tài chính hỗn hợp (blended finance) và PPP chia sẻ rủi ro hạ tầng",
+        "Tài chính chuỗi cung ứng số cho nhà cung cấp phụ trợ cấp 2–3 và hợp tác xã AgriTech",
+        "Hạ tầng dữ liệu công cộng (DPI) liên thông giao thông – khu công nghiệp – y tế – truy xuất nông sản",
+        "Dịch vụ tư vấn kỹ thuật số (BIM, ESG, kiểm định carbon, đăng ký sở hữu trí tuệ công nghiệp)"
+      ],
+      "verifiedMetrics": [
+        "Tổng hợp đa tổ chức: Nhu cầu hạ tầng châu Á 1,7 nghìn tỷ USD/năm (ADB), cơ hội xây dựng xanh thị trường mới nổi 24,7 nghìn tỷ USD (IFC), chi y tế OECD ~9,3% GDP và dân số 60+ đạt 1,4 tỷ người năm 2030 (WHO) tạo nên siêu chu kỳ phân bổ lại vốn dài hạn 2020–2036."
+      ],
+      "vietnamAndRegionalOutlook2036": "Nhà đầu tư và hoạch định chính sách tại Việt Nam cần theo dõi độ trễ truyền dẫn 18–36 tháng: giải ngân đầu tư công hạ tầng và cấp phép KCN sinh thái hôm nay là chỉ báo sớm cho tăng trưởng lợi nhuận của cơ khí phụ trợ, vật liệu xanh, logistics lạnh và dịch vụ đô thị – y tế thông minh trong giai đoạn 2027–2036.",
+      "evidenceTitle": "World Bank Beyond the Gap, IFC Building Green, UNIDO GEIPP & OECD GVC Synthesis",
+      "evidenceUrls": [
+        "https://openknowledge.worldbank.org/entities/publication/95801508-1130-5ed0-843a-113b50285006",
+        "https://www.ifc.org/en/insights-reports/2023/building-green-in-emerging-markets",
+        "https://hub.unido.org/sites/default/files/publications/GEIPP%20Lessons%20Learnt%20Report%206-GEIPP%20I%20Results.pdf",
+        "https://www.oecd.org/en/publications/trends-in-global-value-chains_8217c2ff-en/full-report/component-8.html"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "P4-T01",
+      "geoCode": "ASIA",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "CONSTRUCTION",
+      "fromSubIndustryCode": "INFRASTRUCTURE_HIGHWAY",
+      "fromIndustryName": "Xây dựng thô & Vận tải đường bộ – hàng không ngắn phát thải cao",
+      "toSectorCode": "CONSTRUCTION",
+      "toSubIndustryCode": "GREEN_MATERIALS",
+      "toIndustryName": "Đường sắt Tốc độ cao, Đô thị TOD & Vật liệu Xây dựng Phát thải thấp",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 34.5,
+      "workforceShiftPct": 24.0,
+      "mechanism": "Thay thế dần đầu tư dàn trải vào đường bộ phát thải cao và xi măng clinker truyền thống bằng hành lang đường sắt tốc độ cao (cạnh tranh hàng không tới 750 km), đô thị nén TOD và vật liệu thay thế clinker/thép EAF theo chuẩn EPD nhằm đáp ứng trần chi tiêu bền vững 4,5% GDP của World Bank và cơ hội 24,7 nghìn tỷ USD công trình xanh của IFC.",
+      "evidenceTitle": "World Bank Beyond the Gap & IFC Building Green in Emerging Markets",
+      "evidenceUrl": "https://www.ifc.org/en/insights-reports/2023/building-green-in-emerging-markets",
+      "futureActionAdvice": "Chuyển năng lực nhà thầu xây lắp sang công nghệ thi công cầu hầm đường sắt, cấu kiện tiền chế UHPC và chứng nhận sản phẩm phát thải thấp EPD để trúng thầu dự án sử dụng vốn xanh."
+    },
+    {
+      "id": "P4-T02",
+      "geoCode": "VN",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "CONSTRUCTION",
+      "fromSubIndustryCode": "INDUSTRIAL_PARKS",
+      "fromIndustryName": "Khu công nghiệp tuyến tính thâm dụng tài nguyên & Gia công lắp ráp thuần túy",
+      "toSectorCode": "INDUSTRY",
+      "toSubIndustryCode": "INDUSTRIAL_PARKS",
+      "toIndustryName": "Khu Công nghiệp Sinh thái (EIP) & Cụm Công nghiệp Phụ trợ China+1",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 41.0,
+      "workforceShiftPct": 28.5,
+      "mechanism": "Dưới sức ép kiểm kê phát thải Scope 3, CBAM và bài toán nâng liên kết xuôi (forward linkages) trong chuỗi China+1, dòng vốn FDI dịch chuyển từ khu công nghiệp xả thải tuyến tính sang Khu Công nghiệp Sinh thái áp dụng cộng sinh công nghiệp (UNIDO GEIPP) và kết nối trực tiếp nhà cung ứng linh kiện cấp 2–3 nội địa.",
+      "evidenceTitle": "UNIDO GEIPP Lessons Learnt Report & OECD Trends in Global Value Chains",
+      "evidenceUrl": "https://hub.unido.org/sites/default/files/publications/GEIPP%20Lessons%20Learnt%20Report%206-GEIPP%20I%20Results.pdf",
+      "futureActionAdvice": "Chủ đầu tư KCN cần tích hợp điện sạch, tái tuần hoàn nước và hệ thống cộng sinh chất thải ngay từ thiết kế để hút khách thuê điện tử, bán dẫn và tiếp cận tín dụng xanh."
+    },
+    {
+      "id": "P4-T03",
+      "geoCode": "WORLD",
+      "fromYear": 2021,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": "INDUSTRIAL_ROBOTICS",
+      "fromIndustryName": "Cơ khí gia công thủ công & Tự động hóa cứng đơn nhiệm",
+      "toSectorCode": "INDUSTRY",
+      "toSubIndustryCode": "INDUSTRIAL_ROBOTICS",
+      "toIndustryName": "Cơ khí Chính xác CNC Đa trục, Physical AI & Robotics Tự hành",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 38.0,
+      "workforceShiftPct": 31.0,
+      "mechanism": "Sự kết hợp giữa cảm biến lực, thị giác AI và robot tự hành (AMR) thay thế dây chuyền cố định và lao động lắp ráp lặp lại. Nhân lực cơ khí dịch chuyển từ thao tác máy trực tiếp sang điều phối bản sao số (Digital Twin), lập trình CNC 5 trục, bảo trì dự báo và kiểm soát dung sai cấp micromet.",
+      "evidenceTitle": "WEF Centre for Advanced Manufacturing and Supply Chains & UNIDO Industrial Statistics",
+      "evidenceUrl": "https://intelligence.weforum.org/topics/a1G68000000KzSNEA0",
+      "futureActionAdvice": "Doanh nghiệp cơ khí phụ trợ tại Việt Nam, Ấn Độ, Mexico cần ưu tiên đầu tư máy CNC đa trục, phòng đo CMM và chuẩn hóa MES/ISO chuyên ngành để lọt chuỗi cung ứng Tier-1."
+    },
+    {
+      "id": "P4-T04",
+      "geoCode": "VN",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "SERVICES",
+      "fromSubIndustryCode": "SMART_COLD_LOGISTICS",
+      "fromIndustryName": "Vận tải đường bộ phân mảnh & Kho bãi thủ công",
+      "toSectorCode": "SERVICES",
+      "toSubIndustryCode": "SMART_COLD_LOGISTICS",
+      "toIndustryName": "Logistics Đa phương thức, Chuỗi Lạnh Thông minh & Kho Tự động",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 33.0,
+      "workforceShiftPct": 22.0,
+      "mechanism": "Hạ tầng cảng nước sâu – cao tốc – đường sắt liên vận kéo vốn ra khỏi đội xe tải nhỏ lẻ sang hợp đồng logistics tích hợp 3PL/4PL, kho lạnh cảm biến IoT phục vụ dược phẩm sinh học, linh kiện công nghệ cao và nông sản xuất khẩu có truy xuất nhiệt độ liên tục.",
+      "evidenceTitle": "ADB Transport Overview & FAO Longer Agrifood Supply Chains",
+      "evidenceUrl": "https://www.adb.org/what-we-do/topics/transport/overview",
+      "futureActionAdvice": "Phát triển năng lực kho lạnh đa dải nhiệt tại các nút giao cảng – đường sắt và số hóa quản trị vận tải WMS/TMS để giảm chi phí logistics quốc gia."
+    },
+    {
+      "id": "P4-T05",
+      "geoCode": "WORLD",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "HEALTHCARE",
+      "fromSubIndustryCode": "TELEMEDICINE",
+      "fromIndustryName": "Khám chữa bệnh tập trung tại bệnh viện & Chẩn đoán thủ công phản ứng",
+      "toSectorCode": "HEALTHCARE",
+      "toSubIndustryCode": "TELEMEDICINE",
+      "toIndustryName": "Y tế Từ xa (Telemedicine), Chẩn đoán AI & Chăm sóc Kinh tế Bạc tại nhà",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 36.5,
+      "workforceShiftPct": 27.0,
+      "mechanism": "Trước đà tăng dân số 60+ lên 1,4 tỷ người vào năm 2030 (WHO) và chi phí y tế ~9,3% GDP (OECD), hệ thống y tế phi tập trung hóa bằng tư vấn từ xa (~13% lượt khám OECD), thiết bị theo dõi RPM tại nhà và AI sàng lọc hình ảnh y khoa, đồng thời áp dụng quy chuẩn chống thiên kiến tuổi tác theo WHO.",
+      "evidenceTitle": "WHO Digital Health Strategy, WHO Ageism in AI & OECD Health at a Glance 2025",
+      "evidenceUrl": "https://www.oecd.org/en/publications/2025/11/health-at-a-glance-2025_a894f72e/full-report/component-80.html",
+      "futureActionAdvice": "Đầu tư vào chuẩn liên thông bệnh án EHR, kiểm định phần mềm AI lâm sàng (SaMD) và mô hình dịch vụ chăm sóc bệnh mạn tính kết hợp nhà ở thích ứng cho người cao tuổi."
+    },
+    {
+      "id": "P4-T06",
+      "geoCode": "WORLD",
+      "fromYear": 2021,
+      "toYear": 2036,
+      "fromSectorCode": "HEALTHCARE",
+      "fromSubIndustryCode": "BIOPHARMA",
+      "fromIndustryName": "Hóa dược phân tử nhỏ & Điều trị triệu chứng bệnh mạn tính giai đoạn muộn",
+      "toSectorCode": "HEALTHCARE",
+      "toSubIndustryCode": "BIOPHARMA",
+      "toIndustryName": "Dược phẩm Sinh học (mRNA, GLP-1) & Can thiệp Chuyển hóa – Trường thọ",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 42.0,
+      "workforceShiftPct": 26.0,
+      "mechanism": "Nền tảng mRNA mở rộng sang vaccine ung thư cá thể hóa và nhóm thuốc GLP-1 chứng minh hiệu quả vượt ra ngoài tiểu đường sang tim mạch, thận mạn và sức khỏe chuyển hóa, thu hút hơn 20% tổng R&D doanh nghiệp ở các nước dẫn đầu OECD và kéo theo đầu tư lớn vào năng lực sản xuất CDMO sinh học.",
+      "evidenceTitle": "WEF GLP-1 Medication & Longevity Economy / OECD Health at a Glance",
+      "evidenceUrl": "https://www.weforum.org/stories/health-and-healthcare-systems/building-trust-is-key-to-unlocking-the-full-potential-of-glp-1-medication",
+      "futureActionAdvice": "Các quốc gia mới nổi cần phát triển hạ tầng thử nghiệm lâm sàng chuẩn quốc tế, chuỗi lạnh sinh phẩm và sản xuất biosimilars/tá dược sinh học để giảm phụ thuộc nhập khẩu chi phí cao."
+    },
+    {
+      "id": "P4-T07",
+      "geoCode": "WORLD",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "AGRICULTURE",
+      "fromSubIndustryCode": "AGRITECH_PRECISION",
+      "fromIndustryName": "Canh tác quảng canh thâm dụng hóa chất & Chuỗi cung ứng manh mún",
+      "toSectorCode": "AGRICULTURE",
+      "toSubIndustryCode": "AGRITECH_PRECISION",
+      "toIndustryName": "Nông nghiệp Chính xác (AgriTech), Tự động hóa IoT–Drone & Canh tác Carbon thấp",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 31.5,
+      "workforceShiftPct": 23.0,
+      "mechanism": "Trước thách thức 733 triệu người thiếu đói (SOFI 2024) và năng suất TFP chậm lại, chính sách tài chính khí hậu hỗn hợp (FAST/GCF) cùng yêu cầu thị trường nhập khẩu đẩy nông nghiệp sang drone, cảm biến IoT và tưới chính xác — giúp giảm tới 20% nhiên liệu/ha và hơn 70% thuốc bảo vệ thực vật theo FAO.",
+      "evidenceTitle": "FAO Precision Agriculture & SOFI 2024 Global Food Security Report",
+      "evidenceUrl": "https://www.fao.org/family-farming/detail/en/c/1738176/",
+      "futureActionAdvice": "Tổ chức lại hợp tác xã theo gói đổi mới đồng bộ (công nghệ + tín dụng xanh + hợp đồng bao tiêu) để nông hộ nhỏ tiếp cận thiết bị chính xác và chứng chỉ phát thải thấp."
+    }
+  ]
+}

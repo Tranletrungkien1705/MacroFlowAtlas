@@ -1,0 +1,81 @@
+using MacroFlowAtlas.Interfaces;
+using MacroFlowAtlas.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MacroFlowAtlas.Controllers;
+
+/// <summary>
+/// API truy vấn và lưu trữ luồng dòng chảy vĩ mô (SectorFlowEdge), chỉ số ngành và cột mốc lịch sử.
+/// </summary>
+[ApiController]
+[Route("api/v1/flows")]
+public class FlowsController : ControllerBase
+{
+    private readonly IMacroFlowService _flowService;
+
+    /// <summary>Khởi tạo FlowsController.</summary>
+    public FlowsController(IMacroFlowService flowService)
+    {
+        _flowService = flowService;
+    }
+
+    /// <summary>Truy vấn danh sách luồng dòng chảy được lưu trữ trên DB server để vẽ bản đồ Windy.</summary>
+    [HttpGet]
+    public async Task<IActionResult> GetFlows(
+        [FromQuery] int year = 2026,
+        [FromQuery] string? sector = "ALL",
+        [FromQuery] int? level = null,
+        [FromQuery] string? parentCode = null,
+        [FromQuery] string? subIndustry = null,
+        CancellationToken ct = default)
+    {
+        var flows = await _flowService.GetFlowsAsync(year, sector, level, parentCode, subIndustry, ct);
+        return Ok(flows);
+    }
+
+    /// <summary>Thêm mới hoặc cập nhật hàng loạt luồng dòng chảy trực tiếp vào cơ sở dữ liệu server.</summary>
+    [HttpPost("batch")]
+    public async Task<IActionResult> UpsertBatch(
+        [FromBody] List<FlowEdgeUpsertRequest> requests,
+        CancellationToken ct)
+    {
+        if (requests == null || requests.Count == 0)
+        {
+            return BadRequest(new { message = "Danh sách luồng không được để trống." });
+        }
+
+        var saved = await _flowService.UpsertFlowBatchAsync(requests, ct);
+        return Ok(new { count = saved.Count, items = saved });
+    }
+
+    /// <summary>Lấy bộ chỉ số của toàn bộ 8 nhóm ngành tại một địa bàn và năm bất kỳ.</summary>
+    [HttpGet("metrics")]
+    public async Task<IActionResult> GetMetrics(
+        [FromQuery] string geoCode = "VN",
+        [FromQuery] int year = 2026,
+        CancellationToken ct = default)
+    {
+        var metrics = await _flowService.GetMetricsByGeoAndYearAsync(geoCode, year, ct);
+        return Ok(metrics);
+    }
+
+    /// <summary>Lấy danh sách các sự kiện lịch sử và cột mốc dự báo vĩ mô.</summary>
+    [HttpGet("events")]
+    public async Task<IActionResult> GetEvents(
+        [FromQuery] int? year = null,
+        [FromQuery] string? era = null,
+        [FromQuery] string? geoCode = null,
+        CancellationToken ct = default)
+    {
+        var events = await _flowService.GetEventsAsync(year, era, geoCode, ct);
+        return Ok(events);
+    }
+
+    /// <summary>Lấy danh sách các mốc năm có sẵn trên trục thời gian (-3000 đến 2036).</summary>
+    [HttpGet("timeline")]
+    public async Task<IActionResult> GetTimeline(CancellationToken ct)
+    {
+        var years = await _flowService.GetTimelineYearsAsync(ct);
+        return Ok(years);
+    }
+}

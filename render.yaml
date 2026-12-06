@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: macroflow-atlas
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      - key: DOTNET_GCServer
+        value: "0"
+      - key: DOTNET_GCHeapHardLimit
+        value: "0x16000000"
+      - key: DOTNET_hostBuilder__reloadConfigOnChange
+        value: "false"
+      - key: CONNECTION_STRING
+        sync: false

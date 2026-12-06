@@ -1,0 +1,447 @@
+{
+  "pillar": "Pillar 3: Khoa học, Công nghệ lõi, AI, Bán dẫn, Robot & Chuyển đổi Năng lượng Xanh (2020–2036)",
+  "title": "Kho Tri thức Chiến lược Pillar 3 — Công nghệ Lõi, Hạ tầng AI, Chuỗi Bán dẫn, Robotics & Chuyển đổi Năng lượng Xanh (2020–2036)",
+  "generatedAt": "2026-12-06T15:15:00Z",
+  "horizon": {
+    "historicalAnchor": "2020–2026",
+    "forecastWindow": "2027–2036",
+    "dominantMacroTheme": "Hội tụ giữa đường cong giảm giá của năng lượng tái tạo/pin lưu trữ/chip AI với các nút thắt vật lý (lưới điện, biến áp, nước làm mát, đóng gói bán dẫn tiên tiến, tuân thủ CBAM và chuyển đổi mật mã hậu lượng tử), tạo ra làn sóng Capex hàng nghìn tỷ USD và tái cấu trúc sâu sắc khu vực Dịch vụ toàn cầu."
+  },
+  "dossiers": [
+    {
+      "id": "P3-D01",
+      "code": "AI_INFRA_AND_AGENTS",
+      "title": "Hạ tầng Điện toán AI, Trung tâm Dữ liệu Siêu quy mô & Làn sóng AI Agents Doanh nghiệp",
+      "sectorCode": "SCIENCE",
+      "subIndustryCodes": ["AI_AUTOMATION", "CLOUD_CYBER"],
+      "geoFocus": ["GLOBAL", "US", "CN", "VN", "SG"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Chi phí suy luận (inference) trên mỗi triệu token giảm theo cấp số nhân nhờ kiến trúc GPU/accelerator chuyên dụng và lượng tử hóa mô hình, đẩy AI từ thử nghiệm sang nhúng mặc định vào mọi quy trình phần mềm. Tuy nhiên, chi phí biên của phần mềm giảm mạnh lại làm bùng nổ chi phí cố định ở tầng hạ tầng vật lý: cụm GPU mật độ cao đòi hỏi hệ thống làm mát bằng chất lỏng (liquid cooling), máy biến áp công suất lớn và nguồn điện nền ổn định 24/7.",
+      "supplyChainBottlenecks": [
+        "Nút thắt lưới điện và thời gian chờ đấu nối trạm biến áp cao thế tại các cụm Data Center ở Mỹ, châu Âu và Singapore.",
+        "Thiếu hụt bộ nhớ băng thông cao (HBM) và năng lực đóng gói tiên tiến (CoWoS) ở khâu sản xuất bộ tăng tốc AI.",
+        "Khoảng trống kỹ năng tích hợp hệ thống và quản trị rủi ro AI Agent tự chủ trong doanh nghiệp (theo WEF, 39% kỹ năng cốt lõi của người lao động sẽ thay đổi vào năm 2030)."
+      ],
+      "capexWaveNarrative": "Làn sóng Capex trung tâm dữ liệu đang chuyển dịch từ các máy chủ đám mây truyền thống (tăng trưởng tiêu thụ điện ~9%/năm) sang các trung tâm dữ liệu tối ưu cho AI (tăng trưởng tiêu thụ điện ~30%/năm đến 2030 theo IEA). Theo IEA, tiêu thụ điện của trung tâm dữ liệu toàn cầu từ mức ~460 TWh năm 2024 dự báo tăng gấp đôi lên ~1.000 TWh vào năm 2030 (tăng bình quân ~15%/năm, gấp hơn 4 lần tốc độ tăng nhu cầu điện chung và chiếm ~3% tổng cầu điện toàn cầu), trong đó phân khúc AI chiếm khoảng 75% mức tăng thêm.",
+      "serviceEconomyImpact2027_2036": "Trong giai đoạn 2027–2036, AI Agents có khả năng thực thi chuỗi công việc đa bước (lập trình, đối soát tài chính, chăm sóc khách hàng tuyến 1–2, tổng hợp hồ sơ pháp lý) sẽ nén mạnh biên lợi nhuận của mô hình BPO gia công nhân công và SaaS thu phí theo đầu người (per-seat). Theo WEF Future of Jobs 2025, công nghệ và chuyển đổi xanh tạo ra 170 triệu việc làm mới nhưng thay thế 92 triệu việc làm (tăng ròng 78 triệu việc làm) với 22% tổng số việc làm bị tái cấu trúc. Theo OECD, nhóm chịu áp lực cơ cấu trực tiếp nhất là nhân sự văn phòng sơ cấp (early-career), mở đường cho tầng dịch vụ mới: điều phối đội ngũ AI Agents (Agentic Orchestration), kiểm toán độ tin cậy mô hình, và dịch vụ tích hợp dữ liệu doanh nghiệp.",
+      "keyMetrics": [
+        { "metric": "Điện năng Data Center toàn cầu (2024)", "value": "~460 TWh", "source": "IEA" },
+        { "metric": "Dự báo điện năng Data Center toàn cầu (2030, STEPS)", "value": "~1.000 TWh (+15%/năm)", "source": "IEA" },
+        { "metric": "Tăng trưởng điện năng Data Center AI (2024–2030)", "value": "~30%/năm (~465 TWh vào 2030)", "source": "IEA" },
+        { "metric": "Tỷ trọng AI trong tăng trưởng điện Data Center đến 2030", "value": "~75%", "source": "IEA" },
+        { "metric": "Biến động việc làm toàn cầu đến 2030", "value": "+170 triệu tạo mới / -92 triệu mất đi (+78 triệu ròng)", "source": "WEF" },
+        { "metric": "Tỷ lệ thay đổi kỹ năng cốt lõi của lao động đến 2030", "value": "39%", "source": "WEF" }
+      ],
+      "evidenceUrls": [
+        { "title": "IEA — Energy and AI: Data Centres and Electricity Demand", "url": "https://www.iea.org/reports/energy-and-ai-data-centres-and-electricity-demand" },
+        { "title": "IEA — Data Centres and Data Transmission Networks", "url": "https://www.iea.org/energy-system/buildings/data-centres-and-data-transmission-networks" },
+        { "title": "WEF — The Future of Jobs Report 2025", "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/" },
+        { "title": "OECD — Artificial Intelligence & Labour Market", "url": "https://www.oecd.org/" }
+      ]
+    },
+    {
+      "id": "P3-D02",
+      "code": "SEMICONDUCTOR_VALUE_CHAIN_ATP",
+      "title": "Chuỗi giá trị Bán dẫn Toàn cầu (Thiết kế -> Đúc -> Đóng gói & Kiểm thử ATP) tại Châu Á & Việt Nam",
+      "sectorCode": "SCIENCE",
+      "subIndustryCodes": ["SEMICONDUCTOR", "INDUSTRIAL_ROBOTICS"],
+      "geoFocus": ["GLOBAL", "US", "CN", "KR", "JP", "VN", "SG"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Định luật Moore truyền thống chậm lại ở các tiến trình dưới 2nm (GAA, cấp nguồn mặt sau backside power delivery), khiến chi phí xây dựng một fab wafer 300mm tiên tiến leo thang hàng chục tỷ USD. Do đó, đường cong hiệu năng-trên-chi-phí của ngành bán dẫn giai đoạn 2025–2036 dịch chuyển mạnh sang đóng gói tiên tiến (Advanced Packaging, Chiplet, 2.5D/3D, HBM integration) ở khâu back-end (ATP/OSAT), nơi tỷ suất sinh lời trên mỗi USD Capex đang cải thiện nhanh hơn thu nhỏ đơn thuần.",
+      "supplyChainBottlenecks": [
+        "Tập trung địa lý cực cao tại Đông Á (châu Á nắm khoảng 75%–85% năng lực đúc, OSAT và vật liệu bán dẫn toàn cầu), tạo rủi ro địa chính trị và thúc đẩy chiến lược China+1.",
+        "Chu kỳ giao hàng kéo dài của máy quang khắc EUV, thiết bị khắc/lắng đọng và vật tư siêu tinh khiết.",
+        "Thiếu hụt kỹ sư thiết kế vi mạch, kỹ sư đóng gói tiên tiến và kỹ sư kiểm thử tự động tại các cứ điểm mới nổi như Việt Nam và Đông Nam Á."
+      ],
+      "capexWaveNarrative": "Sau nhịp điều chỉnh năm 2023 (~529 tỷ USD), doanh số bán dẫn toàn cầu bật tăng mạnh lên ~630,5 tỷ USD năm 2024 và tiến nhanh về quỹ đạo 1.000 tỷ USD (1 nghìn tỷ USD) theo theo dõi của SEMI. Theo SEMI World Fab Forecast, chi tiêu thiết bị fab front-end toàn cầu đạt ~110 tỷ USD năm 2025 (+2% YoY) và bứt phá mạnh lên vùng 159–165,9 tỷ USD vào năm 2026 (+23% đến +29% YoY). Riêng chi tiêu thiết bị cho fab 300mm vượt mốc 100 tỷ USD lần đầu năm 2025 (~107 tỷ USD) và dự kiến đạt 149 tỷ USD năm 2026 (+31% YoY), dẫn dắt bởi mảng Logic & Micro (~71+ tỷ USD năm 2026) và bộ nhớ HBM/DRAM phục vụ AI. Tại Việt Nam, công bố tại SEMIEXPO Vietnam cho thấy quy mô doanh thu ngành bán dẫn nội địa ước vượt 21 tỷ USD năm 2025 và trên 23 tỷ USD năm 2026, với các dự án ATP tỷ USD từ Amkor, Hana Micron, Intel, hướng tới mục tiêu chiếm 8%–9% thị phần đóng gói-kiểm thử toàn cầu vào năm 2030.",
+      "serviceEconomyImpact2027_2036": "Làn sóng dịch chuyển ATP và thiết kế chip về châu Á và Việt Nam kéo theo sự hình thành của lớp dịch vụ công nghiệp giá trị gia tăng cao: dịch vụ kiểm định phòng sạch chuẩn ISO, logistics chuỗi cung ứng bán dẫn siêu chính xác (chống rung, kiểm soát nhiệt-ẩm), thiết kế phần mềm nhúng/EDA thuê ngoài, bảo trì thiết bị quang học/chân không, và dịch vụ đào tạo kỹ sư vi mạch (hướng tới mục tiêu 50.000 kỹ sư tại Việt Nam), giúp nâng hạng nền kinh tế từ lắp ráp điện tử biên mỏng sang dịch vụ kỹ thuật chuyên sâu.",
+      "keyMetrics": [
+        { "metric": "Doanh số bán dẫn toàn cầu (2024)", "value": "~630,5 tỷ USD (tăng từ ~529 tỷ USD năm 2023)", "source": "SEMI / SIA" },
+        { "metric": "Chi tiêu thiết bị fab front-end toàn cầu (2025 -> 2026)", "value": "~110 tỷ USD -> 159–165,9 tỷ USD (+23–29% YoY)", "source": "SEMI World Fab Forecast" },
+        { "metric": "Chi tiêu thiết bị fab 300mm toàn cầu (2025 -> 2026)", "value": "~107 tỷ USD -> 149 tỷ USD (+31% YoY)", "source": "SEMI World Fab Forecast" },
+        { "metric": "Tỷ trọng châu Á trong sản xuất, OSAT & vật liệu bán dẫn", "value": "~75%–85%", "source": "SEMI" },
+        { "metric": "Doanh thu ngành bán dẫn tại Việt Nam (2025 -> 2026)", "value": ">21 tỷ USD -> >23 tỷ USD", "source": "SEMIEXPO Vietnam" }
+      ],
+      "evidenceUrls": [
+        { "title": "SEMI — World Fab Forecast", "url": "https://www.semi.org/en/products-services/market-intelligence/world-fab-forecast" },
+        { "title": "SEMI — Global Semiconductor Market Intelligence", "url": "https://www.semi.org/" },
+        { "title": "OECD — Economic Surveys: Viet Nam Snapshot", "url": "https://www.oecd.org/en/topics/sub-issues/economic-surveys/viet-nam-economic-snapshot.html" }
+      ]
+    },
+    {
+      "id": "P3-D03",
+      "code": "ROBOTICS_AND_HUMANOIDS",
+      "title": "Robot Công nghiệp, Tự động hóa Thông minh & Thương mại hóa Robot Hình người (Humanoids)",
+      "sectorCode": "INDUSTRY",
+      "subIndustryCodes": ["INDUSTRIAL_ROBOTICS", "PRECISION_CNC", "ELDERLY_CARE"],
+      "geoFocus": ["GLOBAL", "CN", "KR", "JP", "DE", "US", "SG", "VN"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Động cơ truyền động (actuators), cảm biến lực-mô-men xoắn, LiDAR và bộ điều khiển nhúng giảm giá mạnh nhờ chuỗi cung ứng xe điện (EV) dùng chung linh kiện pin và mô-tơ nam châm vĩnh cửu. Kết hợp với mô hình nền tảng thị giác-ngôn ngữ-hành động (VLA / Physical AI), chi phí lập trình và tích hợp robot cho các tác vụ phi cấu trúc giảm mạnh, mở rộng điểm hòa vốn từ dây chuyền ô tô quy mô lớn sang kho vận, điện tử và chăm sóc y tế.",
+      "supplyChainBottlenecks": [
+        "Phụ thuộc nguồn cung hộp số chính xác cao (harmonic drives, planetary roller screws), cảm biến xúc giác và chip xử lý biên tiết kiệm điện.",
+        "Thiếu dữ liệu thao tác vật lý thực tế chất lượng cao để huấn luyện robot hình người đạt độ tin cậy 99,9% trong môi trường nhà máy hỗn hợp.",
+        "Khung tiêu chuẩn an toàn lao động và bảo hiểm trách nhiệm pháp lý khi robot di động tự hành (AMR) và robot hình người làm việc sát cạnh con người."
+      ],
+      "capexWaveNarrative": "Theo IFR World Robotics, năm 2024 thế giới lắp đặt 542.076 robot công nghiệp mới (mức cao thứ hai lịch sử, duy trì trên ngưỡng 500.000 robot/năm bốn năm liên tiếp), nâng tổng số robot đang vận hành toàn cầu lên khoảng 4,66 triệu đơn vị (+9% YoY). Châu Á áp đảo với 74% lượng lắp đặt mới (châu Âu 16%, châu Mỹ 9%). Mật độ robot toàn cầu tiến lên vùng ~152 robot/10.000 lao động sản xuất; Hàn Quốc dẫn đầu thế giới (>1.066–1.220 robot/10.000 lao động), theo sau là Singapore, Đức, Nhật Bản, trong khi Trung Quốc giữ tổng kho vận hành lớn nhất thế giới và mật độ vươn lên nhóm 166–193 robot/10.000 lao động. Giai đoạn 2027–2036 chứng kiến sự giao thoa từ cánh tay robot cố định sang robot cộng tác (cobots), AMR và thí điểm robot hình người đa dụng trong nhà máy ô tô, bán dẫn và logistics.",
+      "serviceEconomyImpact2027_2036": "Sự bùng nổ của Robotics tái định hình khu vực Dịch vụ theo hai hướng: (1) Thúc đẩy mô hình Robotics-as-a-Service (RaaS), cho thuê đội robot kho vận, vệ sinh công nghiệp và phục vụ trong bối cảnh già hóa dân số (như Nhật Bản, Hàn Quốc và Việt Nam sau 2030); (2) Tạo ra ngành dịch vụ kỹ thuật bảo trì, hiệu chuẩn cảm biến, tích hợp hệ thống quản lý đội xe robot (fleet management) và lập trình tác vụ AI vật lý cho doanh nghiệp vừa và nhỏ.",
+      "keyMetrics": [
+        { "metric": "Số robot công nghiệp lắp đặt mới toàn cầu (2024)", "value": "542.076 đơn vị", "source": "IFR World Robotics" },
+        { "metric": "Tổng số robot công nghiệp đang vận hành (2024)", "value": "~4,66 triệu đơn vị (+9% YoY)", "source": "IFR World Robotics" },
+        { "metric": "Phân bổ lắp đặt mới theo khu vực (2024)", "value": "Châu Á 74% | Châu Âu 16% | Châu Mỹ 9%", "source": "IFR World Robotics" },
+        { "metric": "Mật độ robot toàn cầu & dẫn đầu", "value": "~152 / 10.000 LĐ (Hàn Quốc >1.066–1.220; Tây Âu ~267; Trung Quốc ~166–193)", "source": "IFR World Robotics" }
+      ],
+      "evidenceUrls": [
+        { "title": "IFR — World Robotics Reports", "url": "https://ifr.org/worldrobotics/" },
+        { "title": "IFR — International Federation of Robotics", "url": "https://ifr.org/" },
+        { "title": "UNCTAD — Technology and Innovation Report 2025", "url": "https://unctad.org/publication/technology-and-innovation-report-2025" }
+      ]
+    },
+    {
+      "id": "P3-D04",
+      "code": "RENEWABLES_GRID_BESS",
+      "title": "Điện Mặt trời, Điện Gió, Hiện đại hóa Lưới điện & Pin Lưu trữ BESS Quy mô Lớn",
+      "sectorCode": "ENERGY",
+      "subIndustryCodes": ["SOLAR_WIND", "EV_BATTERY_STORAGE"],
+      "geoFocus": ["GLOBAL", "CN", "DE", "US", "VN"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Theo IEA, điện mặt trời PV và điện gió tiếp tục giữ vị thế nguồn phát điện mới có chi phí quy dẫn (LCOE) thấp nhất tại đa số quốc gia trên thế giới nhờ quy mô sản xuất tấm pin và tua-bin vượt trội. Đồng thời, giá pin lưu trữ LFP giảm sâu giúp tổ hợp Solar/Wind + BESS (4–8 giờ) bắt đầu cạnh tranh trực tiếp với tua-bin khí chu trình đơn cho phụ tải đỉnh và cân bằng tần số lưới điện.",
+      "supplyChainBottlenecks": [
+        "Hàng đợi đấu nối lưới điện kéo dài nhiều năm và tình trạng quá tải truyền tải gây cắt giảm công suất (curtailment) tại các vùng bức xạ/gió cao (bao gồm khu vực Nam Trung Bộ Việt Nam).",
+        "Thiếu hụt máy biến áp công suất lớn, cáp ngầm cao áp HVDC cho điện gió ngoài khơi và đội tàu lắp đặt chuyên dụng.",
+        "Rủi ro tập trung chuỗi cung ứng polysilicon, wafer, tế bào quang điện và tinh chế khoáng sản thiết yếu."
+      ],
+      "capexWaveNarrative": "Theo IEA World Energy Investment, tổng vốn đầu tư năng lượng toàn cầu vượt mốc 3 nghìn tỷ USD và hướng tới 3,3 nghìn tỷ USD, trong đó khoảng 2,2 nghìn tỷ USD chảy vào công nghệ và hạ tầng năng lượng sạch (năng lượng tái tạo, hạt nhân, lưới điện, lưu trữ, hiệu quả năng lượng)—gấp đôi mức ~1,1 nghìn tỷ USD đầu tư cho nhiên liệu hóa thạch. Công suất BESS lắp đặt mới ở quy mô lưới điện và sau công tơ vượt mốc 75–100+ GW/năm để hấp thụ tỷ trọng điện tái tạo tăng nhanh. Tại Việt Nam, sau giai đoạn FiT đưa công suất mặt trời và gió vượt 21 GW, Quy hoạch điện VIII (PDP8) đặt mục tiêu ~150 GW tổng công suất vào năm 2030, cần ~14,9 tỷ USD đầu tư lưới truyền tải đến 2030 cùng cơ chế Hợp đồng mua bán điện trực tiếp (DPPA) mở đường cho khu công nghiệp và nhà máy FDI tiếp cận điện sạch trực tiếp.",
+      "serviceEconomyImpact2027_2036": "Sự phân tán của nguồn phát tái tạo + BESS biến ngành điện từ bán lẻ điện một chiều thành hệ sinh thái dịch vụ năng lượng số: nhà máy điện ảo (VPP), dịch vụ dự báo phụ tải thời tiết bằng AI, vận hành và tối ưu hóa chu kỳ sạc-xả BESS theo giá điện giao ngay (arbitrage), dịch vụ tư vấn ký kết DPPA/chứng chỉ I-REC cho doanh nghiệp sản xuất xuất khẩu, và bảo trì dự báo bằng drone/IoT.",
+      "keyMetrics": [
+        { "metric": "Tổng đầu tư năng lượng toàn cầu", "value": ">3,0 – 3,3 nghìn tỷ USD/năm", "source": "IEA World Energy Investment" },
+        { "metric": "Đầu tư năng lượng sạch vs. nhiên liệu hóa thạch", "value": "~2,2 nghìn tỷ USD vs. ~1,1 nghìn tỷ USD (tỷ lệ 2:1)", "source": "IEA World Energy Investment" },
+        { "metric": "Bổ sung lưu trữ pin BESS toàn cầu hàng năm", "value": ">75–100+ GW/năm", "source": "IEA" },
+        { "metric": "Công suất mặt trời & gió đã đạt của Việt Nam (từ FiT)", "value": ">21 GW", "source": "IEA / IEEFA" },
+        { "metric": "Mục tiêu tổng công suất & vốn lưới truyền tải Việt Nam (PDP8, 2030)", "value": "~150 GW công suất | ~14,9 tỷ USD truyền tải", "source": "IEA / PDP8" }
+      ],
+      "evidenceUrls": [
+        { "title": "IEA — World Energy Investment 2024 / 2026", "url": "https://www.iea.org/reports/world-energy-investment-2024" },
+        { "title": "IEA — Renewables 2024", "url": "https://www.iea.org/reports/renewables-2024" },
+        { "title": "IEA — Viet Nam Energy Profile", "url": "https://www.iea.org/countries/viet-nam" }
+      ]
+    },
+    {
+      "id": "P3-D05",
+      "code": "EV_BATTERY_CHARGING",
+      "title": "Xe điện (EV), Cuộc cách mạng Hóa học Pin LFP & Hạ tầng Trạm sạc Thông minh",
+      "sectorCode": "ENERGY",
+      "subIndustryCodes": ["EV_BATTERY_STORAGE", "INDUSTRIAL_ROBOTICS"],
+      "geoFocus": ["GLOBAL", "CN", "DE", "US", "REG-SEA", "VN"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Giá pack pin giảm mạnh 20%–30% theo năm tại các trung tâm sản xuất lớn nhờ dư địa quy mô, tối ưu cell-to-pack và chuyển dịch sang hóa học Lithium Iron Phosphate (LFP)—hiện chiếm hơn 60% xe điện tại Trung Quốc và rẻ hơn ~30%/kWh so với pin gốc niken. Kết quả là hơn 2/3 mẫu xe BEV tại Trung Quốc đã đạt ngang giá mua ban đầu với xe động cơ đốt trong (ICE) ngay cả khi không trợ giá, trong khi xe tải điện và đội xe thương mại rút ngắn nhanh thời gian hoàn vốn TCO.",
+      "supplyChainBottlenecks": [
+        "Tốc độ phủ trạm sạc nhanh công suất cao (DC fast charging) và nâng cấp lưới phân phối đô thị còn chậm hơn tốc độ tăng trưởng đội xe tại Mỹ, châu Âu và Đông Nam Á.",
+        "Biến động nguồn cung và rào cản thuế quan đối với chuỗi tinh chế lithium, graphite, niken và linh kiện pin.",
+        "Chuỗi tái chế pin hết vòng đời (black mass recovery) và chuẩn hóa hộ chiếu pin (Battery Passport) theo quy định EU."
+      ],
+      "capexWaveNarrative": "Theo IEA Global EV Outlook, doanh số ô tô điện toàn cầu vượt 17 triệu chiếc năm 2024 (+25% YoY), nâng thị phần xe điện lên trên 20% tổng lượng ô tô mới bán ra toàn thế giới; doanh số xe tải điện tăng vọt gần 80% trong năm 2024, và các thị trường mới nổi như Brazil và Đông Nam Á ghi nhận mức tăng gấp đôi nhờ xe điện giá hợp lý. Tổng nhu cầu pin cho lĩnh vực năng lượng (EV + BESS) lần đầu tiên chạm cột mốc lịch sử 1 TWh trong năm 2024, kéo theo làn sóng Capex khổng lồ vào nhà máy gigafactory, trạm sạc nhanh 350kW+ và công nghệ pin thể rắn thế hệ mới giai đoạn 2028–2036.",
+      "serviceEconomyImpact2027_2036": "Điện hóa giao thông làm sụt giảm mạnh doanh thu bảo trì cơ khí truyền thống (thay dầu, hộp số nhiều cấp, ống xả) nhưng mở ra chuỗi dịch vụ hoàn toàn mới: mạng lưới vận hành trạm sạc nhanh tích hợp thanh toán số và BESS đệm (CPO/eMSP), dịch vụ chẩn đoán sức khỏe pin (SoH) và định giá xe cũ, bảo hiểm theo hành vi lái xe kết nối (telematics), cập nhật phần mềm qua mạng (OTA) và thuê bao tính năng tự lái, cùng dịch vụ tái chế và dùng lại pin (second-life BESS).",
+      "keyMetrics": [
+        { "metric": "Doanh số ô tô điện toàn cầu (2024)", "value": ">17 triệu xe (+25% YoY; >20% thị phần toàn cầu)", "source": "IEA Global EV Outlook" },
+        { "metric": "Tổng nhu cầu pin toàn cầu cho EV & lưu trữ (2024)", "value": "1 TWh (cột mốc lịch sử)", "source": "IEA Global EV Outlook" },
+        { "metric": "Tăng trưởng doanh số xe tải điện toàn cầu (2024)", "value": "~80% YoY", "source": "IEA Global EV Outlook" },
+        { "metric": "Lợi thế chi phí của pin LFP so với pin nền niken", "value": "Rẻ hơn ~30%/kWh; chiếm >60% EV Trung Quốc", "source": "IEA Global EV Outlook" }
+      ],
+      "evidenceUrls": [
+        { "title": "IEA — Global EV Outlook 2024", "url": "https://www.iea.org/reports/global-ev-outlook-2024" },
+        { "title": "IEA — Global EV Outlook Series", "url": "https://www.iea.org/reports/global-ev-outlook" },
+        { "title": "OECD — Economic Surveys: Germany", "url": "https://www.oecd.org/en/countries/germany.html" }
+      ]
+    },
+    {
+      "id": "P3-D06",
+      "code": "SMR_FOR_AI_DATACENTERS",
+      "title": "Điện Hạt nhân Mô-đun Nhỏ (SMR) & Lò phản ứng Siêu nhỏ cho Trung tâm Dữ liệu AI",
+      "sectorCode": "ENERGY",
+      "subIndustryCodes": ["CLOUD_CYBER", "SOLAR_WIND"],
+      "geoFocus": ["GLOBAL", "US", "KR", "FR", "VN"],
+      "timeWindow": "2024–2036",
+      "costCurveAnalysis": "Nhà máy điện hạt nhân truyền thống cỡ lớn (>1.000 MWe) thường gặp rủi ro đội vốn và chậm tiến độ tại phương Tây. SMR (công suất đến 300 MWe/mô-đun) và microreactors (1–10 MWe) hướng tới chế tạo mô-đun hóa tại nhà máy, rút ngắn thời gian thi công tại hiện trường, tích hợp an toàn thụ động và đồng phát nhiệt-lạnh (cogeneration) phục vụ làm mát trung tâm dữ liệu. Tuy vậy, thế hệ lò đầu tiên (FOAK) giai đoạn 2028–2032 vẫn có LCOE cao hơn điện mặt trời+pin, đòi hỏi hợp đồng mua điện dài hạn từ các tập đoàn công nghệ siêu quy mô để vượt qua ngưỡng quy mô (NOAK).",
+      "supplyChainBottlenecks": [
+        "Chuỗi cung ứng nhiên liệu HALEU (High-Assay Low-Enriched Uranium) cho nhiều thiết kế SMR thế hệ IV còn rất hạn chế ngoài Nga.",
+        "Quy trình cấp phép hạt nhân tại từng quốc gia vốn thiết kế cho lò cỡ lớn cần điều chỉnh khung pháp lý chuẩn hóa xuyên biên giới cho thiết kế mô-đun.",
+        "Năng lực rèn đúc bình áp lực hạt nhân và thiếu hụt nhân lực kỹ sư hạt nhân, vận hành an toàn bức xạ."
+      ],
+      "capexWaveNarrative": "Theo IAEA, hơn 60 quốc gia thành viên đang bày tỏ quan tâm tích cực tới công nghệ SMR thông qua IAEA SMR Platform và hệ thống ARIS. Các thiết kế tiêu biểu như RITM-200N (55 MWe, đã có giấy phép xây dựng hướng tới cuối thập niên 2020), i-SMR của Hàn Quốc, NuScale VOYGR (Mỹ) và NUWARD (Pháp) đang tiến qua các mốc thẩm định thiết kế. Giai đoạn 2024–2025 chứng kiến bước ngoặt khi các nhà vận hành Data Center AI lớn (Microsoft, Amazon, Google) ký kết trực tiếp các thỏa thuận tái khởi động lò hạt nhân và đầu tư phát triển SMR để đảm bảo điện nền 24/7 không phát thải. Theo kịch bản cao của IAEA, SMR có thể đóng góp khoảng 25% công suất điện hạt nhân bổ sung đến năm 2050, với các dự án thương mại đầu tiên hướng mốc 2030–2035.",
+      "serviceEconomyImpact2027_2036": "Sự gắn kết giữa điện hạt nhân SMR và hạ tầng điện toán AI tạo ra phân khúc dịch vụ kỹ thuật chuyên biệt: tư vấn cấp phép hạt nhân và đánh giá vị trí (siting) gần cụm công nghiệp/DC, dịch vụ thiết kế hệ thống đồng phát điện và làm mát hấp thụ (absorption cooling) cho Data Center, giám sát an ninh vật lý-mạng hạt nhân, quản lý vòng đời nhiên liệu và bảo hiểm rủi ro hạ tầng năng lượng siêu ổn định.",
+      "keyMetrics": [
+        { "metric": "Ngưỡng công suất định nghĩa SMR & Microreactors", "value": "Đến 300 MWe/mô-đun (Microreactors: 1–10 MWe)", "source": "IAEA ARIS" },
+        { "metric": "Số quốc gia thành viên IAEA quan tâm SMR", "value": ">60 quốc gia", "source": "IAEA SMR Platform" },
+        { "metric": "Mốc vận hành thương mại mục tiêu cho SMR/Microreactor đầu tiên", "value": "Cuối thập niên 2020 – 2030+", "source": "IAEA" },
+        { "metric": "Tỷ trọng đóng góp của SMR trong tăng thêm hạt nhân (kịch bản cao 2050)", "value": "~25%", "source": "IAEA" }
+      ],
+      "evidenceUrls": [
+        { "title": "IAEA — Small Modular Reactors (SMRs)", "url": "https://www.iaea.org/topics/small-modular-reactors" },
+        { "title": "IAEA — Nuclear Power & Clean Energy", "url": "https://www.iaea.org/" },
+        { "title": "IEA — Energy and AI: Data Centres and Electricity Demand", "url": "https://www.iea.org/reports/energy-and-ai-data-centres-and-electricity-demand" }
+      ]
+    },
+    {
+      "id": "P3-D07",
+      "code": "CARBON_MARKETS_EU_CBAM",
+      "title": "Thị trường Tín chỉ Carbon Toàn cầu & Cơ chế Điều chỉnh Biên giới Carbon EU (CBAM)",
+      "sectorCode": "ENERGY",
+      "subIndustryCodes": ["CARBON_CREDITS", "GREEN_MATERIALS", "SUPPLY_CHAIN_FINANCE"],
+      "geoFocus": ["GLOBAL", "DE", "VN", "SG", "CN"],
+      "timeWindow": "2023–2036",
+      "costCurveAnalysis": "Giá phát thải carbon đang chuyển từ chi phí ngoại tác vô hình thành biến số tài chính trực tiếp trên bảng cân đối kế toán xuất khẩu. Với giá chứng chỉ CBAM tham chiếu theo thị trường EU ETS dao động quanh vùng ~€70–€80+/tấn CO2e, các doanh nghiệp thép, nhôm, xi măng và phân bón không chứng minh được phát thải thực tế thấp sẽ bị áp giá trị mặc định kèm hệ số phạt, làm mất lợi thế giá tại thị trường châu Âu. Ngược lại, nhà máy đầu tư điện sạch (DPPA) và luyện kim ít carbon biến khoản tiết kiệm chứng chỉ CBAM thành biên lợi nhuận ròng.",
+      "supplyChainBottlenecks": [
+        "Thiếu hệ thống đo đạc, báo cáo và thẩm định (MRV) tự động ở cấp độ nhà máy tại các nước xuất khẩu như Việt Nam và ASEAN, dẫn tới rủi ro bị áp mức phát thải mặc định bất lợi.",
+        "Phân mảnh chuẩn mực giữa thị trường carbon tuân thủ (ETS) và thị trường tự nguyện, cũng như lo ngại về tính toàn vẹn (integrity) của tín chỉ bù trừ.",
+        "Áp lực thời gian khi EU đã đạt thỏa thuận mở rộng phạm vi CBAM sang 417 sản phẩm hạ nguồn (kết cấu kim loại, bu-lông, ốc vít, thiết bị gia dụng...) có hiệu lực từ 01/01/2028."
+      ],
+      "capexWaveNarrative": "Theo báo cáo State and Trends of Carbon Pricing của World Bank, doanh thu toàn cầu từ các hệ thống giao dịch phát thải (ETS) và thuế carbon đã vượt mốc 100 tỷ USD (đạt ~107 tỷ USD), trong khi định giá carbon trực tiếp bao phủ khoảng 29% tổng phát thải khí nhà kính toàn cầu qua gần 90 công cụ quốc gia và địa phương (riêng ETS mở rộng gấp ba lần từ 2016 để bao phủ >24% phát thải). Trong thị trường tín chỉ, nhóm tín chỉ chất lượng cao đạt chuẩn CORSIA giao dịch ở mức giá cao hơn đáng kể phần còn lại. Việc EU CBAM bước vào giai đoạn thực thi tài chính chính thức từ 2026 trên 6 nhóm ngành lõi (sắt thép, nhôm, xi măng, phân bón, điện, hydro) và mở rộng thêm 417 sản phẩm hạ nguồn từ 2028 đang thúc đẩy các nước xuất khẩu tăng tốc lập sàn carbon nội địa (trong đó có lộ trình thí điểm tại Việt Nam) để giữ nguồn thu carbon trong nước thay vì nộp thuế biên giới cho EU.",
+      "serviceEconomyImpact2027_2036": "CBAM và định giá carbon tạo ra một ngành dịch vụ B2B tăng trưởng nhanh quanh doanh nghiệp sản xuất: phần mềm kế toán carbon (Carbon ERP) tích hợp Scope 1–2–3 theo thời gian thực, dịch vụ kiểm toán và cấp chứng nhận MRV độc lập, môi giới và cấu trúc tài chính cho tín chỉ carbon chất lượng cao (tại các trung tâm như Singapore), cùng tín dụng liên kết bền vững (Sustainability-Linked Loans) gắn lãi suất với cường độ phát thải trên mỗi tấn sản phẩm.",
+      "keyMetrics": [
+        { "metric": "Doanh thu toàn cầu từ ETS và thuế carbon", "value": "~107 tỷ USD (vượt mốc 100 tỷ USD)", "source": "World Bank Carbon Pricing" },
+        { "metric": "Độ bao phủ phát thải toàn cầu của định giá carbon trực tiếp", "value": "~29% phát thải toàn cầu (~90 công cụ)", "source": "World Bank Carbon Pricing" },
+        { "metric": "Phạm vi EU CBAM lõi (giai đoạn tài chính 2026)", "value": "6 nhóm ngành: Sắt thép, Nhôm, Xi măng, Phân bón, Điện, Hydro", "source": "European Commission DG TAXUD" },
+        { "metric": "Mở rộng EU CBAM hạ nguồn (hiệu lực 01/01/2028)", "value": "417 sản phẩm hạ nguồn chứa thép/nhôm", "source": "European Commission / EU" }
+      ],
+      "evidenceUrls": [
+        { "title": "World Bank — Carbon Pricing Dashboard & State and Trends", "url": "https://www.worldbank.org/en/programs/pricing-carbon" },
+        { "title": "European Commission — Carbon Border Adjustment Mechanism (CBAM)", "url": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" },
+        { "title": "IEA — Viet Nam Energy & Carbon Outlook", "url": "https://www.iea.org/countries/viet-nam" }
+      ]
+    },
+    {
+      "id": "P3-D08",
+      "code": "PQC_CYBER_QUANTUM",
+      "title": "An ninh mạng Hậu Lượng tử (PQC) & Bảo mật Hạ tầng Số trước Rủi ro Điện toán Lượng tử",
+      "sectorCode": "SCIENCE",
+      "subIndustryCodes": ["CLOUD_CYBER", "DIGITAL_BANKING", "FINTECH"],
+      "geoFocus": ["GLOBAL", "US", "DE", "SG", "VN"],
+      "timeWindow": "2024–2036",
+      "costCurveAnalysis": "Chi phí chuyển đổi mật mã không nằm ở bản thân thuật toán mới mà ở chi phí nâng cấp đồng bộ phần cứng bảo mật (HSM), bộ nhớ/băng thông truyền tải do kích thước khóa và chữ ký số PQC lớn hơn RSA/ECC truyền thống (đặc biệt với chữ ký dựa trên hàm băm). Ngược lại, rủi ro thiệt hại từ chiến thuật 'Thu thập ngay, giải mã sau' (Harvest Now, Decrypt Later) khiến chi phí trì hoãn chuyển đổi đối với dữ liệu tài chính, bí mật công nghệ bán dẫn và dữ liệu quốc gia trở nên không thể chấp nhận.",
+      "supplyChainBottlenecks": [
+        "Hàng tỷ thiết bị IoT, hạ tầng lưới điện thông minh, xe kết nối và hệ thống lõi ngân hàng cũ (legacy mainframes) có vòng đời 10–15 năm chưa hỗ trợ Crypto-Agility.",
+        "Thiếu hụt chuyên gia mật mã học ứng dụng để kiểm kê toàn bộ chứng thư số, API và thư viện TLS/VPN trong doanh nghiệp.",
+        "Đồng bộ hóa chuẩn mực giữa các nhà cung cấp đám mây, nhà mạng viễn thông và bộ điều chuẩn tài chính xuyên biên giới."
+      ],
+      "capexWaveNarrative": "Tháng 8/2024, Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ (NIST) chính thức ban hành bộ tiêu chuẩn Mật mã Hậu Lượng tử (PQC) đầu tiên sau 8 năm đánh giá quốc tế: FIPS 203 (ML-KEM, dựa trên CRYSTALS-Kyber cho trao đổi khóa), FIPS 204 (ML-DSA, dựa trên CRYSTALS-Dilithium cho chữ ký số) và FIPS 205 (SLH-DSA, dựa trên SPHINCS+ cho chữ ký dự phòng dựa trên hàm băm), cùng FIPS 206 (FN-DSA) đang hoàn thiện. Giai đoạn 2026–2035 kích hoạt một làn sóng nâng cấp hạ tầng an ninh mạng toàn cầu để thay thế RSA/ECC dễ bị phá bởi thuật toán Shor trên máy tính lượng tử đủ mạnh trong tương lai.",
+      "serviceEconomyImpact2027_2036": "Di cư sang PQC và phòng thủ trước tấn công tự động hóa bằng AI mở ra chu kỳ doanh thu 10 năm cho dịch vụ an ninh mạng: kiểm kê mật mã doanh nghiệp (Cryptographic Discovery & CBOM), tái kiến trúc hạ tầng khóa công khai (PKI) theo hướng Crypto-Agility, dịch vụ nâng cấp HSM/đám mây lai (hybrid PQC-TLS), và trung tâm điều hành an ninh mạng tự chủ (AI SOC) cho ngành ngân hàng số, viễn thông và chính phủ điện tử.",
+      "keyMetrics": [
+        { "metric": "Bộ chuẩn PQC chính thức của NIST (08/2024)", "value": "FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA)", "source": "NIST CSRC" },
+        { "metric": "Thuật toán bảo vệ ưu tiên giai đoạn 1", "value": "ML-KEM (FIPS 203) chống tấn công Harvest Now, Decrypt Later", "source": "NIST / WEF" },
+        { "metric": "Kiến trúc chuyển đổi khuyến nghị", "value": "Crypto-Agility & Hybrid PQC trong TLS/VPN/HSM", "source": "NIST / WEF" }
+      ],
+      "evidenceUrls": [
+        { "title": "NIST — FIPS 203 Module-Lattice-Based Key-Encapsulation Mechanism Standard", "url": "https://csrc.nist.gov/pubs/fips/203/final" },
+        { "title": "WEF — Future of Jobs & Cyber Resilience Context", "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/" }
+      ]
+    },
+    {
+      "id": "P3-D09",
+      "code": "DEEPTECH_RD_WIPO_UNCTAD",
+      "title": "Làn sóng R&D DeepTech Toàn cầu, Chỉ số Đổi mới Sáng tạo WIPO GII & Khoảng cách Công nghệ UNCTAD",
+      "sectorCode": "SCIENCE",
+      "subIndustryCodes": ["AI_AUTOMATION", "BIOTECH", "SEMICONDUCTOR"],
+      "geoFocus": ["GLOBAL", "US", "CN", "KR", "SG", "VN"],
+      "timeWindow": "2020–2036",
+      "costCurveAnalysis": "Chu kỳ đầu tư mạo hiểm (VC) và R&D hậu đại dịch trải qua giai đoạn tái hiệu chỉnh chọn lọc theo báo cáo WIPO GII 2024–2025: dòng vốn rời khỏi các ứng dụng tiêu dùng tăng trưởng bằng đốt tiền sang công nghệ sâu (DeepTech) có rào cản sở hữu trí tuệ cao như AI lõi, công nghệ sinh học/gen và công nghệ khí hậu. Chi phí thử nghiệm khoa học vật liệu và sinh học đang được nén xuống nhờ mô phỏng AI.",
+      "supplyChainBottlenecks": [
+        "Sự tập trung cực độ của năng lực tính toán AI biên giới và bằng sáng chế lõi tại một số ít quốc gia và tập đoàn công nghệ lớn (cảnh báo từ UNCTAD TIR 2025).",
+        "Khoảng cách thương mại hóa nghiên cứu từ phòng thí nghiệm viện/trường sang doanh nghiệp sản xuất tại các nền kinh tế thu nhập trung bình.",
+        "Hạ tầng dữ liệu mở, điện toán dùng chung và vốn kiên nhẫn (patient capital) cho R&D dài hạn."
+      ],
+      "capexWaveNarrative": "Theo WIPO Global Innovation Index (GII 2024 trên 133 nền kinh tế và GII 2025 trên 139–140 nền kinh tế), nhóm dẫn đầu tiếp tục là Thụy Sĩ, Thụy Điển, Mỹ, Hàn Quốc và Singapore, trong khi Trung Quốc vươn vào top 10 và các nền kinh tế thu nhập trung bình như Việt Nam (giữ vững hạng 44/133 năm 2024 và 44/139 năm 2025), Ấn Độ, Thổ Nhĩ Kỳ, Indonesia và Brazil liên tục cải thiện vị thế. Báo cáo Công nghệ & Đổi mới 2025 của UNCTAD nhấn mạnh 3 đòn bẩy quyết định để các nước đang phát triển không bị bỏ lại trong kỷ nguyên AI bao trùm: (1) hạ tầng tính toán và kết nối số bền vững, (2) quản trị và khả năng tiếp cận dữ liệu, và (3) đào tạo kỹ năng thích ứng tự động hóa.",
+      "serviceEconomyImpact2027_2036": "Nền kinh tế có chỉ số đổi mới GII cao và hạ tầng dữ liệu mở sẽ chuyển dịch nhanh từ dịch vụ tiêu dùng nội địa sang xuất khẩu tài sản trí tuệ (IP licensing), dịch vụ R&D thuê ngoài (CRO/CDMO trong sinh học-dược, design house trong bán dẫn), tư vấn quản trị dữ liệu & chủ quyền AI (Sovereign AI), và dịch vụ chuyển giao công nghệ cho khu vực công nghiệp.",
+      "keyMetrics": [
+        { "metric": "Xếp hạng WIPO Global Innovation Index của Việt Nam", "value": "Hạng 44/133 (2024) và Hạng 44/139 (2025)", "source": "WIPO GII" },
+        { "metric": "Nhóm dẫn đầu đổi mới toàn cầu (WIPO GII)", "value": "Thụy Sĩ, Thụy Điển, Mỹ, Hàn Quốc, Singapore (Trung Quốc top 10)", "source": "WIPO GII" },
+        { "metric": "Ba trụ cột bắt kịp DeepTech cho nước đang phát triển", "value": "Hạ tầng Compute, Quản trị Dữ liệu, Kỹ năng Nhân lực", "source": "UNCTAD TIR 2025" }
+      ],
+      "evidenceUrls": [
+        { "title": "WIPO — Global Innovation Index", "url": "https://www.wipo.int/en/web/global-innovation-index" },
+        { "title": "UNCTAD — Technology and Innovation Report 2025", "url": "https://unctad.org/publication/technology-and-innovation-report-2025" },
+        { "title": "UNCTAD — World Investment Report", "url": "https://unctad.org/topic/investment/world-investment-report" }
+      ]
+    },
+    {
+      "id": "P3-D10",
+      "code": "SERVICE_ECONOMY_2027_2036_SYNTHESIS",
+      "title": "Tổng hợp Liên ngành: Cách DeepTech & Năng lượng Xanh Tái cấu trúc Kinh tế Dịch vụ Toàn cầu (2027–2036)",
+      "sectorCode": "SERVICES",
+      "subIndustryCodes": ["AI_AUTOMATION", "SMART_COLD_LOGISTICS", "CARBON_CREDITS", "EDTECH", "SUPPLY_CHAIN_FINANCE"],
+      "geoFocus": ["GLOBAL", "VN", "US", "CN", "DE", "JP", "SG"],
+      "timeWindow": "2027–2036",
+      "costCurveAnalysis": "Trong thập kỷ 2027–2036, hai đường cong giảm chi phí lớn nhất của nhân loại hội tụ: (1) chi phí trí tuệ nhận thức/xử lý thông tin tiến về gần 0 nhờ AI Agents, và (2) chi phí năng lượng ban ngày/lưu trữ điện giảm sâu nhờ Solar PV + LFP BESS. Khi cả 'năng lượng' và 'trí tuệ số' cùng rẻ đi, giá trị khan hiếm của nền kinh tế dịch vụ dịch chuyển từ thực thi tác vụ lặp lại (viết code cơ bản, nhập liệu, CSKH kịch bản sẵn, vận tải đơn tuyến) sang năng lực điều phối hệ thống vật lý-số, tin cậy pháp lý/an ninh (PQC, kiểm toán CBAM), và dịch vụ chăm sóc con người có độ chạm cao.",
+      "supplyChainBottlenecks": [
+        "Độ trễ chuyển đổi hệ thống giáo dục-đào tạo so với tốc độ thay đổi kỹ năng 39% vào năm 2030.",
+        "Nút thắt năng lượng sạch 24/7 và truyền tải điện quyết định nơi đặt cụm Data Center AI và nhà máy bán dẫn thế hệ mới.",
+        "Rào cản tuân thủ xuyên biên giới (EU CBAM 2026–2028, chuẩn mật mã NIST PQC, quy định dữ liệu AI) tạo áp lực chi phí tuân thủ lên doanh nghiệp vừa và nhỏ."
+      ],
+      "capexWaveNarrative": "Giai đoạn 2027–2036 chứng kiến sự đồng bộ hóa giữa ba làn sóng Capex nghìn tỷ USD: ~2,2 nghìn tỷ USD/năm vào năng lượng sạch-lưới điện-lưu trữ (IEA), >150 tỷ USD/năm vào thiết bị sản xuất bán dẫn tiến lên mốc thị trường 1 nghìn tỷ USD (SEMI), và hàng trăm tỷ USD/năm vào Data Center AI & Robotics (IEA, IFR). Dòng vốn dịch vụ theo chân các cụm hạ tầng cứng này để khai thác giá trị thặng dư từ vận hành, tối ưu hóa phần mềm, tài chính xanh và logistics thông minh.",
+      "serviceEconomyImpact2027_2036": "Bản đồ ngành Dịch vụ 2027–2036 phân hóa thành 4 trục tăng trưởng siêu lợi nhuận thay thế các ngành dịch vụ truyền thống suy giảm: (1) Dịch vụ Vận hành AI Agents & Bảo mật Hậu Lượng tử (Agentic Ops + PQC); (2) Dịch vụ Năng lượng-như-một-Dịch vụ (VPP, tối ưu BESS, hợp đồng DPPA, quản trị sạc EV); (3) Dịch vụ Tuân thủ Chuỗi cung ứng Xanh (MRV Carbon, CBAM, Tài chính chuỗi cung ứng ESG); và (4) Dịch vụ Kỹ thuật Công nghệ Cao & Kinh tế Bạc (kỹ thuật bán dẫn/ATP, Robotics-as-a-Service, y tế AI và chăm sóc người cao tuổi).",
+      "keyMetrics": [
+        { "metric": "Động lực kép tái cấu trúc Dịch vụ 2027–2036", "value": "AI Inference rẻ + Điện sạch Solar/BESS + Tuân thủ Carbon/PQC", "source": "IEA / WEF / World Bank" },
+        { "metric": "Tỷ lệ doanh nghiệp ưu tiên đào tạo lại nhân lực đến 2030", "value": "~60% lực lượng lao động cần tái đào tạo", "source": "WEF Future of Jobs 2025" },
+        { "metric": "Vị thế chiến lược của Việt Nam & ASEAN", "value": "Cứ điểm ATP bán dẫn, KCN xanh DPPA, Logistics lạnh & Dịch vụ kỹ thuật AI", "source": "SEMI / OECD / World Bank" }
+      ],
+      "evidenceUrls": [
+        { "title": "WEF — The Future of Jobs Report 2025", "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/" },
+        { "title": "IEA — World Energy Investment", "url": "https://www.iea.org/reports/world-energy-investment-2024" },
+        { "title": "World Bank — Taking Stock Vietnam Economic Update", "url": "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update" }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "P3-T01",
+      "geoCode": "US",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "SERVICES",
+      "fromSubIndustryCode": null,
+      "fromIndustryName": "Phần mềm SaaS Thu phí theo Đầu người & BPO Gia công Thủ công",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "AI_AUTOMATION",
+      "toIndustryName": "Hạ tầng Điện toán AI, AI Agents Tự chủ & Dịch vụ Điều phối Tri thức",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 84.0,
+      "workforceShiftPct": 53.0,
+      "mechanism": "AI Agents xử lý quy trình đa bước làm giảm nhu cầu nhân sự văn phòng sơ cấp và BPO truyền thống, đồng thời dồn Capex sang cụm GPU Data Center (mức tăng điện ~30%/năm đến 2030) và dịch vụ tích hợp AI doanh nghiệp.",
+      "evidenceTitle": "IEA Energy and AI & WEF Future of Jobs Report 2025",
+      "evidenceUrl": "https://www.iea.org/reports/energy-and-ai-data-centres-and-electricity-demand",
+      "futureActionAdvice": "Chuyển mô hình dịch vụ từ bán giờ công/bản quyền theo seat sang bán kết quả tự động hóa (outcome-based AI Agents) và hạ tầng dữ liệu sạch."
+    },
+    {
+      "id": "P3-T02",
+      "geoCode": "VN",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": "ELECTRONICS_ASSEMBLY",
+      "fromIndustryName": "Gia công Lắp ráp Điện tử Thâm dụng Lao động Biên mỏng",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "SEMICONDUCTOR",
+      "toIndustryName": "Đóng gói Kiểm thử Bán dẫn Tiên tiến (ATP), Thiết kế Vi mạch & Kỹ thuật Cao",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 72.0,
+      "workforceShiftPct": 49.0,
+      "mechanism": "Định luật Moore chuyển trọng tâm sang đóng gói tiên tiến kết hợp làn sóng China+1 đẩy các dự án OSAT/ATP tỷ USD vào Việt Nam (doanh thu bán dẫn hướng >23 tỷ USD năm 2026) và mục tiêu đào tạo 50.000 kỹ sư vi mạch.",
+      "evidenceTitle": "SEMI World Fab Forecast & OECD Economic Surveys: Viet Nam",
+      "evidenceUrl": "https://www.semi.org/en/products-services/market-intelligence/world-fab-forecast",
+      "futureActionAdvice": "Đầu tư vào dịch vụ phụ trợ bán dẫn (phòng sạch, cơ khí chính xác, kiểm thử, phần mềm nhúng) thay vì mở rộng lắp ráp thâm dụng lao động."
+    },
+    {
+      "id": "P3-T03",
+      "geoCode": "CN",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": "ELECTRONICS_ASSEMBLY",
+      "fromIndustryName": "Dây chuyền Sản xuất Thủ công & Kho bãi Vận hành Sức người",
+      "toSectorCode": "INDUSTRY",
+      "toSubIndustryCode": "INDUSTRIAL_ROBOTICS",
+      "toIndustryName": "Nhà máy Tối Robotics Công nghiệp, AMR & Dịch vụ RaaS / Robot Hình người",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 79.0,
+      "workforceShiftPct": 55.0,
+      "mechanism": "Với 542.076 robot lắp mới toàn cầu năm 2024 (74% tại châu Á) và linh kiện EV giảm giá actuator/pin, robot cộng tác, AMR và robot hình người thí điểm thay thế lao động phổ thông trong sản xuất và kho vận.",
+      "evidenceTitle": "IFR World Robotics Report",
+      "evidenceUrl": "https://ifr.org/worldrobotics/",
+      "futureActionAdvice": "Xây dựng năng lực tích hợp hệ thống robot, bảo trì cơ điện tử và mô hình cho thuê Robotics-as-a-Service (RaaS)."
+    },
+    {
+      "id": "P3-T04",
+      "geoCode": "VN",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "ENERGY",
+      "fromSubIndustryCode": null,
+      "fromIndustryName": "Nhiệt điện Hóa thạch & Mô hình Bán lẻ Điện Độc quyền Lưới tĩnh",
+      "toSectorCode": "ENERGY",
+      "toSubIndustryCode": "SOLAR_WIND",
+      "toIndustryName": "Điện Mặt trời/Gió LCOE Thấp, Pin Lưu trữ BESS & Hợp đồng DPPA",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 76.0,
+      "workforceShiftPct": 45.0,
+      "mechanism": "Đầu tư năng lượng sạch toàn cầu gấp đôi nhiên liệu hóa thạch (~2,2 vs ~1,1 nghìn tỷ USD); tại Việt Nam, PDP8 (~150 GW năm 2030, ~14,9 tỷ USD truyền tải) và cơ chế DPPA mở đường cho khu công nghiệp và nhà máy FDI mua điện sạch kèm BESS.",
+      "evidenceTitle": "IEA World Energy Investment & Renewables 2024",
+      "evidenceUrl": "https://www.iea.org/reports/world-energy-investment-2024",
+      "futureActionAdvice": "Tham gia đầu tư hệ thống lưu trữ BESS công nghiệp, tư vấn DPPA và dịch vụ vận hành lưới điện thông minh/nhà máy điện ảo."
+    },
+    {
+      "id": "P3-T05",
+      "geoCode": "DE",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": null,
+      "fromIndustryName": "Ô tô Động cơ Đốt trong (ICE) & Bảo trì Cơ khí Truyền thống",
+      "toSectorCode": "ENERGY",
+      "toSubIndustryCode": "EV_BATTERY_STORAGE",
+      "toIndustryName": "Xe điện (EV), Hệ sinh thái Pin LFP, Trạm sạc Nhanh & Dịch vụ Phần mềm Xe",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 77.5,
+      "workforceShiftPct": 48.0,
+      "mechanism": "Doanh số EV vượt 17 triệu xe năm 2024 (>20% thị phần toàn cầu), tổng cầu pin chạm 1 TWh và giá pin LFP rẻ hơn ~30%/kWh đẩy nhanh điểm hòa vốn, chuyển dịch dịch vụ hậu mãi sang sạc nhanh, quản lý pin và phần mềm OTA.",
+      "evidenceTitle": "IEA Global EV Outlook 2024",
+      "evidenceUrl": "https://www.iea.org/reports/global-ev-outlook-2024",
+      "futureActionAdvice": "Chuyển dịch xưởng dịch vụ và phụ tùng sang bảo dưỡng EV, hạ tầng trạm sạc tích hợp BESS và chẩn đoán sức khỏe pin (SoH)."
+    },
+    {
+      "id": "P3-T06",
+      "geoCode": "US",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "SCIENCE",
+      "fromSubIndustryCode": "CLOUD_CYBER",
+      "fromIndustryName": "Trung tâm Dữ liệu Đám mây Phụ thuộc Lưới Điện Hóa thạch Phổ thông",
+      "toSectorCode": "ENERGY",
+      "toSubIndustryCode": "CLOUD_CYBER",
+      "toIndustryName": "Siêu cụm Data Center AI Cấp nguồn 24/7 bằng SMR & Đồng phát Làm mát",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 71.0,
+      "workforceShiftPct": 39.0,
+      "mechanism": "Cơn khát điện nền liên tục của cụm GPU AI thúc đẩy các hãng công nghệ ký hợp đồng hạt nhân và hợp tác phát triển SMR (≤300 MWe) hướng tới mốc thương mại hóa quanh 2030, kết hợp đồng phát nhiệt-lạnh cho Data Center.",
+      "evidenceTitle": "IAEA Small Modular Reactors & IEA Energy and AI",
+      "evidenceUrl": "https://www.iaea.org/topics/small-modular-reactors",
+      "futureActionAdvice": "Phát triển năng lực hạ tầng nhiệt-lạnh (liquid cooling), trạm biến áp chuyên dụng và giải pháp nguồn điện không carbon 24/7 cho Data Center."
+    },
+    {
+      "id": "P3-T07",
+      "geoCode": "VN",
+      "fromYear": 2023,
+      "toYear": 2036,
+      "fromSectorCode": "CONSTRUCTION",
+      "fromSubIndustryCode": "GREEN_MATERIALS",
+      "fromIndustryName": "Sản xuất Thép, Xi măng & Hàng Xuất khẩu Phát thải Cao Không Đo kiểm",
+      "toSectorCode": "ENERGY",
+      "toSubIndustryCode": "CARBON_CREDITS",
+      "toIndustryName": "Vật liệu Xanh Tuân thủ EU CBAM & Dịch vụ Kiểm toán MRV / Tín chỉ Carbon",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 69.5,
+      "workforceShiftPct": 41.0,
+      "mechanism": "Doanh thu định giá carbon toàn cầu đạt ~107 tỷ USD (World Bank); EU CBAM tính phí từ 2026 trên 6 ngành lõi và mở rộng sang 417 sản phẩm hạ nguồn từ 01/01/2028 buộc chuỗi xuất khẩu chuyển sang vật liệu xanh và kiểm kê phát thải chuẩn MRV.",
+      "evidenceTitle": "World Bank Carbon Pricing & European Commission CBAM",
+      "evidenceUrl": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+      "futureActionAdvice": "Triển khai ngay phần mềm đo kiểm phát thải Scope 1–3, chuyển đổi nhiệt công nghiệp/điện sạch DPPA để tránh thuế biên giới CBAM 2026–2028."
+    },
+    {
+      "id": "P3-T08",
+      "geoCode": "GLOBAL",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "SCIENCE",
+      "fromSubIndustryCode": "CLOUD_CYBER",
+      "fromIndustryName": "Hạ tầng Mật mã Khóa Công khai Cổ điển (RSA / ECC Tĩnh)",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "CLOUD_CYBER",
+      "toIndustryName": "An ninh mạng Hậu Lượng tử (NIST FIPS 203/204/205) & Dịch vụ Crypto-Agility",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 74.5,
+      "workforceShiftPct": 44.0,
+      "mechanism": "NIST ban hành FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA) tháng 8/2024 để chống rủi ro giải mã lượng tử (Shor) và chiến thuật Harvest Now, Decrypt Later, khởi động chu kỳ nâng cấp HSM, TLS và PKI toàn cầu.",
+      "evidenceTitle": "NIST FIPS 203 Post-Quantum Cryptography Standard",
+      "evidenceUrl": "https://csrc.nist.gov/pubs/fips/203/final",
+      "futureActionAdvice": "Lập danh mục tài sản mật mã (CBOM), ưu tiên nâng cấp trao đổi khóa sang ML-KEM (FIPS 203) và thiết kế hệ thống theo kiến trúc Crypto-Agility."
+    }
+  ]
+}

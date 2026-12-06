@@ -1,0 +1,284 @@
+using MacroFlowAtlas.Data;
+using MacroFlowAtlas.Interfaces;
+using MacroFlowAtlas.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace MacroFlowAtlas.Services;
+
+/// <summary>
+/// Dịch vụ quản lý luồng dòng chảy vĩ mô, chỉ số ngành và sự kiện lịch sử từ Cổ đại đến 2036.
+/// </summary>
+public class MacroFlowService : IMacroFlowService
+{
+    private readonly AppDbContext _db;
+
+    /// <summary>Khởi tạo MacroFlowService.</summary>
+    public MacroFlowService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    /// <inheritdoc />
+    public async Task<List<SectorFlowEdge>> GetFlowsAsync(
+        int year,
+        string? sectorCode,
+        int? level = null,
+        string? parentCode = null,
+        string? subIndustryCode = null,
+        CancellationToken ct = default)
+    {
+        var availableYears = await _db.SectorFlowEdges.AsNoTracking()
+            .Select(x => x.Year)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync(ct);
+
+        if (availableYears.Count == 0)
+        {
+            return new List<SectorFlowEdge>();
+        }
+
+        var targetYear = availableYears.Contains(year)
+            ? year
+            : availableYears.OrderBy(y => Math.Abs((long)y - year)).First();
+
+        var query = _db.SectorFlowEdges.AsNoTracking()
+            .Where(x => x.Year == targetYear);
+
+        if (!string.IsNullOrWhiteSpace(sectorCode) &&
+            !sectorCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var sec = sectorCode.Trim().ToUpperInvariant();
+            query = query.Where(x => x.SectorCode == sec);
+        }
+
+        if (!string.IsNullOrWhiteSpace(subIndustryCode) &&
+            !subIndustryCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var sub = subIndustryCode.Trim().ToUpperInvariant();
+            var subMatches = await query.Where(x => x.SubIndustryCode == sub).ToListAsync(ct);
+            if (subMatches.Count > 0)
+            {
+                return subMatches.OrderByDescending(x => x.FlowIntensity).ToList();
+            }
+            // Nếu chưa có cạnh gắn subIndustryCode riêng, fallback về nhóm ngành cha của sub-industry đó
+            var subInfo = await _db.SubIndustries.AsNoTracking().FirstOrDefaultAsync(x => x.Code == sub, ct);
+            if (subInfo != null)
+            {
+                query = _db.SectorFlowEdges.AsNoTracking()
+                    .Where(x => x.Year == targetYear && x.SectorCode == subInfo.SectorCode);
+            }
+        }
+
+        var edges = await query
+            .OrderByDescending(x => x.FlowIntensity)
+            .ToListAsync(ct);
+
+        if (level.HasValue || !string.IsNullOrWhiteSpace(parentCode))
+        {
+            var nodes = await _db.GeoNodes.AsNoTracking().ToListAsync(ct);
+            var nodeMap = nodes.ToDictionary(n => n.Code, StringComparer.OrdinalIgnoreCase);
+
+            var filtered = edges.Where(edge =>
+            {
+                nodeMap.TryGetValue(edge.SourceGeoCode, out var src);
+                nodeMap.TryGetValue(edge.TargetGeoCode, out var tgt);
+
+                if (!string.IsNullOrWhiteSpace(parentCode))
+                {
+                    var prefix = parentCode.Trim();
+                    bool matchParent =
+                        edge.SourceGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                        edge.TargetGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                        (src?.ParentCode?.Equals(prefix, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (tgt?.ParentCode?.Equals(prefix, StringComparison.OrdinalIgnoreCase) ?? false);
+                    if (!matchParent) return false;
+                }
+
+                if (level.HasValue)
+                {
+                    int targetLevel = level.Value;
+                    int srcLvl = src?.Level ?? 1;
+                    int tgtLvl = tgt?.Level ?? 1;
+                    return Math.Max(srcLvl, tgtLvl) >= Math.Max(0, targetLevel - 1)
+                           && Math.Min(srcLvl, tgtLvl) <= targetLevel + 1;
+                }
+
+                return true;
+            }).ToList();
+
+            if (filtered.Count > 0)
+            {
+                return filtered;
+            }
+        }
+
+        return edges;
+    }
+
+    /// <inheritdoc />
+    public async Task<List<SectorFlowEdge>> UpsertFlowBatchAsync(
+        IEnumerable<FlowEdgeUpsertRequest> requests,
+        CancellationToken ct = default)
+    {
+        var reqList = requests.ToList();
+        if (reqList.Count == 0)
+        {
+            return new List<SectorFlowEdge>();
+        }
+
+        var nodes = await _db.GeoNodes.AsNoTracking()
+            .ToDictionaryAsync(x => x.Code, StringComparer.OrdinalIgnoreCase, ct);
+
+        var saved = new List<SectorFlowEdge>();
+
+        foreach (var req in reqList)
+        {
+            nodes.TryGetValue(req.SourceGeoCode, out var srcNode);
+            nodes.TryGetValue(req.TargetGeoCode, out var tgtNode);
+
+            double srcLat = req.SourceLat ?? srcNode?.Lat ?? 21.0285;
+            double srcLng = req.SourceLng ?? srcNode?.Lng ?? 105.8542;
+            double tgtLat = req.TargetLat ?? tgtNode?.Lat ?? 10.7769;
+            double tgtLng = req.TargetLng ?? tgtNode?.Lng ?? 106.7009;
+            string sector = string.IsNullOrWhiteSpace(req.SectorCode)
+                ? "SERVICES"
+                : req.SectorCode.Trim().ToUpperInvariant();
+            string? subCode = string.IsNullOrWhiteSpace(req.SubIndustryCode)
+                ? null
+                : req.SubIndustryCode.Trim().ToUpperInvariant();
+
+            var existing = await _db.SectorFlowEdges.FirstOrDefaultAsync(x =>
+                x.Year == req.Year &&
+                x.SectorCode == sector &&
+                x.SourceGeoCode == req.SourceGeoCode &&
+                x.TargetGeoCode == req.TargetGeoCode, ct);
+
+            string label = string.IsNullOrWhiteSpace(req.DirectionLabel)
+                ? $"{srcNode?.Name ?? req.SourceGeoCode} -> {tgtNode?.Name ?? req.TargetGeoCode}"
+                : req.DirectionLabel.Trim();
+
+            string narrative = string.IsNullOrWhiteSpace(req.Narrative)
+                ? $"Luồng dịch chuyển {sector} năm {req.Year} quy mô {req.VolumeBillionUsd:0.##} tỷ USD."
+                : req.Narrative.Trim();
+
+            if (existing != null)
+            {
+                existing.SubIndustryCode = subCode ?? existing.SubIndustryCode;
+                existing.SourceLat = srcLat;
+                existing.SourceLng = srcLng;
+                existing.TargetLat = tgtLat;
+                existing.TargetLng = tgtLng;
+                existing.FlowIntensity = Math.Clamp(req.FlowIntensity, 1, 100);
+                existing.VolumeBillionUsd = req.VolumeBillionUsd;
+                existing.GrowthRatePct = req.GrowthRatePct;
+                existing.DirectionLabel = label;
+                existing.Narrative = narrative;
+                saved.Add(existing);
+            }
+            else
+            {
+                var created = new SectorFlowEdge
+                {
+                    Year = req.Year,
+                    SectorCode = sector,
+                    SubIndustryCode = subCode,
+                    SourceGeoCode = req.SourceGeoCode.Trim(),
+                    TargetGeoCode = req.TargetGeoCode.Trim(),
+                    SourceLat = srcLat,
+                    SourceLng = srcLng,
+                    TargetLat = tgtLat,
+                    TargetLng = tgtLng,
+                    FlowIntensity = Math.Clamp(req.FlowIntensity, 1, 100),
+                    VolumeBillionUsd = req.VolumeBillionUsd,
+                    GrowthRatePct = req.GrowthRatePct,
+                    DirectionLabel = label,
+                    Narrative = narrative
+                };
+                _db.SectorFlowEdges.Add(created);
+                saved.Add(created);
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
+        return saved;
+    }
+
+    /// <inheritdoc />
+    public async Task<List<SectorAnnualMetric>> GetMetricsByGeoAndYearAsync(
+        string geoCode,
+        int year,
+        CancellationToken ct = default)
+    {
+        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+
+        var geoYears = await _db.SectorAnnualMetrics.AsNoTracking()
+            .Where(x => x.GeoCode == code)
+            .Select(x => x.Year)
+            .Distinct()
+            .ToListAsync(ct);
+
+        if (geoYears.Count == 0)
+        {
+            var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, ct);
+            if (!string.IsNullOrWhiteSpace(node?.ParentCode))
+            {
+                return await GetMetricsByGeoAndYearAsync(node.ParentCode, year, ct);
+            }
+            return new List<SectorAnnualMetric>();
+        }
+
+        int nearestYear = geoYears.Contains(year)
+            ? year
+            : geoYears.OrderBy(y => Math.Abs((long)y - year)).First();
+
+        return await _db.SectorAnnualMetrics.AsNoTracking()
+            .Where(x => x.GeoCode == code && x.Year == nearestYear)
+            .OrderBy(x => x.SectorCode)
+            .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<List<HistoricalMacroEvent>> GetEventsAsync(
+        int? year = null,
+        string? era = null,
+        string? geoCode = null,
+        CancellationToken ct = default)
+    {
+        var query = _db.HistoricalMacroEvents.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(era))
+        {
+            var e = era.Trim();
+            query = query.Where(x => x.Era == e);
+        }
+
+        if (!string.IsNullOrWhiteSpace(geoCode))
+        {
+            var g = geoCode.Trim();
+            query = query.Where(x => x.GeoCode == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode));
+        }
+
+        var list = await query.OrderBy(x => x.Year).ToListAsync(ct);
+        if (year.HasValue)
+        {
+            return list
+                .OrderBy(x => Math.Abs((long)x.Year - year.Value))
+                .Take(6)
+                .OrderBy(x => x.Year)
+                .ToList();
+        }
+
+        return list;
+    }
+
+    /// <inheritdoc />
+    public async Task<List<int>> GetTimelineYearsAsync(CancellationToken ct = default)
+    {
+        return await _db.SectorAnnualMetrics.AsNoTracking()
+            .Select(x => x.Year)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync(ct);
+    }
+}

@@ -1,0 +1,736 @@
+{
+  "pillar": "01_historical_cycles",
+  "title": "Lịch sử Chu kỳ Kinh tế Thế giới (-3000 TCN – 2026)",
+  "generatedAt": "2026-12-06",
+  "dossiers": [
+    {
+      "id": "hist-01",
+      "title": "Kinh tế Thủy lợi Sông lớn, Kế toán Đất sét & Phân phối Tập trung Lưỡng Hà – Ai Cập Cổ đại",
+      "era": "Cổ đại",
+      "yearStart": -3000,
+      "yearEnd": -500,
+      "geoCode": "ME",
+      "sectorCode": "AGRICULTURE",
+      "fullNarrative": "Trong thiên niên kỷ III đến I TCN, hai nền văn minh Lưỡng Hà (lưu vực Tigris–Euphrates) và Ai Cập cổ đại (thung lũng sông Nile) đã thực hiện bước chuyển mang tính nền tảng đầu tiên của lịch sử kinh tế nhân loại: chuyển từ săn bắt – hái lượm và canh tác manh mún sang nông nghiệp thâm canh thủy lợi quy mô lớn. Tại Lưỡng Hà, lũ lụt bất thường và khí hậu khô hạn buộc các thành bang Sumer và Babylon phải đào mạng lưới kênh mương, đê điều và hồ chứa để điều tiết nước tưới cho lúa mạch, lúa mì và chà là; ngược lại tại Ai Cập, mùa lũ đều đặn của sông Nile bồi đắp lớp phù sa đen màu mỡ cho phép áp dụng thủy lợi theo ô ruộng (basin irrigation) và canh tác lúa mì emmer, lúa mạch cùng cây lanh với năng suất thặng dư cao. Khi thặng dư lương thực vượt qua nhu cầu sinh tồn trực tiếp của nông hộ, xã hội phân tầng và giải phóng lao động khỏi đồng ruộng để hình thành các tầng lớp chuyên môn hóa gồm tu sĩ, quan lại thư lại, binh lính và thợ thủ công. Đặc biệt, nhu cầu kiểm kê kho thóc, thu thuế và giao dịch tín dụng ngũ cốc đã sinh ra chữ viết hình nêm trên bảng đất sét – tiền thân trực tiếp của ngành kế toán và ngân hàng. Tuy nhiên, giới hạn tài nguyên sớm bộc lộ: Lưỡng Hà đồng bằng phù sa hoàn toàn thiếu đá xây dựng, gỗ lớn và quặng kim loại, trong khi Ai Cập thiếu gỗ tuyết tùng và kim loại công nghiệp (đồng, thiếc). Chính sự bất đối xứng tài nguyên này đã biến ngoại thương đường sông – đoàn lừa thồ và viễn chinh hàng hải qua Địa Trung Hải (tới Byblos lấy gỗ tuyết tùng) hay cao nguyên Iran và Anatolia (lấy kim loại, đá quý lapis lazuli) thành điều kiện sống còn. Đồng thời, canh tác tưới tiêu kéo dài trong khí hậu khô nóng tại miền nam Lưỡng Hà gây nhiễm mặn đất nghiêm trọng, đẩy trung tâm quyền lực kinh tế – chính trị dịch chuyển dần lên phía bắc.",
+      "demandDrivers": "Áp lực nuôi sống mật độ dân số đô thị sơ khai tăng nhanh, nhu cầu tích trữ lương thực dự phòng chống mất mùa, cùng sự thiếu hụt tuyệt đối gỗ xây dựng, đá và quặng kim loại tại các đồng bằng phù sa.",
+      "capitalFlowMechanism": "Tài sản tích lũy ban đầu tập trung vào kho thóc, đất đai và nhân lực lao dịch do Đền thờ và Cung điện (ở Lưỡng Hà) hoặc Triều đình Pharaoh (ở Ai Cập) nắm giữ. Tại Ai Cập, nền kinh tế vận hành theo cơ chế phân phối lại tập trung không dùng tiền đúc: thuế thu bằng nông sản, gia súc và lao dịch, sau đó nhà nước trả lương cho thợ xây dựng kim tự tháp và quan chức bằng khẩu phần lúa mì, bia và dầu. Tại Lưỡng Hà, tư hữu đất đai, giới thương nhân độc lập và hợp đồng cho vay ngũ cốc/bạc ghi trên bảng đất sét phát triển sớm hơn nhiều.",
+      "serviceSectorImpact": "Đẻ ra những định chế dịch vụ sơ khai nhất của nhân loại: dịch vụ kế toán – kiểm kê kho bãi bằng chữ viết hình nêm và chữ tượng hình, dịch vụ vận tải thủy nội địa dọc sông Nile và Tigris–Euphrates, dịch vụ pháp lý – hợp đồng vay nợ có lãi suất (Bộ luật Hammurabi), và bộ máy hành chính thuế khóa – phân phối lương thực của nhà nước.",
+      "affectedSubIndustries": [
+        "Săn bắt hái lượm và canh tác quảng canh thiếu thủy lợi",
+        "Đổi hàng trực tiếp không ghi chép và không chuẩn đo lường",
+        "Khai thác vật liệu thô thủ công địa phương"
+      ],
+      "emergingOpportunities": [
+        "Kỹ thuật thủy lợi và quản trị hạ tầng kênh mương",
+        "Nghề thư lại, kế toán lưu trữ sổ sách và đo đạc ruộng đất",
+        "Vận tải đường sông và thương mại caravan liên vùng",
+        "Luyện kim đồng thau và dệt vải lanh/len xuất khẩu"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Mesopotamia & Ancient Egypt",
+      "evidenceUrl": "https://www.britannica.com/place/Why-was-Mesopotamia-important-to-the-development-of-early-civilization"
+    },
+    {
+      "id": "hist-02",
+      "title": "Văn minh Đông Sơn – Văn Lang/Âu Lạc, Tiền xu Lydia & Giao thương Đường sông – Biển Cổ đại",
+      "era": "Cổ đại",
+      "yearStart": -1500,
+      "yearEnd": -100,
+      "geoCode": "VN",
+      "sectorCode": "AGRICULTURE",
+      "fullNarrative": "Từ khoảng năm 1500–1000 TCN đến thế kỷ I TCN, kỹ nghệ luyện kim đồng thau và đồ sắt đã tạo ra cuộc cách mạng năng suất trên khắp Á–Âu và Đông Nam Á. Tại châu thổ sông Hồng, nền văn minh Đông Sơn – gắn liền với nhà nước sơ khai Văn Lang và Âu Lạc – xác lập mô hình kinh tế nông nghiệp lúa nước nhiệt đới kết hợp đúc đồng thau trình độ cao (lưỡi cày đồng, trống đồng Ngọc Lũ, thạp đồng, nỏ liên châu và mũi tên đồng Cổ Loa). Lưỡi cày kim loại giúp cư dân khai khẩn đồng bằng phù sa lầy lội, tạo thặng dư lúa nước ổn định và tách lớp thợ thủ công chuyên biệt khỏi ruộng đồng. Nhờ vị trí bản lề giữa Nam Trung Hoa và Đông Nam Á hải đảo, cư dân Đông Sơn phát triển kỹ thuật đóng thuyền ván ghép dài, điều khiển hệ thống sông ngòi chằng chịt và hải trình ven bờ để giao thương trống đồng, thiếc, đồng, gia vị và sản vật rừng – biển. Song song tại Tây Á và Địa Trung Hải vào thế kỷ VII–VI TCN, Vương quốc Lydia (Anatolia) đúc những đồng tiền xu chuẩn hóa đầu tiên bằng hợp kim vàng–bạc tự nhiên (electrum) đóng dấu sư tử hoàng gia, chuyển thanh toán từ 'cân đo từng miếng kim loại thô' sang 'đếm theo mệnh giá' và khai sinh các cửa hàng bán lẻ cố định đầu tiên (theo ghi chép của Herodotus). Sự kết hợp giữa công cụ kim loại và tiền xu chuẩn hóa đã hạ thấp chi phí giao dịch, đẩy nhanh tốc độ lưu thông hàng hóa liên vùng.",
+      "demandDrivers": "Nhu cầu công cụ kim loại năng suất cao để khai khẩn đồng bằng lầy lội sông Hồng, nhu cầu chuẩn hóa thanh toán giảm chi phí cân đo trong thương mại Địa Trung Hải và nhu cầu trao đổi muối, lâm sản, thiếc giữa vùng núi – đồng bằng – duyên hải.",
+      "capitalFlowMechanism": "Tại Đông Sơn, của cải tích tụ dưới dạng thóc lúa, sản phẩm đồng thau (đặc biệt trống đồng vừa là tài sản nghi lễ vừa là biểu tượng uy quyền của Lạc tướng) và hàng hóa trao đổi dọc tuyến sông Hồng – Vịnh Bắc Bộ. Tại Địa Trung Hải, tiền xu kim loại Lydia–Hy Lạp cho phép tích trữ thanh khoản gọn nhẹ, trả lương lính đánh thuê và mở rộng tín dụng thương mại.",
+      "serviceSectorImpact": "Hình thành tầng lớp thợ thủ công chuyên nghiệp, dịch vụ đóng thuyền, hoa tiêu đường sông – ven biển tại Đông Nam Á; đồng thời tại Địa Trung Hải khai sinh nghề đúc tiền bảo chứng nhà nước, dịch vụ đổi tiền (moneychangers) và cửa hàng bán lẻ cố định.",
+      "affectedSubIndustries": [
+        "Công cụ đá mài và gỗ thời kỳ tiền kim khí",
+        "Giao dịch đổi hàng trực tiếp (barter) và cân vàng bạc thô tốn thời gian"
+      ],
+      "emergingOpportunities": [
+        "Luyện kim đồng thau, rèn đồ sắt và chế tác công cụ nông nghiệp",
+        "Đóng thuyền và vận tải thủy ven bờ Đông Nam Á",
+        "Dịch vụ đổi tiền, đúc tiền chuẩn hóa và thương mại bán lẻ sơ khai"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Dong Son Culture & Coinage",
+      "evidenceUrl": "https://www.britannica.com/topic/Dong-Son-culture"
+    },
+    {
+      "id": "hist-03",
+      "title": "Con đường Tơ lụa Xuyên Á–Âu & Hạ tầng Đế chế La Mã – Nhà Hán (-200 TCN – 400 SCN)",
+      "era": "Cổ đại",
+      "yearStart": -200,
+      "yearEnd": 400,
+      "geoCode": "GLOBAL",
+      "sectorCode": "SERVICES",
+      "fullNarrative": "Từ thế kỷ II TCN đến thế kỷ IV SCN, sự mở rộng đồng thời của nhà Hán ở Đông Á và Cộng hòa/Đế chế La Mã ở Địa Trung Hải đã kiến tạo mạng lưới kinh tế liên lục địa đầu tiên của nhân loại qua hai trụ cột: hành lang thương mại Con đường Tơ lụa (bộ và biển Ấn Độ Dương dài hơn 6.400 km) và hệ thống hạ tầng vật chất đồ sộ của La Mã. Do chi phí vận tải bộ qua sa mạc Trung Á cực cao, Con đường Tơ lụa chuyên biệt hóa vào hàng xa xỉ giá trị cao trên đơn vị trọng lượng: tơ lụa Trung Hoa chảy sang Tây qua các thương nhân trung gian Sogdian và Parthia, đổi lại vàng bạc thỏi, thủy tinh tinh xảo, len cao cấp và hương liệu chảy về Đông. Ở phía Tây, La Mã xây dựng mạng lưới hơn 80.000 km (50.000 dặm) đường lát đá cứng (Via Appia, Via Egnatia), cầu dẫn nước (aqueducts) cấp nước sạch cho đô thị, cảng biển quy mô lớn (Ostia, Alexandria) cùng luật hàng hải – chia sẻ rủi ro tổn thất tàu biển (tiền thân của bảo hiểm hàng hải). Nhờ hệ thống đường bộ và biển thống nhất dưới Pax Romana, dòng lương thực Ai Cập nuôi sống Roma, thuế hải quan portorium được thu bài bản tại Alexandria và Antioch, nhưng cơn sốt lụa cũng gây chảy máu vàng bạc thỏi sang phương Đông (được Pliny Già cảnh báo). Đồng thời, hành lang này truyền dẫn kỹ thuật làm giấy sang Tây, tôn giáo và cả dịch bệnh xuyên lục địa.",
+      "demandDrivers": "Cơn khát hàng xa xỉ (tơ lụa, hương liệu) của tầng lớp thượng lưu La Mã, nhu cầu nuôi sống đại đô thị hàng triệu dân tại Roma bằng ngũ cốc Ai Cập–Bắc Phi, và nhu cầu cơ động quân đội – thông tin hành chính trên toàn đế chế.",
+      "capitalFlowMechanism": "Dòng chảy ròng vàng bạc thỏi (bullion) từ Địa Trung Hải sang Đông Á để thanh toán thâm hụt xa xỉ phẩm; đồng thời thuế portorium, ngân khố đế chế và các hợp đồng cho vay hàng hải lãi suất cao (foenus nauticum) tài trợ cho đội tàu buôn Địa Trung Hải và hạ tầng đường đá – cầu dẫn nước.",
+      "serviceSectorImpact": "Bùng nổ hệ sinh thái dịch vụ hạ tầng và trung gian xuyên biên giới: lữ quán (caravanserai), bảo vệ đoàn hàng, đổi tiền đa tiền tệ, bảo hiểm chia sẻ rủi ro tàu biển cổ đại, vận tải bưu chính đế chế (cursus publicus), dịch vụ cấp nước – vệ sinh đô thị và hải quan cảng biển.",
+      "affectedSubIndustries": [
+        "Thủ công dệt thô nội địa giá trị thấp khó cạnh tranh với hàng xa xỉ",
+        "Đô thị sơ khai thiếu cấp thoát nước và kết nối đường bộ cứng",
+        "Kinh tế địa phương biệt lập thiếu mạng lưới logistics đường dài"
+      ],
+      "emergingOpportunities": [
+        "Thương mại trung gian và logistics caravan ốc đảo – hàng hải gió mùa",
+        "Kỹ thuật xây dựng hạ tầng công cộng (đường cứng, cảng, thủy lợi đô thị)",
+        "Tài chính đổi tiền, cho vay bảo hiểm hàng hải và thuế quan cảng biển"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Silk Road & Roman Roads/Aqueducts",
+      "evidenceUrl": "https://www.britannica.com/topic/Silk-Road-trade-route"
+    },
+    {
+      "id": "hist-04",
+      "title": "Đại Việt Thời Lý–Trần, Phường hội Thủ công & Hệ thống Chợ phiên Trung đại (500 – 1400)",
+      "era": "Trung đại",
+      "yearStart": 500,
+      "yearEnd": 1400,
+      "geoCode": "VN",
+      "sectorCode": "ECONOMY",
+      "fullNarrative": "Sau khi Đế chế La Mã sụp đổ ở phương Tây, kinh tế Âu–Á bước vào thời kỳ phân quyền phong kiến trước khi phục hồi mạnh từ thế kỷ XI–XIV nhờ hai mô hình song song: phường hội (guilds) – chợ phiên thương mại tại châu Âu, và nhà nước tập quyền trị thủy – thương cảng tiền tiêu tại Đại Việt thời Lý (1009–1225) và Trần (1225–1400). Tại châu thổ sông Hồng, triều Lý–Trần đặt kinh đô tại Thăng Long và huy động nhân lực toàn quốc đắp hệ thống đê điều quy mô lớn (nổi bật là đê Đỉnh Nhĩ thời Trần) để chế ngự lũ sông Hồng, bảo đảm thâm canh hai vụ lúa. Dù tầng lớp tôn thất quý tộc nắm giữ điền trang thái ấp với lực lượng nông nô, nền tảng sản xuất vẫn là công xã nông thôn tự do đóng thuế đinh, thuế điền. Trên nền an ninh lương thực đó, các làng nghề thủ công chuyên môn hóa (gốm men ngọc, gốm hoa nâu, dệt lụa, đúc đồng, khai mỏ) và 36 phố phường Thăng Long hình thành, kết nối ngoại thương khu vực qua thương cảng quốc tế Vân Đồn (Quảng Ninh, lập năm 1149) để giao dịch với thuyền buôn Tống–Nguyên, Nhật Bản và Xiêm La. Tại châu Âu cùng thời, các phường hội thủ công và thương hội đặt chuẩn chất lượng, đào tạo thợ học việc và kết nối các hội chợ vùng Champagne. Tuy nhiên, triều đình sĩ phu Đại Việt chủ yếu giữ tư tưởng 'trọng nông ức thương', không tạo hành lang cho tư sản thương nghiệp độc lập lớn mạnh; đến cuối thế kỷ XIV, chiến tranh kéo dài và khủng hoảng điền trang đã làm suy kiệt ngân khố nhà Trần.",
+      "demandDrivers": "Nhu cầu an ninh lương thực cho dân số tăng tại châu thổ sông Hồng và đô thị phục hồi tại châu Âu; nhu cầu trang bị quân sự kháng chiến (ba lần chống Nguyên–Mông) và lực cầu gốm sứ, hương liệu trên Con đường Tơ lụa trên biển thời Tống–Nguyên.",
+      "capitalFlowMechanism": "Tích lũy vốn tập trung vào ruộng đất công – tư, thái ấp quý tộc và kho tàng triều đình; vốn thương mại vận hành qua tiền đồng (và tiền giấy Thông bảo hội sao cuối thời Trần) tại chợ phiên nội địa và cảng kiểm soát Vân Đồn.",
+      "serviceSectorImpact": "Chuẩn hóa dịch vụ nghề nghiệp qua phường hội (ở châu Âu) và phường buôn Thăng Long; phát triển hệ thống chợ phiên định kỳ, vận tải thủy chuyển quân – chuyển lương và dịch vụ cảng biển kiểm soát ngoại thương có điều kiện tại Vân Đồn.",
+      "affectedSubIndustries": [
+        "Kinh tế lãnh địa phong kiến tự cung hoàn toàn khép kín",
+        "Sản xuất thủ công không chuẩn hóa chất lượng và thiếu bảo hộ phường hội"
+      ],
+      "emergingOpportunities": [
+        "Gốm sứ xuất khẩu và làng nghề thủ công mỹ nghệ chuyên môn hóa",
+        "Hạ tầng thủy lợi, đê điều quy mô quốc gia",
+        "Thương mại hội chợ liên vùng và cảng biển kiểm soát ngoại thương"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – The Tran Dynasty & Medieval Guilds",
+      "evidenceUrl": "https://www.britannica.com/place/Vietnam/The-Tran-dynasty"
+    },
+    {
+      "id": "hist-05",
+      "title": "Cách mạng Tài chính Phục Hưng (Medici, Kế toán kép 1494) & Công nghiệp In ấn Gutenberg (1200 – 1600)",
+      "era": "Trung đại",
+      "yearStart": 1200,
+      "yearEnd": 1600,
+      "geoCode": "EU",
+      "sectorCode": "ECONOMY",
+      "fullNarrative": "Từ thế kỷ XIII đến XVI, Bắc Ý và Đức đã châm ngòi cho hai cuộc cách mạng vô hình nhưng mang tính quyết định tạo nên chủ nghĩa tư bản hiện đại: cuộc cách mạng tài chính–kế toán và cuộc cách mạng in ấn tri thức. Để vượt qua lệnh cấm cho vay lấy lãi của giáo hội và rủi ro vận chuyển tiền vàng xuyên châu Âu, các gia tộc ngân hàng Ý (nổi bật là Ngân hàng Medici tại Florence thế kỷ XIV–XV) phát triển mạng lưới chi nhánh quốc tế tại London, Bruges, Rome và Geneva, sử dụng hối phiếu (bills of exchange) để thanh toán đa tiền tệ không cần chở vàng vật lý. Năm 1494, tu sĩ và nhà toán học Luca Pacioli (được Britannica gọi là 'cha đẻ của ngành kế toán') xuất bản tác phẩm 'Summa de arithmetica', trong đó trình bày bản in đầu tiên về hệ thống kế toán ghi sổ kép (double-entry bookkeeping kiểu Venice) – cân đối Nợ và Có để kiểm soát lãi lỗ, dòng tiền và vốn chủ sở hữu một cách minh bạch. Chính phát minh máy in chữ rời kim loại của Johannes Gutenberg vào giữa thế kỷ XV (khoảng 1440–1455) đã trở thành chất xúc tác nhân rộng chuẩn mực kế toán của Pacioli, sách toán thương mại (abbaco), bản đồ hàng hải và tri thức khoa học ra toàn châu Âu với chi phí chỉ bằng một phần nhỏ so với chép tay tu viện. Sự cộng hưởng giữa in ấn giá rẻ và kế toán kép đã biến tri thức thương mại từ bí mật gia tộc thành hạ tầng đại chúng cho tầng lớp thương nhân Phục Hưng.",
+      "demandDrivers": "Nhu cầu thanh toán xuyên biên giới không mang vàng vật lý, nhu cầu kiểm toán chính xác các chi nhánh ngân hàng – thương mại đa quốc gia và cơn khát sách giáo khoa thương mại, pháp luật, khoa học của tầng lớp thị dân đang lên.",
+      "capitalFlowMechanism": "Vốn ngân hàng gia tộc Medici luân chuyển qua hối phiếu ngoại hối và tín dụng tài trợ nhà nước/Giáo hoàng; đồng thời vốn đầu tư xưởng in ấn và xuất bản sách tạo ra ngành công nghiệp nội dung thương mại đầu tiên dựa trên vòng quay vốn nhanh.",
+      "serviceSectorImpact": "Khai sinh ngành kế toán – kiểm toán hiện đại (chuẩn Nợ/Có), ngân hàng ngoại hối đa chi nhánh, thanh toán bù trừ không dùng tiền mặt qua hối phiếu, và toàn bộ hệ sinh thái xuất bản, truyền thông đại chúng, thư viện và giáo dục phổ cập.",
+      "affectedSubIndustries": [
+        "Nghề chép tay bản thảo (scriptoria) trong tu viện chi phí cao tốc độ chậm",
+        "Ghi sổ đơn giản thủ công không kiểm soát được vốn và công nợ đa chi nhánh",
+        "Người cho vay nặng lãi rời rạc thiếu mạng lưới thanh toán quốc tế"
+      ],
+      "emergingOpportunities": [
+        "Dịch vụ kế toán kép, kiểm toán tài chính và đào tạo toán thương mại",
+        "Ngân hàng thanh toán quốc tế, hối phiếu và ngoại hối",
+        "Công nghiệp in ấn, xuất bản sách, báo chí sơ khai và giáo dục đại chúng"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Luca Pacioli & Johannes Gutenberg",
+      "evidenceUrl": "https://www.britannica.com/biography/Luca-Pacioli"
+    },
+    {
+      "id": "hist-06",
+      "title": "Thương cảng Hội An & Con đường Tơ lụa trên Biển Đông Nam Á Thế kỷ XVI–XVIII",
+      "era": "Trung đại",
+      "yearStart": 1500,
+      "yearEnd": 1750,
+      "geoCode": "VN",
+      "sectorCode": "SERVICES",
+      "fullNarrative": "Từ thế kỷ XVI đến cuối thế kỷ XVIII, bối cảnh chia cắt Đàng Trong – Đàng Ngoài buộc các chúa Nguyễn ở Đàng Trong phải mở rộng giao thương biển để tìm nguồn thu ngân sách, vũ khí và đồng đúc tiền nhằm cân bằng lực lượng với họ Trịnh. Nằm tại cửa sông Thu Bồn thuận lợi cho tàu buôn dựa vào hai mùa gió mậu dịch Đông Bắc – Tây Nam, Hội An (Faifo) nhanh chóng vươn lên thành một trong những thương cảng quốc tế sầm uất nhất trên Con đường Tơ lụa trên biển Đông Nam Á. Khi Nhật Bản thời Mạc phủ Tokugawa ban hành chính sách Châu Ấn Thuyền (Shuinsen) đầu thế kỷ XVII và nhà Minh hạn chế giao thương trực tiếp với Nhật, Hội An trở thành điểm hẹn trung lập nơi thương nhân Nhật Bản, Hoa Kiều (lập các Hội quán), cùng tàu buôn Bồ Đào Nha, Hà Lan và Anh trao đổi bạc Nhật, đồng, vũ khí lấy tơ sống, lụa, hồ tiêu, quế, đường mía, trầm hương và gốm sứ. Chính sự hội tụ đa văn hóa này đã tạo ra phố cổ Hội An với cấu trúc nhà ống thương mại kết hợp kho hàng và không gian ở, tiêu biểu là Chùa Cầu (Cầu Nhật Bản). Tuy nhiên, bước sang cuối thế kỷ XVIII – XIX, sự bồi lắng cửa sông Thu Bồn khiến tàu biển trọng tải lớn không thể cập bến, buộc dòng chảy hàng hải chuyển sang vịnh Đà Nẵng nước sâu, để lại Hội An như một 'bảo tàng sống' nguyên vẹn về mô hình đô thị cảng thương mại thời tiền công nghiệp.",
+      "demandDrivers": "Cơn khát tơ lụa Trung Hoa và Đàng Trong của thị trường Nhật Bản (trả bằng bạc thỏi), nhu cầu gia vị – hương liệu của thương nhân châu Âu, và nhu cầu vũ khí – đồng đúc tiền của chính quyền chúa Nguyễn.",
+      "capitalFlowMechanism": "Dòng bạc Nhật Bản và bạc Tây Ban Nha (từ châu Mỹ qua Manila) đổ vào Hội An làm thanh khoản cho thương mại nội Á; chính quyền chúa Nguyễn thu thuế tàu buôn và cấp phép hội quán thương nhân nước ngoài để tài trợ mở mang bờ cõi phía Nam.",
+      "serviceSectorImpact": "Tạo ra hệ sinh thái dịch vụ cảng biển hoàn chỉnh đầu tiên tại Việt Nam: kho bãi nhà ống ven sông, dịch vụ môi giới phiên dịch, đổi tiền – tín dụng thương hội (hội quán Minh Hương, Phúc Kiến, Triều Châu), đóng sửa tàu và lưu trú cho thương nhân ngoại quốc.",
+      "affectedSubIndustries": [
+        "Kinh tế tự cấp đóng kín không gắn với thị trường biển",
+        "Các bến cảng nhỏ thiếu khả năng đón tàu viễn dương và kho bãi lưu trú"
+      ],
+      "emergingOpportunities": [
+        "Thương mại trung chuyển (entrepôt trade) đa quốc gia",
+        "Sản xuất hàng nông lâm sản xuất khẩu (tơ tằm, hồ tiêu, đường, quế)",
+        "Dịch vụ kho vận cảng biển, tài chính hội quán và hậu cần tàu viễn dương"
+      ],
+      "evidenceSource": "UNESCO World Heritage Centre – Hoi An Ancient Town",
+      "evidenceUrl": "https://whc.unesco.org/en/list/948/"
+    },
+    {
+      "id": "hist-07",
+      "title": "Thời đại Hàng hải, Công ty Đông Ấn (VOC & EIC) & Cuộc Cách mạng Cổ phần – Tài chính (1600–1757)",
+      "era": "Cận đại",
+      "yearStart": 1600,
+      "yearEnd": 1757,
+      "geoCode": "EU",
+      "sectorCode": "ECONOMY",
+      "fullNarrative": "Giai đoạn 1600–1757 chứng kiến sự chuyển dịch quyền lực kinh tế châu Âu từ Tây Ban Nha – Bồ Đào Nha sang Tây Bắc Âu (Hà Lan và Anh) thông qua một phát minh thể chế vĩ đại: công ty cổ phần trách nhiệm hữu hạn gắn với độc quyền nhà nước. Công ty Đông Ấn Anh (EIC, thành lập năm 1600) và đặc biệt là Công ty Đông Ấn Hà Lan (VOC, thành lập năm 1602) đã giải quyết bài toán rủi ro cực lớn của các chuyến hải trình kéo dài nhiều năm vòng qua Mũi Hảo Vọng: thay vì gom vốn cho từng chuyến tàu đơn lẻ, VOC phát hành cổ phiếu giao dịch công khai lâu dài trên Sở Giao dịch Chứng khoán Amsterdam – trở thành tập đoàn đa quốc gia niêm yết đầu tiên trên thế giới. Cả hai công ty đều được nhà nước trao quyền lực cận chủ quyền: duy trì hạm đội vũ trang East Indiaman, xây pháo đài, ký hiệp ước, đúc tiền và tiến hành chiến tranh. Về chiến lược hàng hóa, VOC tập trung dùng vũ lực thiết lập căn cứ Batavia (Jakarta, 1619) để độc quyền gia vị cao cấp (nhục đậu khấu, đinh hương, quế) tại quần đảo Indonesia; trong khi EIC sau vụ xung đột Amboina (1623) buộc phải chuyển hướng sang tiểu lục địa Ấn Độ, biến nhu cầu hàng tiêu dùng đại chúng như vải bông calico, lụa thô, chàm, diêm tiêu và sau này là trà Trung Hoa thành động cơ thương mại khổng lồ. Để giảm phụ thuộc vào việc chở bạc thỏi từ châu Âu sang châu Á, cả hai công ty phát triển mạnh 'thương mại nội Á' (country trade), lấy vải Ấn Độ đổi gia vị Đông Nam Á và dùng bạc Nhật để mua tơ – sứ Trung Hoa. Đến giữa thế kỷ XVIII, mô hình độc quyền gia vị cứng nhắc cùng chi phí quân sự – tham nhũng khiến VOC suy yếu (phá sản năm 1799), ngược lại EIC sau trận Plassey (1757) chuyển mình từ công ty vận tải biển sang quyền lực thu thuế và cai trị lãnh thổ Bengal.",
+      "demandDrivers": "Nhu cầu tiêu thụ gia vị bảo quản thực phẩm, vải bông nhẹ Ấn Độ và trà của tầng lớp trung lưu – quý tộc châu Âu đang tăng nhanh, cùng nhu cầu bạc thỏi của kinh tế triều Minh – Thanh.",
+      "capitalFlowMechanism": "Huy động vốn xã hội quy mô khổng lồ qua thị trường chứng khoán Amsterdam và London (vốn cổ phần vĩnh viễn thay cho hợp vốn từng chuyến), bảo hiểm hàng hải, kết hợp dòng chảy bạc châu Mỹ – châu Âu sang châu Á để mua hàng hóa có biên lợi nhuận bán lại tại châu Âu cực cao.",
+      "serviceSectorImpact": "Khai sinh thị trường tài chính hiện đại: sở giao dịch chứng khoán, giao dịch cổ phiếu thứ cấp, ngân hàng trung ương/tín dụng thương mại (Ngân hàng Amsterdam, Ngân hàng Anh), bảo hiểm rủi ro tàu biển và quản trị chuỗi cung ứng đa lục địa.",
+      "affectedSubIndustries": [
+        "Thương hội gia đình quy mô nhỏ không đủ vốn chịu rủi ro viễn dương",
+        "Độc quyền hoàng gia Iberia kém linh hoạt về tài chính",
+        "Đội tàu buôn Ả Rập – Ấn Độ Dương truyền thống không có hỏa lực bảo vệ"
+      ],
+      "emergingOpportunities": [
+        "Thị trường vốn cổ phần và dịch vụ môi giới chứng khoán",
+        "Bảo hiểm hàng hải, ngân hàng tín dụng xuất nhập khẩu",
+        "Đóng tàu viễn dương hạng nặng (East Indiaman) và cảng trung chuyển quốc tế"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Dutch East India Company (VOC) & East India Company",
+      "evidenceUrl": "https://www.britannica.com/topic/Dutch-East-India-Company"
+    },
+    {
+      "id": "hist-08",
+      "title": "Cách mạng Công nghiệp 1.0, Đường sắt & Điện báo: Thoát Bẫy Malthus & Nén Thời gian (1760–1890)",
+      "era": "Cận đại",
+      "yearStart": 1760,
+      "yearEnd": 1890,
+      "geoCode": "EU",
+      "sectorCode": "INDUSTRY",
+      "fullNarrative": "Khởi phát tại Anh từ khoảng năm 1760, Cách mạng Công nghiệp lần thứ nhất đã chấm dứt hàng nghìn năm nhân loại bị giam hãm trong 'Bẫy Malthus' – nơi mức sống bình quân đầu người gần như giậm chân tại chỗ (theo dữ liệu Maddison Project Database, GDP bình quân đầu người toàn cầu trước năm 1820 quanh mức sinh tồn dưới 1.500 USD quốc tế 2011, trong khi Anh đạt đỉnh dẫn đầu Tây Âu khoảng 3.300 USD vào năm 1820) và 80–90% lao động bị trói buộc vào nông nghiệp. Động lực phá vỡ giới hạn sinh học là cuộc chuyển đổi sang năng lượng hóa thạch – than đá kết hợp máy hơi nước Watt – và cơ khí hóa ngành dệt bông (Spinning Jenny, khung cửi chạy máy), thay thế thợ thủ công gia đình (cottage industry) bằng hệ thống công xưởng tập trung. Từ thập niên 1830–1890, làn sóng thứ hai của kỷ nguyên hơi nước – đường sắt, tàu thủy hơi nước và đặc biệt là điện báo điện từ của Samuel Morse (bức điện đầu tiên ngày 24/5/1844) – đã tách rời tốc độ truyền tin khỏi tốc độ di chuyển vật lý của con người và ngựa kéo. Lần đầu tiên trong lịch sử, đơn đặt hàng, giá cả hàng hóa, vận đơn tàu biển và giao dịch tài chính vượt đại dương gần như tức thời, hợp nhất thị trường quốc gia và khởi phát 'Sự phân kỳ vĩ đại' (Great Divergence) giữa các nước công nghiệp hóa phương Tây với phần còn lại của thế giới.",
+      "demandDrivers": "Thị trường vải bông toàn cầu tăng nhanh, chi phí nhân công tại Anh cao kích thích cơ khí hóa, nhu cầu vận chuyển than – hàng nặng vượt giới hạn kênh đào/xe ngựa và nhu cầu đồng bộ thông tin vận hành đường sắt – thị trường tài chính.",
+      "capitalFlowMechanism": "Tích lũy tư bản từ nông nghiệp hàng hóa và thương mại biển được tái đầu tư vào nhà xưởng, mỏ than, lò luyện gang, đường sắt và mạng cáp điện báo xuyên đại dương thông qua thị trường chứng khoán và ngân hàng thương mại.",
+      "serviceSectorImpact": "Khởi phát sự dịch chuyển cơ cấu việc làm lịch sử khỏi nông nghiệp sang công nghiệp và dịch vụ đô thị: vận tải đường sắt, hãng thông tấn báo chí điện tín, bưu chính, bán buôn – bán lẻ đô thị, ngân hàng tài trợ công nghiệp và bảo hiểm hàng hóa.",
+      "affectedSubIndustries": [
+        "Thủ công nghiệp gia đình kéo sợi dệt vải bằng tay (cottage industry)",
+        "Vận tải xe ngựa, thuyền buồm phụ thuộc gió và kênh đào tốc độ thấp",
+        "Dịch vụ đưa thư ngựa trạm và bồ câu đưa tin đường dài"
+      ],
+      "emergingOpportunities": [
+        "Cơ khí chế tạo máy hơi nước, luyện gang và khai thác than đá",
+        "Xây dựng đường sắt, tàu hơi nước và logistics khối lượng lớn",
+        "Hạ tầng viễn thông điện báo, hãng thông tấn và thị trường tài chính liên kết thời gian thực"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Industrial Revolution & Telegraph + OWID Maddison",
+      "evidenceUrl": "https://www.britannica.com/event/Industrial-Revolution"
+    },
+    {
+      "id": "hist-09",
+      "title": "Cách mạng Công nghiệp 2.0: Thép, Điện khí hóa, Hóa chất & Y học – Dược phẩm Công nghiệp (1870–1950)",
+      "era": "Cận đại",
+      "yearStart": 1870,
+      "yearEnd": 1950,
+      "geoCode": "US",
+      "sectorCode": "INDUSTRY",
+      "fullNarrative": "Cách mạng Công nghiệp lần thứ hai (1870–1920, kéo dài tác động tới 1950) chứng kiến sự hợp nhất có hệ thống giữa khoa học hàn lâm và sản xuất công nghiệp quy mô lớn, đưa Hoa Kỳ và Đức vượt qua Anh về năng lực công nghiệp. Bốn trụ cột vật chất gồm: (1) Thép giá rẻ qua quy trình Bessemer và Siemens-Martin thay thế gang giòn để xây cầu, đường ray, nhà chọc trời; (2) Điện khí hóa với máy phát và lưới điện xoay chiều (AC) giúp động cơ điện độc lập giải phóng mặt bằng nhà máy khỏi trục hơi nước; (3) Công nghiệp hóa chất tổng hợp (BASF, Bayer) tạo ra thuốc nhuộm nhân tạo, phân bón hóa học, nhựa sớm và dược phẩm; và (4) Động cơ đốt trong dầu mỏ kết hợp dây chuyền lắp ráp Ford mở ra kỷ nguyên ô tô và hàng không. Song song với công nghiệp nặng, giai đoạn 1880–1950 diễn ra cuộc cách mạng y tế – sinh học vĩ đại: thuyết vi trùng, vắc-xin đại trà và bước ngoặt năm 1928–1940 khi Alexander Fleming phát hiện penicillin còn Howard Florey, Ernst Chain cùng các viện nghiên cứu và hãng dược Mỹ–Anh công nghiệp hóa quy trình lên men bồn sâu (deep-tank fermentation) trong Thế chiến II. Điều này khai sinh ngành công nghiệp dược phẩm hiện đại, đẩy tuổi thọ con người tăng vọt, giảm tỷ lệ tử vong lao động và mở rộng quy mô dân số đô thị bền vững.",
+      "demandDrivers": "Nhu cầu đô thị hóa quy mô lớn, điện khí hóa sản xuất và chiếu sáng, tiêu dùng đại chúng (ô tô, thiết bị điện gia dụng) và nhu cầu cấp thiết kháng sinh cứu sống binh lính – dân thường khỏi nhiễm khuẩn.",
+      "capitalFlowMechanism": "Đòi hỏi tập trung tư bản vượt khả năng tài chính cá nhân, thúc đẩy ngân hàng đầu tư (Wall Street, ngân hàng vạn năng Đức), phát hành trái phiếu – cổ phiếu công nghiệp, hình thành tập đoàn hợp nhất dọc và nguồn tài trợ R&D nhà nước – doanh nghiệp trong chiến tranh.",
+      "serviceSectorImpact": "Mở rộng mạnh mẽ khu vực dịch vụ tri thức và chăm sóc sức khỏe: ra đời phòng thí nghiệm R&D doanh nghiệp, quản trị học (Taylorism), kế toán kiểm toán tập đoàn, viễn thông điện thoại, lưới điện công cộng, hệ thống bệnh viện hiện đại, bảo hiểm y tế và tiếp thị tiêu dùng đại chúng.",
+      "affectedSubIndustries": [
+        "Luyện gang thủ công, đèn dầu, đèn khí đốt và thuốc nhuộm tự nhiên (chàm)",
+        "Vận tải kéo súc vật trong đô thị và cơ khí xưởng nhỏ",
+        "Y học kinh nghiệm thiếu kháng sinh và bào chế thuốc thủ công rời rạc"
+      ],
+      "emergingOpportunities": [
+        "Lưới điện quốc gia, thiết bị điện, hóa dầu và dây chuyền ô tô",
+        "Công nghiệp dược phẩm sinh học (kháng sinh, vắc-xin) và thiết bị bệnh viện",
+        "Ngân hàng đầu tư, viễn thông và phòng thí nghiệm R&D doanh nghiệp"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Second Industrial Revolution & Penicillin",
+      "evidenceUrl": "https://www.britannica.com/event/How-did-the-second-Industrial-Revolution-differ-from-the-first-Industrial-Revolution"
+    },
+    {
+      "id": "hist-10",
+      "title": "Trật tự Bretton Woods, Container hóa (1956) & Kỷ nguyên Vàng Tư bản (1945–1973)",
+      "era": "Hiện đại",
+      "yearStart": 1945,
+      "yearEnd": 1973,
+      "geoCode": "GLOBAL",
+      "sectorCode": "ECONOMY",
+      "fullNarrative": "Sau Đại Suy thoái 1930 và Thế chiến II, tháng 7/1944, 44 quốc gia Đồng minh họp tại Bretton Woods (New Hampshire, Mỹ) để kiến tạo trật tự tài chính đa phương dựa trên luật lệ dưới sự dẫn dắt của John Maynard Keynes và Harry Dexter White, thành lập IMF (ổn định tỷ giá, cho vay cán cân thanh toán) và World Bank/IBRD (tài trợ tái thiết hạ tầng). Cơ chế lõi neo các đồng tiền vào USD ở mức cố định 35 USD/ounce vàng. Trên nền ổn định tiền tệ, chính sách tài khóa Keynesian và dầu mỏ giá rẻ, giai đoạn 1945–1973 trở thành 'Kỷ nguyên Vàng của Chủ nghĩa Tư bản' (Les Trente Glorieuses): theo dữ liệu Maddison Project, Tây Âu tăng trưởng GDP bình quân đầu người kỷ lục xấp xỉ 4%/năm (nhân thu nhập bình quân 3,5–4 lần trong 1950–1973). Điểm bùng nổ logistics quyết định của kỷ nguyên này diễn ra ngày 26/4/1956 khi Malcom McLean đưa con tàu Ideal-X chở 58 container thép tiêu chuẩn từ Newark tới Houston: vận tải đa phương thức (intermodal containerization) cắt giảm hơn 90% chi phí bốc xếp cảng và rút ngắn thời gian tàu nằm cảng từ nhiều tuần xuống còn vài giờ, kết hợp hàng không dân dụng đặt nền móng vật chất cho toàn cầu hóa hiện đại. Tuy nhiên, nghịch lý Triffin làm USD tràn ngập vượt dự trữ vàng Mỹ, buộc Tổng thống Nixon đóng cửa sổ đổi vàng ngày 15/8/1971, khép lại bản vị vàng–USD trước cú sốc dầu mỏ 1973.",
+      "demandDrivers": "Nhu cầu tái thiết hạ tầng và đô thị sau Thế chiến II tại châu Âu – Nhật Bản, tiêu dùng hộ gia đình bùng nổ (nhà ở, ô tô, điện gia dụng), và áp lực giảm chi phí bốc xếp thủ công tại các cảng biển tắc nghẽn.",
+      "capitalFlowMechanism": "Viện trợ Kế hoạch Marshall, tín dụng dài hạn từ World Bank, tỷ giá cố định neo vàng–USD (35 USD/oz) và vốn đầu tư quy mô lớn vào cảng container chuyên dụng, cần cẩu giàn và đội bay dân dụng phản lực.",
+      "serviceSectorImpact": "Khu vực dịch vụ vượt công nghiệp tại các nước phát triển: bùng nổ tài chính tiêu dùng (thẻ tín dụng, vay mua nhà), bảo hiểm xã hội, y tế – giáo dục đại chúng, logistics container đa phương thức (bao gồm container lạnh reefer cho dược phẩm và thực phẩm), hàng không thương mại và du lịch đại chúng.",
+      "affectedSubIndustries": [
+        "Chủ nghĩa bảo hộ song phương và phá giá cạnh tranh thập niên 1930",
+        "Vận tải hàng rời bốc xếp thủ công (break-bulk shipping) tốn nhân công tại cảng",
+        "Tàu chở khách vượt đại dương nhường chỗ cho hàng không dân dụng"
+      ],
+      "emergingOpportunities": [
+        "Hệ thống cảng container, vận tải đa phương thức và chuỗi lạnh (reefer)",
+        "Ngân hàng thương mại, bảo hiểm và tài chính tiêu dùng đại chúng",
+        "Hàng không thương mại, viễn thông và du lịch quốc tế"
+      ],
+      "evidenceSource": "International Monetary Fund (IMF) & Maddison Project Database",
+      "evidenceUrl": "https://www.imf.org/en/blogs/articles/2021/08/16/from-the-history-books-the-rethinking-of-the-international-monetary-system"
+    },
+    {
+      "id": "hist-11",
+      "title": "Cách mạng Công nghiệp 3.0: Bán dẫn, Máy tính Cá nhân & Tự động hóa Công nghiệp (1947–1995)",
+      "era": "Hiện đại",
+      "yearStart": 1960,
+      "yearEnd": 1995,
+      "geoCode": "US",
+      "sectorCode": "SCIENCE",
+      "fullNarrative": "Bắt nguồn từ phát minh bóng bán dẫn (transistor) tại Bell Labs năm 1947–1948 thay thế ống chân không cồng kềnh nóng chảy, Cách mạng Công nghiệp lần thứ ba bùng nổ từ thập niên 1960 đến 1995 với mạch tích hợp (IC), bộ vi xử lý (microprocessor) và Định luật Moore (mật độ transistor tăng gấp đôi mỗi 18–24 tháng, kéo chi phí tính toán giảm theo cấp số nhân). Trong nhà máy, bộ điều khiển logic lập trình (PLC) và robot công nghiệp sơ khai tự động hóa dây chuyền cơ khí, thay thế lao động lặp lại trên sàn sản xuất. Trong văn phòng và hộ gia đình, vi xử lý VLSI đưa máy tính từ những cỗ máy mainframe khổng lồ tốn kém chỉ dành cho viện nghiên cứu – quân đội sang máy tính cá nhân (PC) phổ cập toàn cầu thập niên 1970–1980. Song song đó, mạng ARPANET (1969) và bộ giao thức TCP/IP đặt nền móng kết nối máy tính liên lục địa, mở đầu thời kỳ số hóa quy trình kế toán, thiết kế CAD/CAM và trao đổi dữ liệu điện tử (EDI) giữa các doanh nghiệp.",
+      "demandDrivers": "Nhu cầu thu nhỏ thiết bị điện tử cho hàng không vũ trụ – quốc phòng, áp lực tăng độ chính xác và tự động hóa dây chuyền công nghiệp khi chi phí nhân công phương Tây tăng cao, và nhu cầu xử lý dữ liệu văn phòng nhanh gấp bội giấy tờ thủ công.",
+      "capitalFlowMechanism": "Ngân sách R&D quốc phòng (DARPA) kết hợp dòng vốn đầu tư mạo hiểm (Venture Capital tại Thung lũng Silicon) tài trợ cho các xưởng đúc bán dẫn, hãng phần cứng PC và công ty phần mềm đóng gói – tạo mô hình tài sản trí tuệ có biên lợi nhuận gộp cực cao.",
+      "serviceSectorImpact": "Chuyển đổi triệt để khối văn phòng và dịch vụ tri thức: máy đánh chữ, tủ hồ sơ giấy và tính toán sổ tay nhường chỗ cho phần mềm bảng tính, ERP, thiết kế đồ họa, lập trình phần mềm, tư vấn CNTT và tự động hóa giao dịch ngân hàng (ATM, chuyển khoản điện tử).",
+      "affectedSubIndustries": [
+        "Công nghiệp ống chân không, máy tính cơ học và máy đánh chữ thủ công",
+        "Dây chuyền lắp ráp cơ khí hoàn toàn bằng tay thiếu kiểm soát PLC",
+        "Lưu trữ hồ sơ giấy tờ hành chính và kế toán sổ sách thủ công"
+      ],
+      "emergingOpportunities": [
+        "Thiết kế và sản xuất chất bán dẫn, vi mạch tích hợp và phần cứng PC",
+        "Công nghiệp phần mềm doanh nghiệp (ERP/CAD), hệ điều hành và dịch vụ CNTT",
+        "Tự động hóa công nghiệp (PLC, robotics) và dịch vụ tài chính điện tử"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – Semiconductor Revolution & Computer History",
+      "evidenceUrl": "https://www.britannica.com/technology/electronics/The-semiconductor-revolution"
+    },
+    {
+      "id": "hist-12",
+      "title": "Thần kỳ Đông Á (1965–2000) & Đổi mới Việt Nam 1986: Công nghiệp hóa Hướng Xuất khẩu",
+      "era": "Hiện đại",
+      "yearStart": 1965,
+      "yearEnd": 2006,
+      "geoCode": "VN",
+      "sectorCode": "ECONOMY",
+      "fullNarrative": "Trong báo cáo 'The East Asian Miracle' (1993), World Bank lý giải quỹ đạo tăng trưởng phi thường giai đoạn 1965–1990 của 8 nền kinh tế Đông Á (Nhật Bản, Hàn Quốc, Đài Loan, Singapore, Hồng Kông, Indonesia, Malaysia, Thái Lan) và tiếp nối là Trung Quốc từ cải cách 1978: kết hợp ổn định vĩ mô, tiết kiệm nội địa cao, giáo dục phổ thông rộng khắp với chiến lược công nghiệp hóa hướng xuất khẩu và thu hút FDI. Khi tiền lương sản xuất tăng, các nền kinh tế tiên phong chuyển gia công sang nước đi sau và nhảy lên dịch vụ tài chính quốc tế, logistics, R&D (Trung Quốc sau năm 2000 thậm chí nhân GDP bình quân đầu người hơn 10 lần tới 2020 theo Maddison). Tiếp nhận bài học đó trong bối cảnh khủng hoảng thiếu lương thực và siêu lạm phát giữa thập niên 1980, Việt Nam khởi xướng Đổi mới (12/1986), giao quyền sử dụng đất cho nông hộ (Khoán 10 năm 1988), tự do hóa giá cả, ban hành Luật Đầu tư nước ngoài (1987), gia nhập ASEAN (1995) và ký BTA Việt–Mỹ (2001). Theo World Bank, từ tỷ lệ nghèo vượt 60–70% đầu thập niên 1990 và GDP bình quân đầu người dưới 700 USD thời kỳ đầu cải cách, Việt Nam đã đưa hàng chục triệu người thoát nghèo, nâng tuổi thọ lên trên 74–76 tuổi và bứt phá thành trung tâm nông thủy sản – dệt may – chế biến xuất khẩu năng động.",
+      "demandDrivers": "Nhu cầu bức thiết giải quyết an ninh lương thực và việc làm cho dân số trẻ tại Đông Á – Việt Nam, cộng hưởng sức mua khổng lồ của Bắc Mỹ – Tây Âu với hàng tiêu dùng và điện tử giá cạnh tranh.",
+      "capitalFlowMechanism": "Chuyển từ cơ chế bao cấp ngân sách thua lỗ sang huy động tiết kiệm nội địa, vốn tự tích lũy nông hộ – tư nhân, ODA hạ tầng và làn sóng FDI vào khu công nghiệp chế xuất gắn với KPI xuất khẩu.",
+      "serviceSectorImpact": "Bùng nổ khu vực dịch vụ hiện đại từ nền tảng thấp: tách hệ thống ngân hàng thương mại cổ phần hai cấp tại Việt Nam, mở cửa bán lẻ đô thị, viễn thông di động, du lịch quốc tế, cùng sự hình thành các trung tâm tài chính – cảng trung chuyển hàng đầu thế giới tại Singapore và Hồng Kông.",
+      "affectedSubIndustries": [
+        "Hợp tác xã nông nghiệp bao cấp và hệ thống phân phối tem phiếu",
+        "Công nghiệp thay thế nhập khẩu bảo hộ kém hiệu quả và DNNN thua lỗ kéo dài",
+        "Gia công thâm dụng lao động chi phí cao tại các nước đi trước (dịch chuyển sang ASEAN/TQ)"
+      ],
+      "emergingOpportunities": [
+        "Nông thủy sản thương mại hóa xuất khẩu và công nghiệp chế biến FDI",
+        "Ngân hàng thương mại, viễn thông, cảng biển và khu công nghiệp",
+        "Giáo dục STEM, đào tạo tay nghề kỹ thuật và dịch vụ du lịch – lữ hành"
+      ],
+      "evidenceSource": "World Bank – The East Asian Miracle (1993) & Vietnam Overview",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam/overview"
+    },
+    {
+      "id": "hist-13",
+      "title": "Internet Thương mại, Smartphone & Điện toán Đám mây: Số hóa Bán lẻ và Truyền thông (1995–2015)",
+      "era": "Hiện đại",
+      "yearStart": 1995,
+      "yearEnd": 2015,
+      "geoCode": "GLOBAL",
+      "sectorCode": "SERVICES",
+      "fullNarrative": "Sau khi World Wide Web ra đời (1991) và trình duyệt thương mại phổ cập từ giữa thập niên 1990, mạng Internet chuyển đổi từ hạ tầng học thuật (ARPANET) thành không gian thương mại toàn cầu. Cú hích cáp quang xuyên đại dương, thanh toán trực tuyến, sự bùng nổ của điện thoại thông minh kết nối băng thông rộng di động từ cuối thập niên 2000 và hạ tầng điện toán đám mây công cộng (Amazon Web Services và các nền tảng Cloud kế thừa ý tưởng chia sẻ tài nguyên tính toán từ thập niên 1960) đã tái định hình hoàn toàn cách con người mua sắm, đọc tin, giải trí và vận hành doanh nghiệp. Thay vì mỗi công ty phải tự mua máy chủ vật lý tốn kém, điện toán đám mây biến năng lực tính toán và lưu trữ thành dịch vụ tiện ích thuê theo nhu cầu (on-demand utility), giúp startup và doanh nghiệp vừa và nhỏ tiếp cận thị trường toàn cầu chỉ với chi phí khởi đầu tối thiểu. Thương mại điện tử (Amazon, eBay, Alibaba), kinh tế nền tảng, quảng cáo số và thanh toán di động nhanh chóng làm suy giảm báo in truyền thống, băng đĩa vật lý và các chuỗi bán lẻ mặt bằng truyền thống không chuyển đổi đa kênh.",
+      "demandDrivers": "Nhu cầu tìm kiếm thông tin tức thời, mua sắm xuyên biên giới 24/7 với giá minh bạch, tiêu thụ nội dung đa phương tiện di động và nhu cầu cắt giảm chi phí đầu tư máy chủ cố định của doanh nghiệp.",
+      "capitalFlowMechanism": "Dòng vốn đầu tư mạo hiểm toàn cầu và thị trường chứng khoán công nghệ (NASDAQ) đổ mạnh vào hạ tầng cáp quang, trung tâm dữ liệu đám mây, nền tảng TMĐT và hệ sinh thái ứng dụng di động – định giá doanh nghiệp theo hiệu ứng mạng lưới (network effects).",
+      "serviceSectorImpact": "Cuộc số hóa toàn diện khu vực dịch vụ tiêu dùng: thương mại điện tử, giao hàng chặng cuối (last-mile delivery), ví điện tử – ngân hàng số, quảng cáo nhắm mục tiêu dữ liệu, dịch vụ SaaS đám mây, truyền thông số và kinh tế chia sẻ (gọi xe, lưu trú).",
+      "affectedSubIndustries": [
+        "Báo giấy, tạp chí in và đại lý băng đĩa/bán lẻ truyền thông vật lý",
+        "Bán lẻ trung gian nhiều tầng và cửa hàng vật lý thiếu kênh số",
+        "Hạ tầng máy chủ nội bộ (on-premise) nhỏ lẻ chi phí vận hành cao"
+      ],
+      "emergingOpportunities": [
+        "Điện toán đám mây (Cloud/SaaS) và hạ tầng trung tâm dữ liệu",
+        "Thương mại điện tử, logistics giao nhận nhanh và thanh toán số",
+        "Quảng cáo số, nội dung số và phát triển ứng dụng di động"
+      ],
+      "evidenceSource": "Encyclopaedia Britannica – E-Commerce, Cloud Computing & Internet",
+      "evidenceUrl": "https://www.britannica.com/money/e-commerce"
+    },
+    {
+      "id": "hist-14",
+      "title": "Siêu Chu kỳ Toàn cầu hóa & Gia nhập WTO (TQ 2001, VN 2007): Chuỗi Giá trị Toàn cầu (2001–2019)",
+      "era": "Hiện đại",
+      "yearStart": 2001,
+      "yearEnd": 2019,
+      "geoCode": "GLOBAL",
+      "sectorCode": "SERVICES",
+      "fullNarrative": "Việc Trung Quốc gia nhập WTO (12/2001) và Việt Nam gia nhập WTO (1/2007) đã mở ra giai đoạn hội nhập sâu sắc nhất của Chuỗi Giá trị Toàn cầu (GVCs). Theo Báo cáo Phát triển Thế giới (WDR 2020) của World Bank và thống kê của WTO/OECD, quy trình sản xuất được phân mảnh xuyên biên giới mạnh mẽ đến mức GVCs chiếm gần 50% (và theo đo lường mở rộng của OECD tới ~70%) tổng thương mại quốc tế, giúp các nước đang phát triển tham gia công đoạn chuyên biệt để tăng trưởng nhanh và đưa hơn 1 tỷ người thoát nghèo. Trung Quốc trở thành 'công xưởng thế giới' với thị phần xuất khẩu hàng hóa toàn cầu vọt từ dưới 4% năm 2001 lên 10–14% và từng bước nội địa hóa linh kiện; Việt Nam vươn thành một trong những nền kinh tế mở nhất hành tinh với tỷ lệ thương mại/GDP đạt 150–190%, dịch chuyển xuất khẩu từ nông sản – dệt may sang lắp ráp điện tử, điện thoại và máy móc. Tuy nhiên, WDR 2020 cũng chỉ ra thách thức sau khủng hoảng 2008 khi thương mại toàn cầu chững lại và doanh nghiệp nội địa tại các nước lắp ráp (như Việt Nam) vẫn có liên kết yếu với khối FDI.",
+      "demandDrivers": "Cắt giảm thuế quan sâu theo cam kết WTO, giảm chi phí vận tải container và điều phối chuỗi sản xuất bằng phần mềm ERP – Internet toàn cầu của các tập đoàn đa quốc gia.",
+      "capitalFlowMechanism": "Dòng FDI hàng trăm tỷ USD mỗi năm chảy vào 'Công xưởng châu Á' (Trung Quốc nhập linh kiện công nghệ từ Nhật–Hàn–Đài Loan để lắp ráp cuối; Việt Nam hút FDI điện tử, dệt may), kèm mở cửa dịch vụ tài chính, bảo hiểm và phân phối theo cam kết WTO.",
+      "serviceSectorImpact": "Theo OECD, dịch vụ trở thành 'xương sống vô hình' của GVCs (đo qua TiVA): logistics container đa phương thức, tài chính chuỗi cung ứng, phần mềm quản trị sản xuất, pháp lý thương mại quốc tế, kiểm định chất lượng và dịch vụ thuê ngoài CNTT/BPO.",
+      "affectedSubIndustries": [
+        "Sản xuất nội địa chi phí cao không đạt quy mô kinh tế toàn cầu tại phương Tây",
+        "Các doanh nghiệp nội địa khép kín thiếu chuẩn quản trị quốc tế"
+      ],
+      "emergingOpportunities": [
+        "Tham gia mắt xích sản xuất điện tử, linh kiện và công nghiệp hỗ trợ",
+        "Logistics cảng biển, kho ngoại quan và giao nhận xuyên biên giới",
+        "Dịch vụ kiểm toán, tư vấn tuân thủ tiêu chuẩn quốc tế và phần mềm BPO"
+      ],
+      "evidenceSource": "World Bank WDR 2020 & WTO/OECD Global Value Chains",
+      "evidenceUrl": "https://www.worldbank.org/en/publication/wdr2020"
+    },
+    {
+      "id": "hist-15",
+      "title": "Cú sốc COVID-19, Phân mảnh Địa kinh tế & Tái cấu trúc Chuỗi Cung ứng China+1 (2020–2024)",
+      "era": "Hiện đại",
+      "yearStart": 2020,
+      "yearEnd": 2024,
+      "geoCode": "GLOBAL",
+      "sectorCode": "SERVICES",
+      "fullNarrative": "Đại dịch COVID-19 (2020), xung đột địa chính trị và cạnh tranh chiến lược Mỹ–Trung đã phơi bày tính dễ tổn thương cực độ của mô hình chuỗi cung ứng 'Just-in-Time' tối ưu chi phí thuần túy. Theo các báo cáo Triển vọng Kinh tế Thế giới (WEO) của IMF và đánh giá của OECD, kinh tế toàn cầu chuyển dịch sâu sắc từ 'Just-in-Time' sang 'Just-in-Case'. Các tập đoàn đa quốc gia và chính phủ chuyển ưu tiên sang an ninh kinh tế qua chiến lược nearshoring (Mexico, Đông Âu) và friendshoring / China+1 (Việt Nam, Ấn Độ, ASEAN hưởng lợi lớn ở khâu lắp ráp và trung chuyển). Tuy nhiên, tái cấu trúc này đi kèm 'phí bảo hiểm chống chịu' (resilience premium) và làn sóng chính sách công nghiệp bảo hộ (CHIPS Act, IRA tại Mỹ; cơ chế thuế carbon biên giới CBAM tại EU), làm gia tăng chi phí nền và rủi ro phân mảnh phúc lợi toàn cầu.",
+      "demandDrivers": "Nhu cầu đa dạng hóa nguồn cung chống đứt gãy đơn điểm, yêu cầu an ninh công nghệ (bán dẫn, pin xe điện, vật tư y tế) và tiêu chuẩn truy xuất nguồn gốc – phát thải carbon (ESG/CBAM).",
+      "capitalFlowMechanism": "Tái định hướng dòng vốn FDI và trợ cấp đầu tư công nghiệp (industrial policy) vào hệ sinh thái bán dẫn, năng lượng sạch, kho bãi dự phòng và hành lang sản xuất khu vực thay vì tập trung vào một công xưởng duy nhất.",
+      "serviceSectorImpact": "Tạo bước nhảy vọt cho dịch vụ số hóa chuỗi cung ứng (supply chain visibility, hải quan phi giấy tờ), logistics lạnh dự phòng chiến lược, TMĐT xuyên biên giới, bảo hiểm gián đoạn kinh doanh, y tế từ xa và dịch vụ kiểm kê – tư vấn ESG/CBAM.",
+      "affectedSubIndustries": [
+        "Chuỗi cung ứng phụ thuộc một nguồn duy nhất (single-source offshoring)",
+        "Bán lẻ và văn phòng vật lý truyền thống thiếu chuyển đổi số",
+        "Sản xuất phát thải carbon cao xuất khẩu sang EU không có chứng chỉ xanh"
+      ],
+      "emergingOpportunities": [
+        "Bất động sản khu công nghiệp sinh thái và dịch vụ đón sóng FDI China+1",
+        "Logistics thông minh, chuỗi lạnh và tài chính chuỗi cung ứng đa điểm",
+        "Dịch vụ kiểm kê khí nhà kính, chứng nhận ESG và y tế từ xa"
+      ],
+      "evidenceSource": "IMF World Economic Outlook & OECD Global Value Chains",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-issues/global-value-and-supply-chains.html"
+    },
+    {
+      "id": "hist-16",
+      "title": "Chuyển đổi Năng lượng Xanh, Bùng nổ AI Tạo sinh & Dịch vụ Tác nhân AI (2023–2026)",
+      "era": "Hiện đại",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "geoCode": "GLOBAL",
+      "sectorCode": "SCIENCE",
+      "fullNarrative": "Giai đoạn 2023–2026 chứng kiến sự hội tụ của hai chuyển dịch vĩ mô lớn nhất đầu thế kỷ XXI: cuộc chuyển đổi năng lượng sang điện mặt trời – pin lưu trữ (BESS) và sự bùng nổ của Trí tuệ Nhân tạo (AI) tạo sinh – AI tác nhân (AI Agents). Theo Cơ quan Năng lượng Quốc tế (IEA), thế giới đang bước vào 'Kỷ nguyên Điện khí hóa', trong đó điện mặt trời PV dẫn đầu mở rộng công suất tái tạo còn lắp đặt pin lưu trữ quy mô lưới điện tăng trưởng theo hàm mũ nhờ pin LFP giảm giá sâu và nhu cầu ổn định an ninh năng lượng. Song song đó, theo IMF Notes (2026) và Chỉ số Sẵn sàng AI (AIPI đo 174 quốc gia trên 4 trụ cột: Hạ tầng số, Nhân lực, Đổi mới sáng tạo, Pháp lý & Đạo đức), AI đã trở thành lực đẩy vĩ mô nâng trần năng suất tổng hợp (TFP), nhưng lại tác động trực tiếp vào lõi của dịch vụ văn phòng/BPO, CSKH tuyến 1, lập trình cơ bản và phần mềm SaaS đơn giản – đồng thời tạo ra nguy cơ phân hóa giữa các quốc gia dẫn đầu hạ tầng tính toán và các nước thu nhập thấp. Chính nhu cầu điện khổng lồ từ trung tâm dữ liệu AI đã khóa chặt hai làn sóng này lại với nhau, kéo dòng vốn lớn vào bán dẫn, lưới điện thông minh, điện sạch DPPA và hệ thống lưu trữ năng lượng.",
+      "demandDrivers": "Áp lực tăng năng suất lao động trong bối cảnh dân số già hóa, cuộc đua hạ tầng GPU/trung tâm dữ liệu AI của Big Tech, cam kết Net Zero và nhu cầu an ninh năng lượng nội địa trước biến động địa chính trị.",
+      "capitalFlowMechanism": "Tái phân bổ hàng trăm tỷ USD CapEx của tập đoàn công nghệ, vốn đầu tư mạo hiểm và tín dụng xanh vào cụm máy chủ AI, nhà máy bán dẫn, dự án điện mặt trời – gió kết hợp pin BESS và hợp đồng mua điện sạch trực tiếp (DPPA).",
+      "serviceSectorImpact": "Tái cấu trúc sâu sắc nhất lịch sử ngành dịch vụ: các dịch vụ nhập liệu, BPO thủ công và SaaS đơn giản bị thay thế bởi AI Agents; ngược lại, dịch vụ tích hợp AI doanh nghiệp, an ninh mạng, quản trị dữ liệu, vận hành trung tâm dữ liệu xanh, giao dịch tín chỉ carbon và tư vấn tái đào tạo nhân lực bùng nổ.",
+      "affectedSubIndustries": [
+        "Nhiệt điện hóa thạch truyền thống thiếu linh hoạt và phát thải cao",
+        "Dịch vụ BPO nhập liệu, CSKH tuyến 1 và biên phiên dịch sơ cấp",
+        "Phần mềm SaaS đơn chức năng không tích hợp tự động hóa AI"
+      ],
+      "emergingOpportunities": [
+        "Điện mặt trời, điện gió, pin lưu trữ BESS và dịch vụ lưới điện thông minh",
+        "Trung tâm dữ liệu xanh (Green Data Center), đóng gói kiểm thử bán dẫn (ATP)",
+        "Dịch vụ AI Tác nhân doanh nghiệp, an ninh mạng và thị trường tín chỉ carbon"
+      ],
+      "evidenceSource": "IMF (2026) AI Implications & IEA World Energy Outlook",
+      "evidenceUrl": "https://www.imf.org/en/publications/imf-notes/issues/2026/04/03/global-economic-and-financial-implications-of-artificial-intelligence-lessons-from-a-574924"
+    }
+  ],
+  "transitions": [
+    {
+      "geoCode": "ME",
+      "fromYear": -3000,
+      "toYear": -1500,
+      "fromIndustry": "Săn bắt hái lượm & Canh tác phân tán ven sông",
+      "toIndustry": "Nông nghiệp thủy lợi thâm canh & Kho lương thực tập trung (Lưỡng Hà/Ai Cập/Sông Hồng)",
+      "substitutionType": "Đổi mới hạ tầng thủy lợi",
+      "capitalShiftPct": 58.0,
+      "workforceShiftPct": 32.0,
+      "mechanism": "Kỹ thuật đào kênh, đắp đê điều tiết lũ sông Nile và Tigris–Euphrates tạo thặng dư ngũ cốc vượt mức sinh tồn, hình thành kho lương thực dự phòng và giải phóng lực lượng lao động khỏi kiếm ăn tự nhiên.",
+      "evidenceTitle": "Encyclopaedia Britannica – Mesopotamia Early Civilization",
+      "evidenceUrl": "https://www.britannica.com/place/Why-was-Mesopotamia-important-to-the-development-of-early-civilization",
+      "futureLesson": "Mọi bước chuyển đổi kinh tế quy mô lớn đều bắt đầu từ hạ tầng kiểm soát tài nguyên cơ bản (nước, đất, năng lượng) để tạo thặng dư tích lũy.",
+      "modernAnalog": "Tương đồng trực tiếp với đầu tư Hạ tầng Thủy lợi thông minh, Nông nghiệp Chính xác (AgriTech) và An ninh lương thực – nguồn nước biến đổi khí hậu giai đoạn 2026–2036."
+    },
+    {
+      "geoCode": "ME",
+      "fromYear": -2500,
+      "toYear": -1000,
+      "fromIndustry": "Đổi hàng trực tiếp không lưu vết (Barter)",
+      "toIndustry": "Ghi sổ đất sét, Đo lường chuẩn hóa & Tín dụng ngũ cốc (tiền thân Kế toán/Ngân hàng)",
+      "substitutionType": "Đổi mới thể chế ghi nhận & tín dụng",
+      "capitalShiftPct": 44.0,
+      "workforceShiftPct": 16.0,
+      "mechanism": "Kho thóc đền thờ – cung điện cần kiểm kê thu chi và hợp đồng cho vay ngũ cốc/bạc có lãi suất (như Bộ luật Hammurabi), thúc đẩy chữ hình nêm trên bảng đất sét và hệ thống đo lường trọng lượng chuẩn.",
+      "evidenceTitle": "Encyclopaedia Britannica – Ancient Egypt & Redistributive Economy",
+      "evidenceUrl": "https://www.britannica.com/place/ancient-Egypt",
+      "futureLesson": "Khi quy mô giao dịch vượt giới hạn trí nhớ cá nhân, chuẩn mực ghi chép và xác thực công nợ trở thành hạ tầng bắt buộc của mọi thị trường.",
+      "modernAnalog": "Chính là tiền thân của Sổ cái số (Digital Ledgers), Hóa đơn điện tử, Chấm điểm tín dụng tự động (FinTech) và Tài chính Chuỗi cung ứng (SCF) giai đoạn 2025–2036."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": -1500,
+      "toYear": -500,
+      "fromIndustry": "Công cụ đồ đá/gỗ năng suất thấp",
+      "toIndustry": "Luyện kim đúc đồng Đông Sơn / Đồ sắt & Làng nghề thủ công chuyên môn hóa",
+      "substitutionType": "Thay thế vật liệu & công cụ",
+      "capitalShiftPct": 49.0,
+      "workforceShiftPct": 25.0,
+      "mechanism": "Làm chủ luyện kim đồng thau (lưỡi cày đồng, trống đồng, vũ khí Cổ Loa) và đồ sắt giúp khai khẩn đồng bằng phù sa lầy lội, nâng năng suất lúa nước và tách lớp thợ thủ công – thủy vận chuyên nghiệp.",
+      "evidenceTitle": "Encyclopaedia Britannica – Dong Son Culture",
+      "evidenceUrl": "https://www.britannica.com/topic/Dong-Son-culture",
+      "futureLesson": "Đột phá về vật liệu và công cụ sản xuất luôn làm tăng vọt năng suất biên của lao động và tạo ra các phân ngành chế tác chuyên sâu.",
+      "modernAnalog": "Lặp lại ở bước chuyển sang Vật liệu Xây dựng Xanh, Hợp kim nhẹ, Robotics & Cơ khí Chính xác CNC tại Việt Nam và châu Á 2026–2036."
+    },
+    {
+      "geoCode": "EU",
+      "fromYear": -650,
+      "toYear": -100,
+      "fromIndustry": "Hàng đổi hàng & Cân đo vàng bạc thô từng giao dịch",
+      "toIndustry": "Tiền xu kim loại chuẩn hóa (Lydia) & Thương mại Địa Trung Hải",
+      "substitutionType": "Chuẩn hóa phương tiện thanh toán",
+      "capitalShiftPct": 52.0,
+      "workforceShiftPct": 21.0,
+      "mechanism": "Vương quốc Lydia đúc tiền xu electrum đóng ấn hoàng gia bảo chứng trọng lượng và độ tinh khiết, chuyển thương mại từ 'cân đo' sang 'đếm mệnh giá', thúc đẩy bán lẻ cố định và tín dụng liên vùng.",
+      "evidenceTitle": "Encyclopaedia Britannica – History of Coinage",
+      "evidenceUrl": "https://www.britannica.com/money/coinage",
+      "futureLesson": "Chuẩn hóa công cụ thanh toán giúp cắt giảm ma sát giao dịch và mở rộng tức thì bán kính thị trường.",
+      "modernAnalog": "Tương đồng với cuộc chuyển dịch từ tiền mặt/chuyển khoản truyền thống sang Thanh toán tức thời xuyên biên giới, CBDC (như e-CNY) và Tài sản số định danh (RWA) 2025–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": -200,
+      "toYear": 400,
+      "fromIndustry": "Giao thương địa phương nội vùng khép kín",
+      "toIndustry": "Con đường Tơ lụa & Hàng hải Ấn Độ Dương (Logistics xuyên lục địa cổ đại)",
+      "substitutionType": "Mở rộng hành lang thương mại",
+      "capitalShiftPct": 38.0,
+      "workforceShiftPct": 19.0,
+      "mechanism": "Cầu hàng xa xỉ La Mã kết nối nguồn tơ lụa nhà Hán qua thương nhân trung gian Sogdian–Parthia và hải trình gió mùa Ấn Độ Dương, tạo ra dịch vụ lữ quán, đổi tiền và thuế hải quan portorium.",
+      "evidenceTitle": "Encyclopaedia Britannica – Silk Road Trade Route",
+      "evidenceUrl": "https://www.britannica.com/topic/Silk-Road-trade-route",
+      "futureLesson": "Giá trị gia tăng trên các hành lang thương mại dài chảy mạnh nhất về các nút trung chuyển (hubs) nắm giữ dịch vụ an toàn và thanh toán.",
+      "modernAnalog": "Lặp lại ở các hành lang thương mại xuyên biên giới mới (China+1, Hành lang kinh tế Ấn Độ–Trung Đông–Âu, Thương mại điện tử xuyên biên giới) 2025–2036."
+    },
+    {
+      "geoCode": "EU",
+      "fromYear": -100,
+      "toYear": 400,
+      "fromIndustry": "Đô thị sơ khai rời rạc thiếu hạ tầng cứng",
+      "toIndustry": "Hạ tầng Đế chế La Mã (Đường đá, Cống dẫn nước, Cảng biển & Bảo hiểm hàng hải cổ đại)",
+      "substitutionType": "Đầu tư hạ tầng công cộng",
+      "capitalShiftPct": 55.0,
+      "workforceShiftPct": 27.0,
+      "mechanism": "Xây dựng 80.000 km đường lát đá, cầu dẫn nước cấp thủy đô thị, cảng Ostia/Alexandria và hợp đồng chia sẻ rủi ro tàu biển (foenus nauticum) giúp thống nhất thị trường Địa Trung Hải.",
+      "evidenceTitle": "Encyclopaedia Britannica – Roman Roads and Aqueducts",
+      "evidenceUrl": "https://www.britannica.com/place/How-did-Roman-roads-aqueducts-and-sewers-improve-life-in-Roman-cities",
+      "futureLesson": "Hạ tầng giao thông cứng và cấp nước – năng lượng đô thị luôn là bệ đỡ đi trước một chu kỳ bùng nổ thương mại và dịch vụ.",
+      "modernAnalog": "Lặp lại nguyên vẹn qua làn sóng Đầu tư công Cao tốc Bắc–Nam, Đường sắt tốc độ cao, Cảng nước sâu Cái Mép/Hải Phòng và Đô thị TOD giai đoạn 2025–2036."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 500,
+      "toYear": 1200,
+      "fromIndustry": "Tự cung phong kiến khép kín",
+      "toIndustry": "Phường hội thủ công (Guilds), Chợ phiên châu Âu & Thương cảng Vân Đồn (Đại Việt)",
+      "substitutionType": "Chuyên môn hóa nghề nghiệp & Cửa ngõ thương mại",
+      "capitalShiftPct": 42.0,
+      "workforceShiftPct": 23.0,
+      "mechanism": "Phường hội chuẩn hóa tay nghề – chất lượng tại châu Âu và chính sách trị thủy đắp đê kết hợp mở cảng Vân Đồn (1149) tại Đại Việt đã tách sản xuất thủ công (gốm sứ, lụa) khỏi kinh tế tự cấp.",
+      "evidenceTitle": "Encyclopaedia Britannica – The Tran Dynasty & Dai Viet",
+      "evidenceUrl": "https://www.britannica.com/place/Vietnam/The-Tran-dynasty",
+      "futureLesson": "Khi an ninh lương thực và chuẩn nghề nghiệp được xác lập, thương cảng kiểm soát tốt trở thành điểm hút ngoại tệ và công nghệ.",
+      "modernAnalog": "Tương ứng với quá trình chuyển đổi các làng nghề/doanh nghiệp nhỏ sang Cụm liên kết ngành (Industrial Clusters), Khu công nghiệp sinh thái và Khu thương mại tự do (FTZ) 2026–2036."
+    },
+    {
+      "geoCode": "EU",
+      "fromYear": 1200,
+      "toYear": 1500,
+      "fromIndustry": "Cho vay rời rạc & Ghi sổ đơn thủ công",
+      "toIndustry": "Ngân hàng gia tộc Medici, Hối phiếu & Kế toán kép Luca Pacioli (1494)",
+      "substitutionType": "Đổi mới tài chính – kế toán",
+      "capitalShiftPct": 61.0,
+      "workforceShiftPct": 22.0,
+      "mechanism": "Hối phiếu thanh toán đa tiền tệ giúp luân chuyển vốn không cần chở vàng vật lý, còn quy tắc Kế toán kép Nợ–Có của Luca Pacioli (1494) chuẩn hóa kiểm toán vốn và lợi nhuận doanh nghiệp đa chi nhánh.",
+      "evidenceTitle": "Encyclopaedia Britannica – Luca Pacioli",
+      "evidenceUrl": "https://www.britannica.com/biography/Luca-Pacioli",
+      "futureLesson": "Minh bạch hóa sổ sách và công cụ thanh toán không tiếp xúc là điều kiện tiên quyết để doanh nghiệp mở rộng quy mô xuyên quốc gia.",
+      "modernAnalog": "Lặp lại qua chuẩn hóa Báo cáo tài chính số, Open Banking, Kiểm toán ESG/Carbon tự động và Thanh toán xuyên biên giới thời gian thực 2025–2036."
+    },
+    {
+      "geoCode": "EU",
+      "fromYear": 1440,
+      "toYear": 1600,
+      "fromIndustry": "Chép tay bản thảo tu viện chi phí cao",
+      "toIndustry": "Công nghiệp In ấn Gutenberg (tiền thân Ngành Tri thức, Truyền thông & Giáo dục đại chúng)",
+      "substitutionType": "Thay thế công nghệ truyền tải tri thức",
+      "capitalShiftPct": 57.0,
+      "workforceShiftPct": 28.0,
+      "mechanism": "Chữ rời kim loại và máy ép in của Gutenberg hạ giá thành sách xuống nhiều lần, phổ cập toán thương mại, pháp luật, khoa học và biến xuất bản – giáo dục thành ngành kinh tế đại chúng.",
+      "evidenceTitle": "Encyclopaedia Britannica – Johannes Gutenberg",
+      "evidenceUrl": "https://www.britannica.com/biography/Johannes-Gutenberg",
+      "futureLesson": "Mỗi khi chi phí sao chép và phân phối tri thức tiệm cận 0, ngành tạo nội dung, giáo dục và dịch vụ chuyên môn đều bùng nổ đồng thời đào thải khâu trung gian thủ công.",
+      "modernAnalog": "Nhịp lặp hoàn hảo của Generative AI & Mô hình Ngôn ngữ Lớn (2023–2036) đang đẩy chi phí tổng hợp tri thức, lập trình và truyền thông về gần 0."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 1500,
+      "toYear": 1750,
+      "fromIndustry": "Thương mại lục địa & Hợp vốn từng chuyến tàu đơn lẻ",
+      "toIndustry": "Hàng hải Đại dương, Thương cảng Hội An & Công ty Cổ phần VOC (1602 – tiền thân Sàn Chứng khoán)",
+      "substitutionType": "Đổi mới thể chế vốn cổ phần & Hàng hải toàn cầu",
+      "capitalShiftPct": 65.0,
+      "workforceShiftPct": 31.0,
+      "mechanism": "VOC phát hành cổ phiếu vĩnh viễn giao dịch trên sàn Amsterdam (1602) để tài trợ hạm đội viễn dương và bảo hiểm rủi ro, kết nối mạng lưới thương mại nội Á qua các cảng sầm uất như Hội An.",
+      "evidenceTitle": "Encyclopaedia Britannica – Dutch East India Company (VOC) & UNESCO Hoi An",
+      "evidenceUrl": "https://www.britannica.com/topic/Dutch-East-India-Company",
+      "futureLesson": "Thị trường vốn cổ phần thanh khoản cao cho phép chia sẻ rủi ro và huy động vốn dài hạn vượt xa quy mô ngân sách cá nhân hay hoàng gia.",
+      "modernAnalog": "Tương đồng với Tokenization tài sản thực (RWA), Quỹ hạ tầng đại chúng và Mạng lưới chuỗi cung ứng toàn cầu thế hệ mới 2026–2036."
+    },
+    {
+      "geoCode": "EU",
+      "fromYear": 1760,
+      "toYear": 1840,
+      "fromIndustry": "Dệt thủ công gia đình & Sức nước/sức kéo sinh học",
+      "toIndustry": "Cách mạng CN 1.0 (Than đá, Máy hơi nước Watt & Nhà máy cơ khí tập trung)",
+      "substitutionType": "Thay thế năng lượng & Cơ khí hóa",
+      "capitalShiftPct": 69.0,
+      "workforceShiftPct": 45.0,
+      "mechanism": "Than đá và máy hơi nước giải phóng sản xuất khỏi giới hạn đất đai và dòng sông (thoát Bẫy Malthus theo dữ liệu Maddison), tập trung lao động vào công xưởng đô thị và khởi phát ngân hàng công nghiệp.",
+      "evidenceTitle": "Encyclopaedia Britannica – Industrial Revolution & OWID Economic Growth",
+      "evidenceUrl": "https://www.britannica.com/event/Industrial-Revolution",
+      "futureLesson": "Bước nhảy về mật độ năng lượng luôn phá vỡ trần năng suất cũ và thay thế hoàn toàn mô hình sản xuất phân tán chi phí cao.",
+      "modernAnalog": "Tương đồng với cuộc chuyển đổi sang Năng lượng sạch – Pin lưu trữ BESS – Điện hạt nhân mô-đun nhỏ (SMR) và Nhà máy thông minh tự động hóa 2025–2036."
+    },
+    {
+      "geoCode": "US",
+      "fromYear": 1830,
+      "toYear": 1890,
+      "fromIndustry": "Xe ngựa, Thuyền buồm & Kênh đào tốc độ thấp",
+      "toIndustry": "Đường sắt, Tàu hơi nước & Điện báo (nén thời gian Logistics & Thông tin)",
+      "substitutionType": "Cách mạng giao thông & Viễn thông",
+      "capitalShiftPct": 71.0,
+      "workforceShiftPct": 39.0,
+      "mechanism": "Đường sắt xuyên lục địa và tàu thủy hơi nước cắt giảm cước vận tải hàng nặng, trong khi điện báo điện từ (Morse 1844) tách thông tin khỏi vật thể di chuyển, đồng bộ thị trường hàng hóa và tài chính tức thời.",
+      "evidenceTitle": "Encyclopaedia Britannica – Telegraph & Railroad Industrialization",
+      "evidenceUrl": "https://www.britannica.com/summary/telegraph",
+      "futureLesson": "Sự kết hợp giữa hạ tầng vận chuyển vật lý tốc độ cao và mạng truyền tin tức thời làm sụp đổ chênh lệch giá địa phương và tạo ra tập đoàn quy mô toàn quốc.",
+      "modernAnalog": "Lặp lại qua Đường sắt tốc độ cao, Logistics chuỗi lạnh thông minh (Smart Cold Logistics), Cảng tự động và Mạng vệ tinh/5G công nghiệp 2025–2036."
+    },
+    {
+      "geoCode": "US",
+      "fromYear": 1870,
+      "toYear": 1920,
+      "fromIndustry": "Xưởng hơi nước nhỏ, Gang thô & Đèn khí đốt",
+      "toIndustry": "Cách mạng CN 2.0 (Điện khí hóa AC, Dầu mỏ, Thép Bessemer, Hóa chất & Dây chuyền Ford)",
+      "substitutionType": "Thay thế công nghệ & Tổ chức sản xuất",
+      "capitalShiftPct": 76.0,
+      "workforceShiftPct": 52.0,
+      "mechanism": "Thép giá rẻ, lưới điện xoay chiều, hóa chất tổng hợp (BASF, Bayer), động cơ đốt trong và dây chuyền lắp ráp chuẩn hóa kéo theo ngân hàng đầu tư Wall Street và phòng thí nghiệm R&D doanh nghiệp.",
+      "evidenceTitle": "Encyclopaedia Britannica – Second Industrial Revolution",
+      "evidenceUrl": "https://www.britannica.com/event/How-did-the-second-Industrial-Revolution-differ-from-the-first-Industrial-Revolution",
+      "futureLesson": "Lợi thế cạnh tranh chuyển sang tay các quốc gia và tập đoàn làm chủ lưới năng lượng linh hoạt, R&D khoa học và thị trường vốn sâu.",
+      "modernAnalog": "Lặp lại ở cuộc đua Xe điện (EV) – Pin thể rắn, Hóa chất vật liệu mới, Công nghiệp Robotics và Hạ tầng lưới điện cho Trung tâm dữ liệu AI 2025–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 1880,
+      "toYear": 1950,
+      "fromIndustry": "Y học kinh nghiệm, Bào chế thủ công & Bệnh viện cách ly sơ khai",
+      "toIndustry": "Y học hiện đại, Vắc-xin, Kháng sinh (Penicillin) & Ngành Dược phẩm công nghiệp",
+      "substitutionType": "Đột phá khoa học sinh học – y tế",
+      "capitalShiftPct": 59.0,
+      "workforceShiftPct": 34.0,
+      "mechanism": "Thuyết vi trùng, vắc-xin đại trà và công nghệ lên men bồn sâu sản xuất hàng loạt penicillin trong Thế chiến II đã công nghiệp hóa ngành dược phẩm, kéo tuổi thọ và sức khỏe lực lượng lao động tăng vọt.",
+      "evidenceTitle": "Encyclopaedia Britannica – Mass Production of Penicillin",
+      "evidenceUrl": "https://www.britannica.com/science/How-did-World-War-II-speed-up-the-large-scale-production-of-penicillin",
+      "futureLesson": "Đầu tư vào R&D sinh học và chuẩn hóa sản xuất dược phẩm không chỉ cứu mạng người mà còn mở rộng trực tiếp quy mô và chất lượng vốn nhân lực quốc gia.",
+      "modernAnalog": "Lặp lại qua Dược phẩm Sinh học thế hệ mới (BioPharma, mRNA, giải mã gen), Thiết bị chẩn đoán AI và Y tế từ xa – Kinh tế Bạc 2025–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 1945,
+      "toYear": 1973,
+      "fromIndustry": "Kinh tế thời chiến & Bốc xếp hàng rời thủ công tại cảng",
+      "toIndustry": "Trật tự Bretton Woods, Tái thiết hạ tầng, Container hóa (1956) & Hàng không dân dụng",
+      "substitutionType": "Định chế đa phương & Chuẩn hóa logistics",
+      "capitalShiftPct": 66.0,
+      "workforceShiftPct": 44.0,
+      "mechanism": "IMF/World Bank ổn định tỷ giá vàng–USD giúp Tây Âu tăng trưởng ~4%/năm (1950–1973), kết hợp phát minh container thép chuẩn hóa (1956) giảm >90% chi phí bốc xếp và kích hoạt vận tải liên lục địa.",
+      "evidenceTitle": "IMF – International Monetary System & OWID Economic Growth",
+      "evidenceUrl": "https://www.imf.org/en/blogs/articles/2021/08/16/from-the-history-books-the-rethinking-of-the-international-monetary-system",
+      "futureLesson": "Chuẩn hóa giao diện vận tải vật lý (chiếc container) kết hợp ổn định tiền tệ tạo ra hiệu ứng nhân rộng thương mại mạnh hơn mọi hiệp định cắt giảm thuế đơn lẻ.",
+      "modernAnalog": "Lặp lại qua chuẩn hóa Hải quan số phi giấy tờ, Container lạnh thông minh (Reefer IoT), Hành lang vận tải xanh và Chuẩn kết nối dữ liệu chuỗi cung ứng OECD 2025–2036."
+    },
+    {
+      "geoCode": "US",
+      "fromYear": 1960,
+      "toYear": 1995,
+      "fromIndustry": "Công nghiệp cơ khí thuần túy, Máy tính Mainframe & Hồ sơ giấy",
+      "toIndustry": "Cách mạng CN 3.0 (Bán dẫn/Transistor, Máy tính Cá nhân PC, Tự động hóa PLC)",
+      "substitutionType": "Thay thế công nghệ điện tử – số hóa",
+      "capitalShiftPct": 78.0,
+      "workforceShiftPct": 49.0,
+      "mechanism": "Transistor và vi mạch tích hợp tuân theo Định luật Moore đưa năng lực tính toán từ phòng máy lớn ra bàn làm việc (PC) và sàn nhà máy (PLC), khai sinh ngành phần mềm và tự động hóa văn phòng.",
+      "evidenceTitle": "Encyclopaedia Britannica – The Semiconductor Revolution",
+      "evidenceUrl": "https://www.britannica.com/technology/electronics/The-semiconductor-revolution",
+      "futureLesson": "Mỗi khi năng lực tính toán được thu nhỏ và phổ cập hóa theo cấp số nhân, toàn bộ quy trình vận hành doanh nghiệp đều phải viết lại trên nền phần mềm.",
+      "modernAnalog": "Lặp lại ở bước chuyển sang Chip AI chuyên dụng (GPU/NPU), Đóng gói kiểm thử bán dẫn tiên tiến (ATP), AI Tác nhân (Agentic AI) và Tự động hóa toàn phần 2025–2036."
+    },
+    {
+      "geoCode": "CN",
+      "fromYear": 1970,
+      "toYear": 2000,
+      "fromIndustry": "Nông nghiệp tự cấp & Công nghiệp thay thế nhập khẩu đóng kín Đông Á",
+      "toIndustry": "Thần kỳ Đông Á (Công nghiệp hóa hướng xuất khẩu, Điện tử – Đóng tàu & Tài chính đô thị)",
+      "substitutionType": "Chuyển đổi mô hình tăng trưởng",
+      "capitalShiftPct": 73.0,
+      "workforceShiftPct": 54.0,
+      "mechanism": "Nhật Bản, Bốn con rồng châu Á và Trung Quốc (sau 1978) kết hợp tiết kiệm cao, giáo dục STEM và tín dụng/FDI gắn chặt với năng lực xuất khẩu để leo nhanh từ dệt may lên điện tử, bán dẫn và dịch vụ tài chính.",
+      "evidenceTitle": "World Bank – The East Asian Miracle (1993)",
+      "evidenceUrl": "https://documents1.worldbank.org/curated/en/975081468244550798/pdf/multi-page.pdf",
+      "futureLesson": "Công nghiệp hóa hướng xuất khẩu gắn kỷ luật cạnh tranh quốc tế là con đường nhanh nhất để tích lũy ngoại tệ, công nghệ và nâng cấp lên dịch vụ cao cấp.",
+      "modernAnalog": "Lặp lại trong chiến lược chuyển dịch lên 'Lực lượng sản xuất chất lượng mới' (EV, Robotics, Bán dẫn, AI) và nâng cấp chuỗi giá trị Đông Nam Á – Ấn Độ 2026–2036."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 1986,
+      "toYear": 2006,
+      "fromIndustry": "Kinh tế kế hoạch hóa bao cấp & Hợp tác xã nông nghiệp Việt Nam",
+      "toIndustry": "Đổi mới 1986 (Kinh tế thị trường mở cửa, Nông sản XK, FDI chế xuất & Dịch vụ ngân hàng – bán lẻ)",
+      "substitutionType": "Cải cách thể chế toàn diện",
+      "capitalShiftPct": 72.0,
+      "workforceShiftPct": 48.0,
+      "mechanism": "Khoán 10 (1988), tự do hóa giá cả, Luật ĐTNN (1987), ASEAN (1995) và BTA Việt–Mỹ (2001) giải phóng hộ nông dân – tư nhân, kéo tỷ lệ nghèo từ >60–70% đầu thập niên 1990 xuống mức rất thấp và tạo bùng nổ dịch vụ đô thị.",
+      "evidenceTitle": "World Bank – Vietnam Overview",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam/overview",
+      "futureLesson": "Cởi trói quyền tài sản và mở cửa thị trường cho khu vực tư nhân tạo xung lực tăng trưởng vượt trội so với mọi mô hình bao cấp hành chính.",
+      "modernAnalog": "Đang lặp lại qua làn sóng 'Đổi mới thể chế lần 2' tại Việt Nam: Luật Đất đai/DPPA mới, Chuyển đổi số quốc gia, Kinh tế tư nhân dẫn dắt và Trung tâm tài chính quốc tế 2026–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 1995,
+      "toYear": 2015,
+      "fromIndustry": "Báo chí in, Bán lẻ mặt bằng vật lý & Máy chủ nội bộ cố định",
+      "toIndustry": "Internet thương mại, Thương mại điện tử, Điện thoại thông minh & Điện toán Đám mây",
+      "substitutionType": "Thay thế công nghệ nền tảng số",
+      "capitalShiftPct": 79.0,
+      "workforceShiftPct": 47.0,
+      "mechanism": "Web thương mại, băng thông rộng di động smartphone và Cloud Computing (AWS) biến năng lực tính toán – lưu trữ thành dịch vụ thuê bao, kéo tiêu dùng và quảng cáo lên không gian số 24/7.",
+      "evidenceTitle": "Encyclopaedia Britannica – E-Commerce & Cloud Computing",
+      "evidenceUrl": "https://www.britannica.com/technology/cloud-computing",
+      "futureLesson": "Nền tảng số cắt bỏ chi phí thuê mặt bằng và phần cứng cố định sẽ nhanh chóng áp đảo các mô hình phân phối vật lý chậm thích nghi.",
+      "modernAnalog": "Lặp lại qua chuyển dịch từ Ứng dụng Web/Mobile tĩnh sang Thương mại tác nhân AI (Agentic Commerce), Hạ tầng Cloud GPU và Hệ sinh thái TMĐT xuyên biên giới 2025–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 2001,
+      "toYear": 2019,
+      "fromIndustry": "Sản xuất nội địa tích hợp khép kín theo từng quốc gia",
+      "toIndustry": "Toàn cầu hóa sâu (WTO 2001/2007), Chuỗi giá trị xuyên biên giới & Dịch vụ Tài chính/Logistics toàn cầu",
+      "substitutionType": "Phân mảnh chuỗi giá trị toàn cầu",
+      "capitalShiftPct": 74.0,
+      "workforceShiftPct": 55.0,
+      "mechanism": "Trung Quốc (2001) và Việt Nam (2007) vào WTO giúp GVCs chiếm ~50–70% thương mại thế giới (WDR 2020/OECD), dịch vụ logistics – tài chính – BPO trở thành xương sống vận hành 'Công xưởng châu Á'.",
+      "evidenceTitle": "World Bank WDR 2020 – Trading for Development in the Age of GVCs",
+      "evidenceUrl": "https://www.worldbank.org/en/publication/wdr2020",
+      "futureLesson": "Gia nhập GVCs ở khâu lắp ráp giúp cất cánh nhanh, nhưng để vượt bẫy thu nhập trung bình buộc phải nâng tỷ trọng giá trị gia tăng nội địa và R&D.",
+      "modernAnalog": "Đang chuyển hóa sang Chuỗi giá trị xanh – số hóa đa cực (GVC 2.0), nơi doanh nghiệp Việt Nam phải nâng cấp lên Tier-1/Tier-2 cung ứng linh kiện và dịch vụ kỹ thuật cao 2026–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 2020,
+      "toYear": 2024,
+      "fromIndustry": "Chuỗi cung ứng Just-in-Time chi phí thấp phụ thuộc một nguồn",
+      "toIndustry": "Tái cấu trúc chuỗi cung ứng (China+1, Nearshoring/Friendshoring) & Logistics thông minh – ESG",
+      "substitutionType": "Chuyển dịch địa kinh tế & Chuỗi cung ứng",
+      "capitalShiftPct": 75.0,
+      "workforceShiftPct": 42.0,
+      "mechanism": "Cú sốc COVID-19 và cạnh tranh địa chính trị buộc tập đoàn đa quốc gia trả 'phí chống chịu' phân tán nhà máy sang Việt Nam, Ấn Độ, Mexico, đồng thời đáp ứng quy định xanh CBAM của EU.",
+      "evidenceTitle": "OECD – Global Value and Supply Chains",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-issues/global-value-and-supply-chains.html",
+      "futureLesson": "Tính chống chịu (resilience) và truy xuất nguồn gốc xanh đang thay thế 'giá rẻ nhất' làm tiêu chí lựa chọn điểm đặt nhà máy.",
+      "modernAnalog": "Định hình trực tiếp dòng vốn FDI KCN sinh thái, Cảng biển nước sâu, Kiểm kê carbon CBAM và Tài chính chuỗi cung ứng đa điểm tại Việt Nam & ASEAN giai đoạn 2026–2036."
+    },
+    {
+      "geoCode": "GLOBAL",
+      "fromYear": 2023,
+      "toYear": 2026,
+      "fromIndustry": "Năng lượng hóa thạch & Dịch vụ văn phòng/SaaS thủ công",
+      "toIndustry": "Chuyển đổi Năng lượng Xanh (Solar/BESS), Bán dẫn & Bùng nổ AI Tác nhân (Agentic Services)",
+      "substitutionType": "Thay thế công nghệ & Chuyển đổi xanh",
+      "capitalShiftPct": 83.0,
+      "workforceShiftPct": 53.0,
+      "mechanism": "Năng lượng mặt trời kết hợp pin BESS trở thành nguồn điện tăng trưởng nhanh nhất (IEA), trong khi AI tạo sinh – AI Agents tự động hóa quy trình văn phòng/BPO (IMF 2026) và kéo dòng vốn khổng lồ vào chip bán dẫn – trung tâm dữ liệu xanh.",
+      "evidenceTitle": "IMF (2026) AI Implications & IEA World Energy Outlook",
+      "evidenceUrl": "https://www.imf.org/en/publications/imf-notes/issues/2026/04/03/global-economic-and-financial-implications-of-artificial-intelligence-lessons-from-a-574924",
+      "futureLesson": "Lợi thế nhân công văn phòng/gia công giá rẻ bị xói mòn nhanh; quốc gia thắng cuộc phải làm chủ bộ ba Hạ tầng số – Điện sạch ổn định – Nhân lực cộng tác cùng AI.",
+      "modernAnalog": "Là trục chuyển dịch chủ đạo của thập kỷ 2026–2036: Agentic AI thay thế BPO/SaaS cũ, Trung tâm dữ liệu xanh kéo theo BESS/DPPA, và Khoảng cách AIPI phân hóa lại bản đồ giàu nghèo toàn cầu."
+    }
+  ]
+}

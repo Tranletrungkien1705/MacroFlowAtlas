@@ -1,0 +1,475 @@
+namespace MacroFlowAtlas.Models;
+
+/// <summary>
+/// Kết quả phân tích tổng hợp Ngành Dịch vụ chịu tác động từ các ngành phi dịch vụ tại một địa bàn và năm xác định.
+/// </summary>
+public class ServiceImpactAnalysisDto
+{
+    /// <summary>Mã địa bàn được phân tích.</summary>
+    public string GeoCode { get; set; } = string.Empty;
+
+    /// <summary>Tên địa bàn được phân tích.</summary>
+    public string GeoName { get; set; } = string.Empty;
+
+    /// <summary>Năm phân tích.</summary>
+    public int Year { get; set; }
+
+    /// <summary>Điểm sức khỏe Ngành Dịch vụ tổng hợp (thang 0 - 100).</summary>
+    public double ServiceHealthScore { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng YoY ước tính của Ngành Dịch vụ (%).</summary>
+    public double ServiceYoYGrowthPct { get; set; }
+
+    /// <summary>Quy mô giá trị ngành Dịch vụ tại địa bàn (tỷ USD).</summary>
+    public double ServiceGdpBillionUsd { get; set; }
+
+    /// <summary>Tỷ trọng lao động ngành Dịch vụ (%).</summary>
+    public double ServiceEmploymentSharePct { get; set; }
+
+    /// <summary>Danh sách 3 động lực thúc đẩy tích cực lớn nhất tới Dịch vụ.</summary>
+    public List<SectorDriverItemDto> TopPositiveDrivers { get; set; } = new();
+
+    /// <summary>Danh sách yếu tố rủi ro hoặc lực cản cần lưu ý đối với Dịch vụ.</summary>
+    public List<SectorDriverItemDto> TopRiskFactors { get; set; } = new();
+
+    /// <summary>Phân rã hệ số co giãn và mức đóng góp lan tỏa của toàn bộ 7 ngành phi dịch vụ.</summary>
+    public List<SectorDriverItemDto> CrossSectorElasticity { get; set; } = new();
+
+    /// <summary>Bài phân tích điều hành chuyên sâu bằng tiếng Việt.</summary>
+    public string ExecutiveNarrative { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Chi tiết mức độ dẫn dắt và co giãn của một ngành thành phần lên Ngành Dịch vụ.
+/// </summary>
+public class SectorDriverItemDto
+{
+    /// <summary>Mã ngành nguồn tác động.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Tên ngành nguồn tác động.</summary>
+    public string SectorName { get; set; } = string.Empty;
+
+    /// <summary>Mã màu đại diện ngành.</summary>
+    public string ColorHex { get; set; } = "#38bdf8";
+
+    /// <summary>Giá trị chỉ số ngành tại năm phân tích (0 - 1000).</summary>
+    public double IndexValue { get; set; }
+
+    /// <summary>Tăng trưởng của ngành (%).</summary>
+    public double GrowthRatePct { get; set; }
+
+    /// <summary>Hệ số co giãn truyền dẫn sang Ngành Dịch vụ.</summary>
+    public double ElasticityWeight { get; set; }
+
+    /// <summary>Điểm đóng góp ròng vào điểm sức khỏe Dịch vụ.</summary>
+    public double ContributionScore { get; set; }
+
+    /// <summary>Nhận định ngắn gọn về cơ chế tác động của ngành này lên Dịch vụ.</summary>
+    public string DriverInsight { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Dữ liệu chuỗi thời gian lịch sử kết hợp dự báo 10 năm (2027-2036) với dải tin cậy P10-P90.
+/// </summary>
+public class ForecastSeriesResponseDto
+{
+    /// <summary>Mã địa bàn.</summary>
+    public string GeoCode { get; set; } = string.Empty;
+
+    /// <summary>Tên địa bàn.</summary>
+    public string GeoName { get; set; } = string.Empty;
+
+    /// <summary>Mã ngành.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Tên ngành.</summary>
+    public string SectorName { get; set; } = string.Empty;
+
+    /// <summary>Kịch bản dự báo đang áp dụng: baseline, optimistic, stress.</summary>
+    public string Scenario { get; set; } = "baseline";
+
+    /// <summary>Mô tả giả định của kịch bản dự báo.</summary>
+    public string ScenarioDescription { get; set; } = string.Empty;
+
+    /// <summary>Tốc độ tăng trưởng kép hàng năm (CAGR %) giai đoạn 2027-2036.</summary>
+    public double ForecastCagrPct { get; set; }
+
+    /// <summary>Danh sách các điểm dữ liệu lịch sử và dự báo theo trình tự thời gian.</summary>
+    public List<ForecastPointDto> Points { get; set; } = new();
+}
+
+/// <summary>
+/// Một điểm quan sát hoặc dự báo trong chuỗi thời gian 10 năm.
+/// </summary>
+public class ForecastPointDto
+{
+    /// <summary>Năm quan sát hoặc dự báo.</summary>
+    public int Year { get; set; }
+
+    /// <summary>Giá trị chỉ số trung vị (P50).</summary>
+    public double IndexValue { get; set; }
+
+    /// <summary>Quy mô giá trị GDP ngành (tỷ USD).</summary>
+    public double GdpBillionUsd { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng năm (%).</summary>
+    public double GrowthRatePct { get; set; }
+
+    /// <summary>Biên tin cậy dưới P10.</summary>
+    public double P10 { get; set; }
+
+    /// <summary>Biên tin cậy trung vị P50.</summary>
+    public double P50 { get; set; }
+
+    /// <summary>Biên tin cậy trên P90.</summary>
+    public double P90 { get; set; }
+
+    /// <summary>Điểm tác động sang Ngành Dịch vụ.</summary>
+    public double ServiceImpactScore { get; set; }
+
+    /// <summary>Cờ xác định điểm thuộc giai đoạn dự báo (2027-2036).</summary>
+    public bool IsForecast { get; set; }
+}
+
+/// <summary>
+/// Báo cáo khuyến nghị đầu tư và phân tích hiệu ứng lấn át chính sách (Crowding-Out) cho từng phân ngành cụ thể.
+/// </summary>
+public class InvestmentAdvisorResponseDto
+{
+    /// <summary>Mã địa bàn được đánh giá.</summary>
+    public string GeoCode { get; set; } = string.Empty;
+
+    /// <summary>Tên địa bàn được đánh giá.</summary>
+    public string GeoName { get; set; } = string.Empty;
+
+    /// <summary>Năm đánh giá.</summary>
+    public int Year { get; set; }
+
+    /// <summary>Kịch bản áp dụng.</summary>
+    public string Scenario { get; set; } = "baseline";
+
+    /// <summary>Trọng tâm chính sách vĩ mô của địa bàn (ví dụ: Đầu tư công hạ tầng, KCN, Siết tín dụng đầu cơ).</summary>
+    public string PolicyFocusSummary { get; set; } = string.Empty;
+
+    /// <summary>Danh sách phân ngành NÊN ĐẦU TƯ (điểm hấp dẫn cao, hưởng lợi cộng hưởng chính sách).</summary>
+    public List<SubIndustryAdviceDto> TopInvest { get; set; } = new();
+
+    /// <summary>Danh sách phân ngành THEO DÕI (trung tính hoặc cần chọn lọc phân khúc ngách).</summary>
+    public List<SubIndustryAdviceDto> WatchList { get; set; } = new();
+
+    /// <summary>Danh sách phân ngành TRÁNH / BỊ LẤN ÁT (bị hút vốn hoặc siết hành lang pháp lý).</summary>
+    public List<SubIndustryAdviceDto> AvoidList { get; set; } = new();
+
+    /// <summary>Lộ trình hành động 1 - 3 năm cho nhà đầu tư / doanh nghiệp.</summary>
+    public string Roadmap1To3Years { get; set; } = string.Empty;
+
+    /// <summary>Lộ trình định vị 3 - 10 năm đón đầu xu hướng 2036.</summary>
+    public string Roadmap3To10Years { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Chi tiết đánh giá đầu tư của một phân ngành cụ thể.
+/// </summary>
+public class SubIndustryAdviceDto
+{
+    /// <summary>Mã phân ngành.</summary>
+    public string SubIndustryCode { get; set; } = string.Empty;
+
+    /// <summary>Tên phân ngành tiếng Việt.</summary>
+    public string SubIndustryName { get; set; } = string.Empty;
+
+    /// <summary>Mã nhóm ngành cha.</summary>
+    public string SectorCode { get; set; } = string.Empty;
+
+    /// <summary>Giai đoạn trưởng thành.</summary>
+    public string MaturityStage { get; set; } = string.Empty;
+
+    /// <summary>Biên lợi nhuận gộp kỳ vọng (%).</summary>
+    public double AvgMarginPct { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng dự kiến (%).</summary>
+    public double GrowthRatePct { get; set; }
+
+    /// <summary>Điểm đầu tư tổng hợp (0 - 100).</summary>
+    public double InvestmentScore { get; set; }
+
+    /// <summary>Điểm quỹ đạo kinh tế - công nghệ toàn cầu (0 - 100), phản ánh xu thế thế giới độc lập với độ trễ luật nội địa.</summary>
+    public double GlobalTrajectoryScore { get; set; }
+
+    /// <summary>Điểm hỗ trợ hoặc điều tiết từ chính sách (-100 đến +100).</summary>
+    public double PolicySupportScore { get; set; }
+
+    /// <summary>Ghi chú trung lập về giai đoạn phát triển thực tế tại địa bàn.</summary>
+    public string LocalMaturityNote { get; set; } = string.Empty;
+
+    /// <summary>Rủi ro bị lấn át nguồn lực (Thấp | Trung bình | Cao).</summary>
+    public string CrowdingOutRisk { get; set; } = string.Empty;
+
+    /// <summary>Khuyến nghị: NÊN ĐẦU TƯ | THEO DÕI TOÀN CẦU | THEO DÕI | TRÁNH / CHUYỂN ĐỔI.</summary>
+    public string Recommendation { get; set; } = string.Empty;
+
+    /// <summary>Luận giải chi tiết tác động cộng hưởng, quỹ đạo toàn cầu hoặc chuyển đổi.</summary>
+    public string Rationale { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Kết quả truy vấn toàn bộ hồ sơ tri thức kinh tế (Knowledge Dossiers) theo trụ cột, vùng và thời kỳ.
+/// </summary>
+public class DossierListResponseDto
+{
+    /// <summary>Tổng số hồ sơ phù hợp.</summary>
+    public int TotalDossiers { get; set; }
+
+    /// <summary>Danh sách các trụ cột tri thức đang có.</summary>
+    public List<string> AvailablePillars { get; set; } = new();
+
+    /// <summary>Danh sách hồ sơ tri thức toàn văn.</summary>
+    public List<EconomicKnowledgeDoc> Dossiers { get; set; } = new();
+
+    /// <summary>Danh sách tín hiệu ngành mới nổi liên quan.</summary>
+    public List<EmergingIndustrySignal> EmergingSignals { get; set; } = new();
+}
+
+/// <summary>
+/// Yêu cầu đọc hiểu toàn văn một báo cáo/bài viết kinh tế mới (không phụ thuộc danh sách keyword cứng).
+/// </summary>
+public class FullTextComprehensionRequest
+{
+    /// <summary>Tiêu đề bài báo cáo hoặc nhận định kinh tế.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Trụ cột tri thức (tùy chọn; tự suy luận nếu bỏ trống).</summary>
+    public string DomainPillar { get; set; } = string.Empty;
+
+    /// <summary>Tên tổ chức / nguồn phát hành.</summary>
+    public string EvidenceSource { get; set; } = "Báo cáo Kinh tế Mở";
+
+    /// <summary>Đường dẫn URL công khai dẫn tới nguồn.</summary>
+    public string EvidenceUrl { get; set; } = "https://www.worldbank.org/en/country/vietnam";
+
+    /// <summary>Mã địa bàn áp dụng.</summary>
+    public string GeoCode { get; set; } = "VN";
+
+    /// <summary>Năm số liệu chính.</summary>
+    public int Year { get; set; } = 2026;
+
+    /// <summary>Toàn văn nội dung báo cáo để bộ máy đọc hiểu ngữ nghĩa trích xuất động lực và cơ hội.</summary>
+    public string Content { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Kết quả phân tích đọc hiểu toàn văn hồ sơ kinh tế vừa nạp vào hệ thống.
+/// </summary>
+public class FullTextComprehensionResultDto
+{
+    /// <summary>Hồ sơ tri thức toàn văn vừa được lưu trữ.</summary>
+    public EconomicKnowledgeDoc Dossier { get; set; } = new();
+
+    /// <summary>Các tín hiệu ngành mới nổi được tổng hợp từ phân tích toàn văn.</summary>
+    public List<EmergingIndustrySignal> SynthesizedSignals { get; set; } = new();
+}
+
+/// <summary>
+/// Kết quả truy vấn từ khóa kinh tế đã chắt lọc kèm tài liệu bằng chứng liên kết.
+/// </summary>
+public class KeywordRadarResponseDto
+{
+    /// <summary>Tổng số tài liệu tri thức hiện có.</summary>
+    public int TotalDocuments { get; set; }
+
+    /// <summary>Danh sách từ khóa xếp hạng theo động lượng tăng trưởng.</summary>
+    public List<KeywordItemDto> Keywords { get; set; } = new();
+
+    /// <summary>Danh sách tài liệu tri thức liên quan.</summary>
+    public List<EconomicKnowledgeDoc> Documents { get; set; } = new();
+}
+
+/// <summary>
+/// Một từ khóa kinh tế kèm liên kết bằng chứng và phân ngành thụ hưởng.
+/// </summary>
+public class KeywordItemDto
+{
+    /// <summary>Id từ khóa.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Nội dung từ khóa.</summary>
+    public string Keyword { get; set; } = string.Empty;
+
+    /// <summary>Mã địa bàn.</summary>
+    public string GeoCode { get; set; } = string.Empty;
+
+    /// <summary>Năm ghi nhận.</summary>
+    public int Year { get; set; }
+
+    /// <summary>Tần suất xuất hiện.</summary>
+    public int Frequency { get; set; }
+
+    /// <summary>Động lượng tăng trưởng (%).</summary>
+    public double GrowthMomentumPct { get; set; }
+
+    /// <summary>Sắc thái (-100..+100).</summary>
+    public double SentimentScore { get; set; }
+
+    /// <summary>Mã phân ngành liên kết.</summary>
+    public string? LinkedSubIndustryCode { get; set; }
+
+    /// <summary>URL tài liệu gốc sinh từ khóa.</summary>
+    public string EvidenceUrl { get; set; } = string.Empty;
+
+    /// <summary>Tiêu đề tài liệu gốc.</summary>
+    public string DocumentTitle { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Yêu cầu nạp và chắt lọc bài viết / báo cáo kinh tế mới vào hệ thống tri thức.
+/// </summary>
+public class KnowledgeArticleIngestRequest
+{
+    /// <summary>Tiêu đề bài phân tích hoặc báo cáo.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Tên nguồn phát hành (World Bank, IMF, CafeF, VnEconomy...).</summary>
+    public string SourceName { get; set; } = "Báo cáo Kinh tế";
+
+    /// <summary>Đường dẫn URL bằng chứng công khai.</summary>
+    public string EvidenceUrl { get; set; } = "https://www.worldbank.org/en/country/vietnam";
+
+    /// <summary>Mã địa bàn áp dụng.</summary>
+    public string GeoCode { get; set; } = "VN";
+
+    /// <summary>Năm số liệu của bài viết.</summary>
+    public int Year { get; set; } = 2026;
+
+    /// <summary>Nội dung văn bản bài viết/báo cáo kinh tế cần AI nội bộ chắt lọc từ khóa.</summary>
+    public string Content { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Kết quả trả về sau khi chắt lọc từ khóa và phát hiện ngành mới nổi từ bài kinh tế nạp vào.
+/// </summary>
+public class KnowledgeIngestResultDto
+{
+    /// <summary>Tài liệu vừa được lưu DB.</summary>
+    public EconomicKnowledgeDoc Document { get; set; } = new();
+
+    /// <summary>Danh sách từ khóa mới được bóc tách từ văn bản.</summary>
+    public List<ExtractedKeyword> ExtractedKeywords { get; set; } = new();
+
+    /// <summary>Các tín hiệu ngành mới nổi được phát hiện hoặc củng cố.</summary>
+    public List<EmergingIndustrySignal> DetectedSignals { get; set; } = new();
+}
+
+/// <summary>
+/// Yêu cầu tạo hoặc cập nhật hàng loạt luồng chảy từ client hoặc tiến trình nạp tri thức.
+/// </summary>
+public class FlowEdgeUpsertRequest
+{
+    /// <summary>Năm hiệu lực của luồng.</summary>
+    public int Year { get; set; } = 2026;
+
+    /// <summary>Mã ngành của luồng.</summary>
+    public string SectorCode { get; set; } = "SERVICES";
+
+    /// <summary>Mã phân ngành cụ thể (tùy chọn).</summary>
+    public string? SubIndustryCode { get; set; }
+
+    /// <summary>Mã địa bàn nguồn.</summary>
+    public string SourceGeoCode { get; set; } = "VN";
+
+    /// <summary>Mã địa bàn đích.</summary>
+    public string TargetGeoCode { get; set; } = "VN-HN";
+
+    /// <summary>Vĩ độ nguồn (tùy chọn).</summary>
+    public double? SourceLat { get; set; }
+
+    /// <summary>Kinh độ nguồn (tùy chọn).</summary>
+    public double? SourceLng { get; set; }
+
+    /// <summary>Vĩ độ đích (tùy chọn).</summary>
+    public double? TargetLat { get; set; }
+
+    /// <summary>Kinh độ đích (tùy chọn).</summary>
+    public double? TargetLng { get; set; }
+
+    /// <summary>Cường độ luồng (0 - 100).</summary>
+    public double FlowIntensity { get; set; } = 75;
+
+    /// <summary>Quy mô lưu chuyển (tỷ USD).</summary>
+    public double VolumeBillionUsd { get; set; } = 12.5;
+
+    /// <summary>Tốc độ tăng trưởng luồng (%).</summary>
+    public double GrowthRatePct { get; set; } = 8.4;
+
+    /// <summary>Nhãn hướng luồng.</summary>
+    public string DirectionLabel { get; set; } = string.Empty;
+
+    /// <summary>Diễn giải nội dung dòng chảy.</summary>
+    public string Narrative { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Yêu cầu kích hoạt quét dữ liệu World Bank Open Data API.
+/// </summary>
+public class ScannerSyncRequest
+{
+    /// <summary>Danh sách mã quốc gia cần quét.</summary>
+    public List<string>? Countries { get; set; }
+
+    /// <summary>Có tự động tính lại dự báo 2027-2036 sau khi đồng bộ hay không.</summary>
+    public bool RecomputeForecastAfterSync { get; set; } = true;
+}
+
+/// <summary>
+/// Yêu cầu nạp dữ liệu chỉ số tri thức vĩ mô dạng JSON tùy chỉnh.
+/// </summary>
+public class CustomKnowledgeIngestRequest
+{
+    /// <summary>Tên nguồn nạp dữ liệu tùy chỉnh.</summary>
+    public string SourceName { get; set; } = "Custom JSON Ingest";
+
+    /// <summary>Danh sách chỉ số cần chèn hoặc cập nhật.</summary>
+    public List<CustomMetricItem> Metrics { get; set; } = new();
+}
+
+/// <summary>
+/// Một bản ghi chỉ số ngành tùy chỉnh dùng để nạp qua API Scanner.
+/// </summary>
+public class CustomMetricItem
+{
+    /// <summary>Mã địa bàn.</summary>
+    public string GeoCode { get; set; } = "VN";
+
+    /// <summary>Mã ngành.</summary>
+    public string SectorCode { get; set; } = "SERVICES";
+
+    /// <summary>Năm số liệu.</summary>
+    public int Year { get; set; } = 2026;
+
+    /// <summary>Giá trị chỉ số (0 - 1000).</summary>
+    public double IndexValue { get; set; }
+
+    /// <summary>Quy mô GDP ngành (tỷ USD).</summary>
+    public double GdpBillionUsd { get; set; }
+
+    /// <summary>Tăng trưởng năm (%).</summary>
+    public double GrowthRatePct { get; set; }
+
+    /// <summary>Tỷ trọng lao động (%).</summary>
+    public double EmploymentSharePct { get; set; }
+
+    /// <summary>Ghi chú nguồn.</summary>
+    public string SourceNote { get; set; } = "Custom Ingest";
+}
+
+/// <summary>
+/// Yêu cầu tính lại dự báo 10 năm (2027-2036) và lưu xuống DB.
+/// </summary>
+public class RecomputeForecastRequest
+{
+    /// <summary>Mã địa bàn (null để tính cho các nút trọng điểm).</summary>
+    public string? GeoCode { get; set; }
+
+    /// <summary>Kịch bản áp dụng khi lưu dự báo: baseline, optimistic, stress.</summary>
+    public string Scenario { get; set; } = "baseline";
+}

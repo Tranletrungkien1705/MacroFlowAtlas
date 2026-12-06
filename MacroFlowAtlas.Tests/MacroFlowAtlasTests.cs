@@ -1,0 +1,274 @@
+using MacroFlowAtlas.Data;
+using MacroFlowAtlas.Models;
+using MacroFlowAtlas.Services;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace MacroFlowAtlas.Tests;
+
+/// <summary>
+/// Bộ kiểm thử đơn vị và tích hợp cốt lõi cho MacroFlow Atlas:
+/// phân cấp địa lý 5 tầng (tới Xã/Phường), lưu trữ dòng chảy DB, phân tích Ngành Dịch vụ,
+/// dự báo 10 năm (2027-2036) 3 kịch bản, dòng thời gian Cổ đại -> Hiện đại và nhật ký Scanner.
+/// </summary>
+public class MacroFlowAtlasTests
+{
+    private static async Task<AppDbContext> CreateSeededContextAsync()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite("DataSource=:memory:")
+            .Options;
+
+        var db = new AppDbContext(options);
+        await db.Database.OpenConnectionAsync();
+        await DbUtil.EnsureDatabaseReadyAsync(db);
+        await MacroSeeder.SeedAsync(db);
+        return db;
+    }
+
+    [Fact]
+    public async Task GeoHierarchy_ShouldDrillDownFromWorldToWard()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var geo = new GeoHierarchyService(db);
+
+        var regions = await geo.GetNodesAsync(0, null, null, null, null, null);
+        var countries = await geo.GetNodesAsync(1, null, null, null, null, null);
+        var provinces = await geo.GetNodesAsync(2, "VN", null, null, null, null);
+        var districts = await geo.GetNodesAsync(3, "VN-HN", null, null, null, null);
+        var wards = await geo.GetNodesAsync(4, "VN-HN-CG", null, null, null, null);
+        var allWards = await geo.GetNodesAsync(4, null, null, null, null, null);
+
+        Assert.Equal(6, regions.Count);
+        Assert.Equal(16, countries.Count);
+        Assert.Equal(8, provinces.Count);
+        Assert.Equal(4, districts.Count);
+        Assert.True(wards.Count >= 3);
+        Assert.True(allWards.Count >= 32);
+
+        var breadcrumb = await geo.GetBreadcrumbAsync("VN-HN-CG-DV");
+        Assert.Equal(5, breadcrumb.Count);
+        Assert.Equal(new[] { "REG-SEA", "VN", "VN-HN", "VN-HN-CG", "VN-HN-CG-DV" }, breadcrumb.Select(x => x.Code).ToArray());
+    }
+
+    [Fact]
+    public async Task MacroFlowService_ShouldPersistAndQueryServerFlows()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var flowSvc = new MacroFlowService(db);
+
+        var initial2026 = await flowSvc.GetFlowsAsync(2026, "ALL");
+        Assert.NotEmpty(initial2026);
+
+        var saved = await flowSvc.UpsertFlowBatchAsync(new[]
+        {
+            new FlowEdgeUpsertRequest
+            {
+                Year = 2026,
+                SectorCode = "SCIENCE",
+                SourceGeoCode = "VN-HN",
+                TargetGeoCode = "VN-HN-CG-DV",
+                FlowIntensity = 95,
+                VolumeBillionUsd = 14.2,
+                GrowthRatePct = 12.8,
+                DirectionLabel = "Trung tâm R&D Hà Nội -> P. Dịch Vọng",
+                Narrative = "Kiểm thử lưu luồng AI server."
+            }
+        });
+
+        Assert.Single(saved);
+        Assert.Equal(95, saved[0].FlowIntensity);
+
+        var reloaded = await flowSvc.GetFlowsAsync(2026, "SCIENCE", level: 4, parentCode: "VN-HN-CG");
+        Assert.Contains(reloaded, x => x.TargetGeoCode == "VN-HN-CG-DV" && x.DirectionLabel.Contains("Dịch Vọng"));
+    }
+
+    [Fact]
+    public async Task ServiceImpactAnalyzer_ShouldScoreAllSevenNonServiceDrivers()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var flowSvc = new MacroFlowService(db);
+        var analyzer = new ServiceImpactAnalyzer(db, flowSvc);
+
+        var report = await analyzer.AnalyzeAsync("VN-HN-CG-DV", 2026);
+
+        Assert.Equal("VN-HN-CG-DV", report.GeoCode);
+        Assert.InRange(report.ServiceHealthScore, 10, 100);
+        Assert.Equal(7, report.CrossSectorElasticity.Count);
+        Assert.Equal(3, report.TopPositiveDrivers.Count);
+        Assert.NotEmpty(report.TopRiskFactors);
+        Assert.Contains("Dịch Vọng", report.ExecutiveNarrative);
+    }
+
+    [Fact]
+    public async Task ForecastEngine_ShouldGenerate10Years2027To2036AcrossScenarios()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var engine = new ForecastEngineService(db);
+
+        var baseline = await engine.GetForecastSeriesAsync("VN", "SERVICES", "baseline");
+        var optimistic = await engine.GetForecastSeriesAsync("VN", "SERVICES", "optimistic");
+        var stress = await engine.GetForecastSeriesAsync("VN", "SERVICES", "stress");
+
+        var fBase = baseline.Points.Where(p => p.IsForecast).ToList();
+        var fOpt = optimistic.Points.Where(p => p.IsForecast).ToList();
+        var fStress = stress.Points.Where(p => p.IsForecast).ToList();
+
+        Assert.Equal(10, fBase.Count);
+        Assert.Equal(2027, fBase.First().Year);
+        Assert.Equal(2036, fBase.Last().Year);
+        Assert.All(fBase, p => Assert.True(p.P10 <= p.P50 && p.P50 <= p.P90));
+
+        // Kịch bản lạc quan năm 2036 phải cao hơn cơ sở, cơ sở phải cao hơn kịch bản rủi ro
+        Assert.True(fOpt.Last().P50 > fBase.Last().P50);
+        Assert.True(fBase.Last().P50 > fStress.Last().P50);
+
+        int persisted = await engine.RecomputeAndPersistAsync("VN", "optimistic");
+        Assert.Equal(80, persisted); // 8 sectors * 10 years
+    }
+
+    [Fact]
+    public async Task Timeline_ShouldCoverAncientToModernAndEvents()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var flowSvc = new MacroFlowService(db);
+
+        var years = await flowSvc.GetTimelineYearsAsync();
+        Assert.Contains(-3000, years);
+        Assert.Contains(1986, years);
+        Assert.Contains(2026, years);
+        Assert.Contains(2036, years);
+
+        var ancientFlows = await flowSvc.GetFlowsAsync(-3000, "ALL");
+        Assert.NotEmpty(ancientFlows);
+
+        var events = await flowSvc.GetEventsAsync(year: 1986, geoCode: "VN");
+        Assert.Contains(events, e => e.Year == 1986 && e.Title.Contains("Đổi mới"));
+    }
+
+    [Fact]
+    public async Task ScannerService_ShouldIngestCustomKnowledgeAndLog()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var engine = new ForecastEngineService(db);
+        var scanner = new WorldKnowledgeScannerService(db, new DummyHttpClientFactory(), engine);
+
+        var log = await scanner.IngestCustomKnowledgeAsync(new CustomKnowledgeIngestRequest
+        {
+            SourceName = "UnitTest Custom Feed",
+            Metrics = new List<CustomMetricItem>
+            {
+                new()
+                {
+                    GeoCode = "VN",
+                    SectorCode = "SERVICES",
+                    Year = 2026,
+                    IndexValue = 812.5,
+                    GdpBillionUsd = 265.4,
+                    GrowthRatePct = 8.9,
+                    EmploymentSharePct = 44.2,
+                    SourceNote = "UnitTest Verified"
+                }
+            }
+        });
+
+        Assert.Equal("Success", log.Status);
+        Assert.Equal(1, log.RecordsUpdated);
+
+        var logs = await scanner.GetLogsAsync(10);
+        Assert.Contains(logs, l => l.SourceName == "UnitTest Custom Feed");
+    }
+
+    [Fact]
+    public async Task InvestmentAdvisor_ShouldFollowGlobalEconomyForCryptoAndBoostInfraLogistics()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var advisor = new InvestmentAdvisorService(db);
+
+        var advice = await advisor.EvaluateInvestmentAsync("VN", 2026, "baseline");
+
+        Assert.NotEmpty(advice.TopInvest);
+        Assert.NotEmpty(advice.WatchList);
+
+        // Tuân thủ nguyên tắc đi theo kinh tế thế giới: CRYPTO_WEB3 ở WatchList với trạng thái THEO DÕI TOÀN CẦU, không đánh giá vội là TRÁNH
+        var crypto = advice.WatchList.FirstOrDefault(x => x.SubIndustryCode == "CRYPTO_WEB3");
+        Assert.NotNull(crypto);
+        Assert.Equal("THEO DÕI TOÀN CẦU", crypto!.Recommendation);
+        Assert.True(crypto.GlobalTrajectoryScore >= 60);
+        Assert.DoesNotContain(advice.AvoidList, x => x.SubIndustryCode == "CRYPTO_WEB3");
+
+        Assert.Contains(advice.TopInvest, x => x.SubIndustryCode == "SEMICONDUCTOR" && x.InvestmentScore >= 85);
+        Assert.Contains(advice.TopInvest, x => x.SubIndustryCode == "SMART_COLD_LOGISTICS");
+        Assert.Contains(advice.TopInvest, x => x.SubIndustryCode == "INFRASTRUCTURE_HIGHWAY");
+    }
+
+    [Fact]
+    public async Task IndustryTransitionService_ShouldFilterMultiGeoAndTimeRangeWithEvidenceUrls()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var svc = new IndustryTransitionService(db);
+
+        var filtered = await svc.GetTransitionsAsync(new[] { "VN", "US", "CN" }, 2015, 2036);
+        Assert.True(filtered.Count >= 10);
+        Assert.All(filtered, t =>
+        {
+            Assert.Contains(t.GeoCode, new[] { "VN", "US", "CN" });
+            Assert.False(string.IsNullOrWhiteSpace(t.EvidenceUrl));
+            Assert.StartsWith("https://", t.EvidenceUrl);
+        });
+
+        var ancientIndustrial = await svc.GetTransitionsAsync(new[] { "US", "DE" }, 1700, 1950);
+        Assert.NotEmpty(ancientIndustrial);
+    }
+
+    [Fact]
+    public async Task KnowledgeComprehension_ShouldAnalyzeFullTextWithoutBrittleKeywords()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var svc = new KnowledgeComprehensionService(db);
+
+        // Nạp một báo cáo dùng thuật ngữ mới ("kinh tế tầm thấp", "drone vận tải hàng hóa y tế") không nằm trong bảng keyword cố định
+        var res = await svc.AnalyzeAndStoreFullTextAsync(new FullTextComprehensionRequest
+        {
+            Title = "Kinh tế Tầm thấp & Drone Vận tải Y tế Vùng sâu",
+            DomainPillar = "Công nghệ & AI",
+            EvidenceSource = "WEF Aviation Report",
+            EvidenceUrl = "https://www.weforum.org/",
+            GeoCode = "VN",
+            Year = 2026,
+            Content = "Nhu cầu vận chuyển mẫu xét nghiệm y tế tới vùng hải đảo tạo ra thị trường kinh tế tầm thấp. Dòng vốn đầu tư mạo hiểm đang chảy vào thiết bị bay không người lái tự hành kết hợp chính sách thử nghiệm hành lang bay an toàn theo chuẩn quốc tế."
+        });
+
+        Assert.Equal("Kinh tế Tầm thấp & Drone Vận tải Y tế Vùng sâu", res.Dossier.Title);
+        Assert.Contains("tầm thấp", res.Dossier.FullNarrative);
+        Assert.NotEmpty(res.Dossier.DemandDrivers);
+        Assert.NotEmpty(res.Dossier.CapitalFlowMechanism);
+        Assert.NotEmpty(res.SynthesizedSignals);
+
+        var dossiers = await svc.GetDossiersAsync(query: "tầm thấp");
+        Assert.Contains(dossiers.Dossiers, d => d.Title.Contains("Tầm thấp"));
+        Assert.True(dossiers.AvailablePillars.Count >= 5);
+    }
+
+    [Fact]
+    public async Task KnowledgePackLoader_ShouldIngestAllSixHarvestedJsonPacks()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var kbDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "KnowledgeBase"));
+        if (!Directory.Exists(kbDir)) return;
+
+        var (inserted, _, files) = await KnowledgePackLoader.LoadPacksAsync(db, kbDir);
+        Assert.Equal(6, files);
+        Assert.True(inserted >= 50);
+
+        var totalDossiers = await db.EconomicKnowledgeDocs.CountAsync();
+        var totalTransitions = await db.IndustryTransitions.CountAsync();
+        Assert.True(totalDossiers >= 55);
+        Assert.True(totalTransitions >= 50);
+    }
+
+    private sealed class DummyHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new();
+    }
+}

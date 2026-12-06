@@ -1,0 +1,643 @@
+{
+  "pillar": "Pillar 5",
+  "pillarId": "05_services_substitution_2036",
+  "title": "Động học Ngành Dịch vụ Toàn cầu, Quy luật Thay thế Ngành & Bản đồ Ngành nghề Tương lai 10 năm (2027–2036)",
+  "generatedAt": "2026-12-06T15:25:00Z",
+  "coreThesis": "Mỗi ngành không tự nhiên mất đi — luôn có một ngành khác thay thế! Trong kỷ nguyên 2027–2036, các dịch chuyển thượng nguồn ở Xây dựng, Công nghệ/AI, Năng lượng, Y tế và Thương mại không xóa bỏ việc làm ròng mà tái cấu trúc giá trị vào tầng Dịch vụ Hóa (Servicification): nơi dữ liệu, tự động hóa tác nhân, chuỗi lạnh thông minh, tuân thủ Carbon/ESG và chăm sóc tuổi thọ chiếm 70%+ biên lợi nhuận tăng thêm.",
+  "macroAnchors": {
+    "globalServicesExports2025UsdTrillion": 9.7,
+    "globalServicesExports2026ProjectedUsdTrillion": 10.0,
+    "servicesShareOfGlobalExports2025Pct": 27.0,
+    "digitallyDeliverableShareOfServicesExportsPct": 56.0,
+    "digitallyDeliverable10YrCagrPct": 7.1,
+    "servicesShareOfGlobalIntermediateInputsPct": 71.0,
+    "oecdServicesTradeReformSavingsUsdTrillionPerYear": 1.0,
+    "wefJobsDisplacedBy2030Millions": 92,
+    "wefJobsCreatedBy2030Millions": 170,
+    "wefNetJobGrowthBy2030Millions": 78,
+    "iloPaidCareShareOfGlobalEmploymentPct": 11.5,
+    "iloGlobalJobsGapMillions": 400
+  },
+  "dossiers": [
+    {
+      "id": "DOS-01",
+      "title": "Dịch vụ hóa Toàn cầu (Servicification) & Chuỗi Giá trị Vô hình 71%",
+      "upstreamDriver": "Trade & Manufacturing",
+      "targetServiceLayer": "B2B Embedded Services, Design, Data & Cross-border Digital Trade",
+      "keyMetrics": [
+        "Xuất khẩu dịch vụ toàn cầu đạt 9,7 nghìn tỷ USD năm 2025 (+8,3% YoY) và hướng tới ~10 nghìn tỷ USD năm 2026 (UNCTAD).",
+        "Tỷ trọng dịch vụ trong tổng xuất khẩu toàn cầu tăng từ 23% (2015) lên 27% (2025).",
+        "Dịch vụ chiếm 71% tổng đầu vào trung gian toàn cầu (78% ở nước phát triển, 61% ở nước đang phát triển); dịch vụ gián tiếp cấu thành ~1/3 giá trị thương mại hàng hóa.",
+        "Dịch vụ phân phối qua mạng số (Digitally Deliverable Services) đạt CAGR 7,1%/năm trong thập kỷ qua và chiếm 56% tổng xuất khẩu dịch vụ toàn cầu."
+      ],
+      "mechanismExplanation": "Sản xuất vật chất đang mất dần quyền định giá ở khâu lắp ráp thuần túy. Giá trị thặng dư dịch chuyển vào các dịch vụ nhúng trước và sau sản xuất: R&D phần mềm, thiết kế vi mạch, tài trợ chuỗi cung ứng, vận hành từ xa và dữ liệu hậu mãi. Nền kinh tế nào chỉ giữ khâu gia công mà không sở hữu tầng dịch vụ số sẽ bị kẹt ở bẫy thu nhập trung bình.",
+      "vietnamAndSeaImplication": "Việt Nam và ASEAN có lợi thế sản xuất China+1 nhưng mới tham gia mạnh ở khâu gia công; cơ hội đột phá 2027–2036 nằm ở xuất khẩu dịch vụ kỹ thuật số, thiết kế/kiểm thử bán dẫn (ATP/EDA), logistics tích hợp và phần mềm công nghiệp B2B.",
+      "evidenceSource": "UNCTAD Global Trade Update & Digital Economy",
+      "evidenceUrl": "https://unctad.org/topic/global-trade-update"
+    },
+    {
+      "id": "DOS-02",
+      "title": "Động học Việc làm WEF 2025–2032: 92 triệu mất đi, 170 triệu sinh ra (+78 triệu ròng)",
+      "upstreamDriver": "Tech / AI & Green Transition",
+      "targetServiceLayer": "AI Engineering, FinTech, Cyber Security Management & Care/Education Frontline",
+      "keyMetrics": [
+        "92 triệu việc làm bị thay thế nhưng 170 triệu việc làm mới được tạo ra đến 2030 → tăng ròng +78 triệu việc làm (WEF Future of Jobs 2025).",
+        "Nhóm tăng nhanh nhất theo %: Chuyên gia Dữ liệu lớn, Kỹ sư FinTech, Chuyên gia AI/ML, Phát triển Phần mềm, Quản lý An ninh mạng, Kỹ sư Xe tự hành/EV.",
+        "Nhóm suy giảm nhanh nhất: Hành chính văn phòng, Trợ lý hành chính, Nhập liệu, Kế toán sổ sách thủ công, CSKH tuyến 1 lặp lại."
+      ],
+      "mechanismExplanation": "Công nghệ AI tạo sinh không triệt tiêu việc làm mà phân cực hóa nhiệm vụ: các công việc xử lý thông tin rập khuôn (middle-skill routine clerical) bị thay thế bởi Agentic AI, đồng thời giải phóng nhu cầu bùng nổ ở hai cực: (1) Kiến trúc sư hệ thống AI/An ninh mạng/FinTech và (2) Dịch vụ tương tác con người bậc cao (Y tế, Giáo dục tái đào tạo, Trải nghiệm cao cấp).",
+      "vietnamAndSeaImplication": "Lực lượng BPO, kế toán nhập liệu và lập trình gia công cơ bản (junior CRUD) đối mặt áp lực thu hẹp trong 3 năm tới. Người xây dựng (builder) phải chuyển lên tầng AI Workflow Orchestration, FinTech/ERP chuyên sâu ngành và kỹ sư vận hành hạ tầng.",
+      "evidenceSource": "World Economic Forum — The Future of Jobs Report 2025",
+      "evidenceUrl": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/"
+    },
+    {
+      "id": "DOS-03",
+      "title": "Rào cản Thương mại Dịch vụ (OECD STRI) & Nút thắt Dữ liệu Xuyên biên giới",
+      "upstreamDriver": "Trade & Geopolitical Fragmentation",
+      "targetServiceLayer": "Sovereign Cloud, Localized RegTech & Cross-border Compliance Platforms",
+      "keyMetrics": [
+        "Cải cách tự do hóa dịch vụ toàn cầu chững lại; các quy định hạn chế mới vượt trội so với biện pháp mở cửa (OECD STRI).",
+        "Cải cách dịch vụ tham vọng có thể tiết kiệm tới 1 nghìn tỷ USD chi phí thương mại mỗi năm.",
+        "Digital STRI vẫn ở mức cao do yêu cầu hiện diện pháp nhân nội địa, định cư dữ liệu (data localization) và quy định viễn thông phân mảnh."
+      ],
+      "mechanismExplanation": "Khi hàng rào thuế quan hàng hóa chuyển sang rào cản phi thuế quan đối với dịch vụ số (data localization, AI governance, giấy phép thanh toán nội địa), các công ty công nghệ toàn cầu không thể dùng một sản phẩm đơn lẻ cho mọi quốc gia. Điều này tạo ra thị trường tỷ USD cho các nhà cung cấp 'Tuân thủ & Bản địa hóa Hạ tầng Dịch vụ' (Sovereign Cloud, Compliance-as-a-Service, Cross-border Tax/E-Invoice).",
+      "vietnamAndSeaImplication": "Doanh nghiệp SaaS/B2B nội địa có 'hào phòng thủ pháp lý' (regulatory moat) tự nhiên khi tích hợp sâu chuẩn hóa đơn điện tử, định danh công dân, bảo vệ dữ liệu cá nhân và thanh toán nội địa trước khi mở rộng ra ASEAN.",
+      "evidenceSource": "OECD Services Trade Restrictiveness Index (STRI)",
+      "evidenceUrl": "https://www.oecd.org/en/topics/services-trade-restrictiveness-index.html"
+    },
+    {
+      "id": "DOS-04",
+      "title": "Lạm phát Dịch vụ Dai dẳng, Già hóa Lao động & Chỉ số Sẵn sàng AI (IMF AIPI)",
+      "upstreamDriver": "Macroeconomics, Demographics & AI Capital Boom",
+      "targetServiceLayer": "Labor-saving Automation Services, B2B AI Productivity & Wealth/Care Services",
+      "keyMetrics": [
+        "Lạm phát hàng hóa đã hạ nhiệt nhưng lạm phát dịch vụ (y tế, giáo dục, khách sạn, bảo trì) neo cao dai dẳng do khan hiếm lao động và tăng lương danh nghĩa (IMF WEO).",
+        "IMF AI Preparedness Index (AIPI) đánh giá 174 nền kinh tế trên 4 trụ cột: Hạ tầng số, Vốn nhân lực, Đổi mới sáng tạo và Khung pháp lý.",
+        "Đầu tư tư nhân vào AI Stack (Data Center, chip, lưới điện) trở thành đệm đỡ tăng trưởng GDP nhưng làm phân hóa mạnh nhóm lao động kỹ năng trung bình."
+      ],
+      "mechanismExplanation": "Lạm phát dịch vụ kéo dài chính là tín hiệu giá mạnh nhất của thị trường: cung nhân lực dịch vụ đang thiếu hụt cấu trúc do già hóa dân số. Do đó, bất kỳ dịch vụ phần mềm hoặc robot nào giúp 1 nhân sự dịch vụ làm được việc của 3–5 người (trong y tế, logistics, kế toán, vận hành tòa nhà, bảo trì năng lượng) đều có quyền định giá cực cao và thời gian hoàn vốn dưới 18 tháng.",
+      "vietnamAndSeaImplication": "Chi phí nhân công tại Việt Nam và ASEAN sẽ tiếp tục tăng theo chu kỳ già hóa sau 2030. Đầu tư vào AI Agent B2B và tự động hóa quy trình dịch vụ là bài toán tối ưu biên lợi nhuận bắt buộc của doanh nghiệp vừa và nhỏ.",
+      "evidenceSource": "IMF World Economic Outlook & AI Preparedness Index",
+      "evidenceUrl": "https://www.imf.org/external/datamapper/datasets/AIPI"
+    },
+    {
+      "id": "DOS-05",
+      "title": "Kinh tế Chăm sóc (Care Economy) & Già hóa Dân số — Động cơ Việc làm Bền vững",
+      "upstreamDriver": "Healthcare & Demographic Transition",
+      "targetServiceLayer": "Long-Term Care (LTC), AgeTech, Home Healthcare & Remote Patient Monitoring",
+      "keyMetrics": [
+        "Lao động chăm sóc có lương chiếm ~11,5% tổng việc làm toàn cầu, trong đó phụ nữ chiếm 65%–75% (ILO).",
+        "Khoảng trống việc làm toàn cầu (Jobs Gap) vượt 400 triệu người; trách nhiệm chăm sóc gia đình không lương chiếm tới 80% khoảng cách việc làm theo giới tại các nước thu nhập cao.",
+        "Thị trường Long-Term Care & Elder Care toàn cầu hướng tới mốc 2,1–2,31 nghìn tỷ USD năm 2035 (CAGR 6,4%–8,3%; riêng APAC vượt 10% CAGR)."
+      ],
+      "mechanismExplanation": "Sự dịch chuyển nhân khẩu học từ 'dân số vàng' sang 'dân số già' buộc hệ thống chăm sóc chuyển từ mô hình gia đình tự phát sang công nghiệp dịch vụ chăm sóc chuyên nghiệp, chuẩn hóa và tích hợp công nghệ (cảm biến té ngã, bệnh án số, điều dưỡng tại nhà, phục hồi chức năng). Đây là ngành chống suy thoái (recession-proof) vì cầu gắn trực tiếp với sinh học tuổi thọ.",
+      "vietnamAndSeaImplication": "Việt Nam bước vào giai đoạn già hóa nhanh từ 2026–2036. Thiếu hụt nghiêm trọng cơ sở dưỡng lão chuẩn mực và hệ thống theo dõi bệnh mãn tính từ xa mở ra đại dương xanh cho chuỗi chăm sóc kết hợp AgeTech/RPM.",
+      "evidenceSource": "ILO Care Economy Brief & WHO Healthy Ageing",
+      "evidenceUrl": "https://www.ilo.org/publications/employment-intensive-investments-advancing-decent-work-care-economy"
+    },
+    {
+      "id": "DOS-06",
+      "title": "Hạ tầng Xây dựng & KCN Sinh thái Kéo theo Bùng nổ Logistics Lạnh & Thông minh",
+      "upstreamDriver": "Construction (Highways, Deep Ports, Eco-Industrial Parks) & Trade",
+      "targetServiceLayer": "Smart Cold Chain Logistics, Automated Warehousing & Port-to-Factory Orchestration",
+      "keyMetrics": [
+        "Thị trường Cold Chain Logistics toàn cầu đạt ~328–436 tỷ USD (2025), dự báo tăng lên 941 tỷ – 1,80 nghìn tỷ USD giai đoạn 2034–2035 (CAGR 12,4%–15,3%).",
+        "Khu vực Châu Á - Thái Bình Dương dẫn đầu tốc độ tăng trưởng chuỗi lạnh toàn cầu (CAGR >14%).",
+        "World Bank LPI nhấn mạnh hiệu quả thông quan số và kết nối đa phương thức quyết định năng lực cạnh tranh xuất khẩu nông sản - dược phẩm."
+      ],
+      "mechanismExplanation": "Theo quy luật lịch sử hạ tầng: đầu tư công vào đường cao tốc, cảng nước sâu và KCN luôn đi trước một chu kỳ bùng nổ dịch vụ vận tải và kho bãi giá trị gia tăng. Khi xuất khẩu chuyển từ hàng thô sang dược phẩm sinh học, thủy sản/trái cây chế biến sâu và thực phẩm tươi sống, kho bãi thô sơ bị thay thế hoàn toàn bởi kho lạnh IoT tự động kiểm soát nhiệt độ theo thời gian thực và truy xuất carbon.",
+      "vietnamAndSeaImplication": "Các trục cao tốc Bắc–Nam, cảng Lạch Huyện, Cái Mép–Thị Vải và sân bay Long Thành tạo cú hích cho dịch vụ 3PL/4PL lạnh, phần mềm quản trị vận tải TMS/WMS tích hợp hải quan số và trung tâm chiếu xạ/bảo quản nông sản.",
+      "evidenceSource": "World Bank Logistics Performance Index (LPI)",
+      "evidenceUrl": "https://lpi.worldbank.org"
+    },
+    {
+      "id": "DOS-07",
+      "title": "Thương mại Điện tử Xuyên biên giới (D2C/B2B) Xóa bỏ Trung gian Thương mại Nhiều tầng",
+      "upstreamDriver": "Trade & Digital Payments",
+      "targetServiceLayer": "Cross-border E-Commerce Enablement, Bonded Fulfillment & Localized Brand Ops",
+      "keyMetrics": [
+        "Thương mại điện tử xuyên biên giới toàn cầu đạt CAGR 13,8%–21,6% giai đoạn 2025–2035 (theo quy mô giao dịch B2C và hạ tầng số đi kèm).",
+        "UNCTAD ghi nhận dòng chảy thương mại số đang loại bỏ các tầng nhà nhập khẩu - bán buôn truyền thống, đưa nhà sản xuất tiếp cận thẳng người tiêu dùng toàn cầu.",
+        "BIS thúc đẩy hạ tầng thanh toán xuyên biên giới tức thời (fast payment linkages) giúp giảm mạnh chi phí ngoại hối cho SMEs."
+      ],
+      "mechanismExplanation": "Sàn TMĐT toàn cầu, thanh toán đa tiền tệ, kho ngoại quan thông minh và tiếp thị AI đa ngôn ngữ đang thay thế mô hình thương mại xuất nhập khẩu qua 3–4 tầng trung gian. Người thắng không chỉ là chủ sàn mà là tầng dịch vụ hỗ trợ (Enablement Stack): vận hành gian hàng AI, xử lý thuế/hải quan tự động (IOSS/DDP), hoàn trả xuyên biên giới và tài trợ vốn lưu động dựa trên dữ liệu bán hàng thực.",
+      "vietnamAndSeaImplication": "Các nhà máy gia công dệt may, nội thất, thủ công mỹ nghệ, thực phẩm khô Việt Nam có nhu cầu cấp thiết chuyển từ OEM sang bán thẳng D2C/B2B xuyên biên giới, tạo cầu lớn cho các agency công nghệ và nền tảng fulfillment.",
+      "evidenceSource": "UNCTAD E-Commerce & Digital Economy / BIS Cross-border Payments",
+      "evidenceUrl": "https://unctad.org/topic/ecommerce-and-digital-economy"
+    },
+    {
+      "id": "DOS-08",
+      "title": "Chuyển dịch Năng lượng, Điện cho AI Data Center & Sự Ra đời của Dịch vụ ESG/Carbon",
+      "upstreamDriver": "Energy & Climate Regulations (CBAM, CSRD, DPPA)",
+      "targetServiceLayer": "Carbon Accounting/Audit, ESG Compliance Tech, VPP & Clean Grid O&M",
+      "keyMetrics": [
+        "IEA Electricity 2026 & Data Centres cảnh báo nhu cầu điện của trung tâm dữ liệu AI tăng vọt, kéo theo đầu tư khổng lồ vào lưới điện, lưu trữ BESS và làm mát lỏng.",
+        "Thị trường phần mềm kế toán & kiểm toán Carbon tăng trưởng mạnh với CAGR 19,6%–22,9% (nhóm nền tảng chuyên biệt) đến 2035.",
+        "World Bank Carbon Pricing Dashboard ghi nhận số lượng cơ chế định giá carbon và thuế biên giới carbon (CBAM) mở rộng liên tục toàn cầu."
+      ],
+      "mechanismExplanation": "Khi phát thải carbon trở thành chi phí tài chính trực tiếp (thuế CBAM, điều kiện tín dụng xanh, yêu cầu Scope 3 của nhãn hàng đa quốc gia), việc đo đếm và kiểm toán phát thải chuyển từ 'báo cáo PR tự nguyện' sang 'tuân thủ kế toán bắt buộc'. Song song, năng lượng phân tán (điện mặt trời áp mái, DPPA, pin BESS, trạm sạc EV) đòi hỏi dịch vụ Nhà máy điện Ảo (VPP) và bảo trì dự đoán bằng AI.",
+      "vietnamAndSeaImplication": "Hàng chục nghìn doanh nghiệp xuất khẩu thép, xi măng, dệt may, da giày, thủy sản tại Việt Nam buộc phải mua phần mềm kiểm kê khí nhà kính (MRV) và dịch vụ kiểm toán ESG độc lập trong giai đoạn 2026–2032 để giữ đơn hàng EU/Mỹ/Nhật.",
+      "evidenceSource": "IEA Electricity 2026 & World Bank Carbon Pricing Dashboard",
+      "evidenceUrl": "https://carbonpricingdashboard.worldbank.org"
+    },
+    {
+      "id": "DOS-09",
+      "title": "AI-as-a-Service (AIaaS), An ninh mạng Quản trị (MSS) & Hạ tầng Green Data Center",
+      "upstreamDriver": "Science / Tech (Foundation Models & Sovereign Compute)",
+      "targetServiceLayer": "Vertical Agentic AI B2B, Managed Detection & Response (MDR) & AI Infra Ops",
+      "keyMetrics": [
+        "Thị trường AIaaS toàn cầu dự báo đạt CAGR 31,9%–36% giai đoạn 2025–2035 (mở rộng từ ~17–20 tỷ USD lên >280 tỷ USD vào giữa thập niên 2030).",
+        "Dịch vụ An ninh mạng Quản trị (MSS) tăng trưởng 7,8%–13,5% CAGR (từ ~40–42 tỷ USD lên 90–141 tỷ USD năm 2035) do AI làm gia tăng tấn công tự động (WEF Global Cybersecurity Outlook 2026).",
+        "WEF ghi nhận sự thiếu hụt trầm trọng nhân lực an ninh mạng khiến doanh nghiệp vừa và nhỏ phải thuê ngoài SOC/MDR."
+      ],
+      "mechanismExplanation": "Doanh nghiệp truyền thống không đủ khả năng tự huấn luyện mô hình nền tảng hay duy trì đội ngũ an ninh mạng 24/7. Họ chuyển sang tiêu thụ 'Năng lực thông minh & Bảo mật theo thuê bao' (Vertical AI Agents tích hợp ERP/CRM/MES và dịch vụ SOC/MDR tự động hóa). Bất kỳ hạ tầng AI nào mở rộng đều kéo theo nhu cầu bảo mật danh tính máy, chống rò rỉ dữ liệu và quản trị AI có trách nhiệm (OECD Responsible AI).",
+      "vietnamAndSeaImplication": "Cơ hội vàng cho các công ty phần mềm Việt chuyển từ gia công theo giờ người (man-month outsourcing) sang bán sản phẩm Vertical AI Agent và dịch vụ quản trị bảo mật/hạ tầng cloud theo doanh thu định kỳ (ARR).",
+      "evidenceSource": "WEF Global Cybersecurity Outlook 2026 & IEA Data Centres",
+      "evidenceUrl": "https://www.weforum.org/publications/global-cybersecurity-outlook-2026/"
+    },
+    {
+      "id": "DOS-10",
+      "title": "Giáo dục Số, Tái đào tạo Kỹ năng (Reskilling) & Chứng chỉ Vi mô Doanh nghiệp",
+      "upstreamDriver": "Tech Disruption & Workforce Polarization",
+      "targetServiceLayer": "Corporate AI Academies, Micro-credentialing & Vocational Tech Training",
+      "keyMetrics": [
+        "Thị trường EdTech toàn cầu dự báo tăng trưởng 15,5%–16,2% CAGR đến 2035, với phân khúc Corporate Upskilling/Reskilling dẫn đầu đà tăng.",
+        "OECD Skills Outlook 2025 & Education at a Glance 2026 nhấn mạnh khoảng cách giữa bằng cấp đại học truyền thống và tốc độ biến đổi kỹ năng thực chiến của AI/chuyển đổi xanh.",
+        "WEF Future of Jobs 2025 cho thấy phần lớn lực lượng lao động cốt lõi cần tái đào tạo liên tục về AI, dữ liệu, an ninh mạng và tư duy hệ thống."
+      ],
+      "mechanismExplanation": "Mô hình giáo dục 'học 4 năm đại học dùng cho 40 năm sự nghiệp' đã phá sản. Doanh nghiệp và người lao động chuyển sang mô hình học tập liên tục (lifelong learning) với gia sư AI cá nhân hóa, phòng lab mô phỏng thực hành (bán dẫn, tự động hóa, y tế, ESG) và chứng chỉ vi mô gắn trực tiếp với năng suất công việc.",
+      "vietnamAndSeaImplication": "Việt Nam cần đào tạo hàng chục nghìn kỹ sư bán dẫn, AI, kỹ thuật viên năng lượng tái tạo và tái đào tạo lao động văn phòng/nhà máy. EdTech B2B gắn với tuyển dụng và đánh giá năng lực thực tế có tỷ lệ giữ chân cao hơn EdTech đại trà.",
+      "evidenceSource": "OECD Skills Outlook 2025",
+      "evidenceUrl": "https://www.oecd.org/en/publications/oecd-skills-outlook-2025_2069b275-en.html"
+    },
+    {
+      "id": "DOS-11",
+      "title": "Du lịch Trải nghiệm Cao cấp, Chăm sóc Sức khỏe & Kinh tế Tuổi thọ (Wellness & Longevity)",
+      "upstreamDriver": "Wealth Accumulation, Urban Stress & Health Consciousness",
+      "targetServiceLayer": "Wellness Retreats, Longevity Clinics, Regenerative Tourism & MICE",
+      "keyMetrics": [
+        "Thị trường Wellness Tourism tăng trưởng 9,3%–11,4% CAGR (hướng tới quy mô ~2,4–3,9 nghìn tỷ USD năm 2035); Luxury Experiential Travel tăng 7,4%–7,9% CAGR.",
+        "UN Tourism (UNWTO) World Tourism Barometer cho thấy sự phục hồi vượt mức trước đại dịch và sự dịch chuyển chi tiêu từ mua sắm hàng hiệu sang trải nghiệm cá nhân hóa và sức khỏe.",
+        "Tầng lớp trung lưu cao cấp và HNWI tại châu Á gia tăng nhu cầu du lịch kết hợp khám tầm soát sức khỏe, phục hồi tinh thần và di sản bản địa."
+      ],
+      "mechanismExplanation": "Khi hàng hóa vật chất trở nên thừa mứa và đại trà nhờ sản xuất tự động, giá trị khan hiếm chuyển sang 'thời gian chất lượng, sức khỏe thể chất-tinh thần và trải nghiệm độc bản không thể sao chép số'. Tour du lịch giá rẻ rập khuôn đang mất biên lợi nhuận vào tay các hệ sinh thái nghỉ dưỡng chữa lành, du lịch y tế (medical wellness) và MICE xanh.",
+      "vietnamAndSeaImplication": "Việt Nam sở hữu đường bờ biển dài, núi cao, văn hóa đa dạng và chi phí y tế cạnh tranh — cực kỳ phù hợp phát triển cụm du lịch chăm sóc sức khỏe, nghỉ dưỡng dài ngày (silver nomads) và hội nghị quốc tế cao cấp.",
+      "evidenceSource": "UN Tourism (UNWTO) World Tourism Barometer",
+      "evidenceUrl": "https://www.e-unwto.org/loi/wtobarometereng"
+    },
+    {
+      "id": "DOS-12",
+      "title": "Y tế Từ xa (Telehealth), Theo dõi Bệnh nhân Từ xa (RPM) & Robotics Dịch vụ (RaaS)",
+      "upstreamDriver": "Healthcare Decentralization & Industrial Labor Scarcity",
+      "targetServiceLayer": "Virtual Care Platforms, AI Diagnostics, IoT RPM & Robotics-as-a-Service",
+      "keyMetrics": [
+        "Thị trường Telehealth / Virtual Care toàn cầu dự báo đạt CAGR 14,8%–24,7% đến 2035; riêng phân khúc Remote Patient Monitoring (RPM) đạt CAGR 19,8%–25,0%.",
+        "Robotics-as-a-Service (RaaS) tăng trưởng 18,0%–25,5% CAGR giai đoạn 2025–2035 nhờ chuyển đổi từ chi phí đầu tư CapEx sang thuê bao OpEx.",
+        "WHO nhấn mạnh y tế số là đòn bẩy bắt buộc để giảm quá tải bệnh viện tuyến trên và mở rộng chăm sóc người cao tuổi."
+      ],
+      "mechanismExplanation": "Cả bệnh viện lẫn nhà máy/kho vận đều gặp cùng một bài toán: chi phí đầu tư thiết bị ban đầu lớn và thiếu chuyên gia vận hành. Telehealth/RPM giải phóng giường bệnh bằng cách đưa chẩn đoán AI và cảm biến về nhà bệnh nhân; còn RaaS biến robot kho vận, robot vệ sinh, robot điều dưỡng thành dịch vụ trả phí theo giờ/lượt, giúp SME dễ dàng tiếp cận.",
+      "vietnamAndSeaImplication": "Mô hình kết hợp phòng khám số + thiết bị đeo theo dõi mãn tính tại nhà và dịch vụ cho thuê robot/tự động hóa kho bãi theo ca sẽ bùng nổ mạnh từ 2028 khi chi phí phần cứng IoT và robot giảm sâu.",
+      "evidenceSource": "WHO Digital Health & Healthy Ageing",
+      "evidenceUrl": "https://www.who.int/news/item/17-09-2024-promoting-healthy-ageing-in-digital-world"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "TRN-01",
+      "fromIndustry": "BPO Nhập liệu, Hành chính Văn phòng & CSKH Tuyến 1 Thủ công",
+      "toIndustry": "Dịch vụ AI Tác nhân (Agentic AI B2B) & Điều phối Quy trình Tự động",
+      "substitutionLaw": "Tự động hóa tác vụ nhận thức lặp lại thay thế lao động nhập liệu thành kiến trúc sư quy trình AI và quản trị ngoại lệ.",
+      "driverCluster": "Tech / Science",
+      "capitalShiftPct": 84.0,
+      "workforceShiftPct": 53.0,
+      "timeHorizon": "2025–2034",
+      "mechanism": "AI tạo sinh và hệ thống đa tác nhân (Multi-Agent) xử lý trực tiếp hóa đơn, email, hỗ trợ khách hàng và tổng hợp dữ liệu ERP với chi phí biên tiệm cận 0.",
+      "downstreamServiceImpact": "Doanh nghiệp chuyển ngân sách thuê ngoài nhân sự sang thuê bao nền tảng AI Agent, tích hợp dữ liệu nội bộ và kiểm soát chất lượng đầu ra.",
+      "actionablePlaybook": "Không xây chatbot chung chung; hãy xây Vertical AI Agents giải quyết trọn vẹn quy trình nghiệp vụ (Kế toán, Tuyển dụng, Hải quan, CSKH đa kênh) tích hợp sẵn vào hệ thống cốt lõi.",
+      "evidenceSource": "World Economic Forum — The Future of Jobs Report 2025",
+      "evidenceUrl": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/"
+    },
+    {
+      "id": "TRN-02",
+      "fromIndustry": "Kho bãi Thủ công, Vận tải Phân mảnh & Chợ Đầu mối Lạnh Lạc hậu",
+      "toIndustry": "Logistics Chuỗi lạnh Thông minh & Fulfillment Đa phương thức IoT",
+      "substitutionLaw": "Hạ tầng giao thông cứng (cao tốc, cảng nước sâu) luôn kích hoạt chu kỳ thay thế vận tải manh mún bằng chuỗi cung ứng lạnh tự động.",
+      "driverCluster": "Construction + Trade",
+      "capitalShiftPct": 72.0,
+      "workforceShiftPct": 56.0,
+      "timeHorizon": "2026–2035",
+      "mechanism": "Các tuyến cao tốc, cảng nước sâu và tiêu chuẩn kiểm dịch xuất khẩu khắt khe (dược phẩm, nông sản tươi) loại bỏ kho bãi không kiểm soát nhiệt độ và thiếu truy xuất số.",
+      "downstreamServiceImpact": "Bùng nổ cầu về phần mềm WMS/TMS cảm biến lạnh, dịch vụ 3PL/4PL tích hợp thông quan tự động và bảo trì hệ thống làm lạnh công nghiệp.",
+      "actionablePlaybook": "Đầu tư phần mềm điều phối chuỗi lạnh thời gian thực, tối ưu lộ trình xe lạnh bằng AI hoặc phát triển trạm trung chuyển lạnh tại các nút giao KCN - cảng biển.",
+      "evidenceSource": "World Bank Logistics Performance Index (LPI)",
+      "evidenceUrl": "https://lpi.worldbank.org"
+    },
+    {
+      "id": "TRN-03",
+      "fromIndustry": "Thương mại Trung gian Nhiều tầng & Xuất khẩu OEM Thuần túy",
+      "toIndustry": "Thương mại Điện tử Xuyên biên giới D2C/B2B & Enablement Stack",
+      "substitutionLaw": "Số hóa thanh toán và logistics xuyên biên giới xóa bỏ tầng trung gian thương mại để đưa nhà sản xuất kết nối trực tiếp cầu toàn cầu.",
+      "driverCluster": "Trade + Digital Finance",
+      "capitalShiftPct": 75.0,
+      "workforceShiftPct": 54.0,
+      "timeHorizon": "2025–2035",
+      "mechanism": "Sàn TMĐT toàn cầu, thanh toán đa tiền tệ tức thời và kho ngoại quan cho phép hàng hóa đi thẳng từ nhà máy tới người mua cuối tại Mỹ/EU/ASEAN.",
+      "downstreamServiceImpact": "Nhu cầu khổng lồ cho dịch vụ vận hành gian hàng đa sàn, tự động hóa thuế/hải quan DDP, tiếp thị bản địa hóa bằng AI và tài trợ chuỗi cung ứng.",
+      "actionablePlaybook": "Xây dựng nền tảng SaaS hỗ trợ SME xuất khẩu xuyên biên giới (tuân thủ hải quan, đồng bộ tồn kho đa kho ngoại quan, tối ưu quảng cáo AI).",
+      "evidenceSource": "UNCTAD E-Commerce and Digital Economy",
+      "evidenceUrl": "https://unctad.org/topic/ecommerce-and-digital-economy"
+    },
+    {
+      "id": "TRN-04",
+      "fromIndustry": "Báo cáo CSR Tự nguyện & Đánh giá Thủ công bằng Bảng tính",
+      "toIndustry": "Dịch vụ Kiểm toán Carbon, Tuân thủ CBAM & Phần mềm Quản trị ESG",
+      "substitutionLaw": "Luật hóa phát thải xuyên biên giới biến ESG từ hoạt động truyền thông sang hạ tầng kế toán và kiểm toán bắt buộc.",
+      "driverCluster": "Energy + Trade Regulation",
+      "capitalShiftPct": 78.0,
+      "workforceShiftPct": 44.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Cơ chế điều chỉnh biên giới carbon (CBAM), chuẩn báo cáo CSRD và tín dụng xanh buộc doanh nghiệp xuất khẩu phải đo kiểm phát thải Scope 1-2-3 có chứng thực kiểm toán.",
+      "downstreamServiceImpact": "Hình thành ngành dịch vụ mới gồm phần mềm MRV tự động thu thập dữ liệu năng lượng/hóa đơn, đơn vị thẩm định độc lập (VVB) và sàn giao dịch tín chỉ carbon.",
+      "actionablePlaybook": "Phát triển phần mềm kiểm kê phát thải chuyên biệt cho ngành xuất khẩu (thép, dệt may, thủy sản, logistics) kết nối trực tiếp dữ liệu điện/nhiên liệu và xuất hồ sơ chuẩn CBAM.",
+      "evidenceSource": "World Bank Carbon Pricing Dashboard",
+      "evidenceUrl": "https://carbonpricingdashboard.worldbank.org"
+    },
+    {
+      "id": "TRN-05",
+      "fromIndustry": "Chăm sóc Người cao tuổi Tự phát tại Gia đình & Bệnh viện Quá tải Nội trú",
+      "toIndustry": "Dịch vụ Chăm sóc Dài hạn (LTC), Kinh tế Bạc & Y tế Từ xa RPM",
+      "substitutionLaw": "Già hóa dân số và tỷ lệ phụ thuộc tăng cao đẩy chăm sóc sức khỏe ra khỏi tường bệnh viện thành mạng lưới dịch vụ tại nhà và cộng đồng.",
+      "driverCluster": "Healthcare + Demographics",
+      "capitalShiftPct": 70.0,
+      "workforceShiftPct": 49.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Thiếu nhân lực điều dưỡng và chi phí nằm viện đắt đỏ thúc đẩy y tế dự phòng, theo dõi chỉ số sinh tồn qua IoT/wearables, khám bệnh từ xa và viện dưỡng lão chuẩn hóa.",
+      "downstreamServiceImpact": "Mở rộng nhanh chuỗi chăm sóc tại nhà chuẩn y khoa, nền tảng kết nối điều dưỡng, phần mềm RPM cảnh báo sớm cho người bệnh mãn tính và bảo hiểm tuổi thọ.",
+      "actionablePlaybook": "Kết hợp phần mềm quản lý sức khỏe gia đình/RPM với mạng lưới phòng khám cộng đồng và dịch vụ phục hồi chức năng tại nhà cho nhóm trung lưu cao tuổi.",
+      "evidenceSource": "ILO Care Economy Brief",
+      "evidenceUrl": "https://www.ilo.org/publications/employment-intensive-investments-advancing-decent-work-care-economy"
+    },
+    {
+      "id": "TRN-06",
+      "fromIndustry": "Đào tạo Đại học Dài hạn Cứng nhắc & Trung tâm Tin học/Ngoại ngữ Truyền thống",
+      "toIndustry": "Giáo dục Số Tái đào tạo Kỹ năng (Reskilling), AI Academies & Chứng chỉ Vi mô",
+      "substitutionLaw": "Chu kỳ công nghệ ngắn hơn chu kỳ bằng cấp buộc đào tạo chuyển sang học tập liên tục gắn với năng suất thực tế.",
+      "driverCluster": "Tech + Labor Market",
+      "capitalShiftPct": 68.0,
+      "workforceShiftPct": 47.0,
+      "timeHorizon": "2025–2035",
+      "mechanism": "Tốc độ lỗi thời kỹ năng do AI và tự động hóa khiến doanh nghiệp chi mạnh hơn cho đào tạo nội bộ (B2B Upskilling) và chứng chỉ thực hành ngắn hạn.",
+      "downstreamServiceImpact": "Chuyển dịch doanh thu giáo dục sang nền tảng học tập thích ứng AI, mô phỏng thực hành nghề công nghệ cao (bán dẫn, tự động hóa, cloud) và hệ thống đánh giá kỹ năng.",
+      "actionablePlaybook": "Xây dựng học viện số B2B hoặc nền tảng thực hành mô phỏng (AI/Data/ESG/Semiconductor) bán theo gói doanh nghiệp kèm chứng chỉ năng lực gắn tuyển dụng.",
+      "evidenceSource": "OECD Skills Outlook 2025",
+      "evidenceUrl": "https://www.oecd.org/en/publications/oecd-skills-outlook-2025_2069b275-en.html"
+    },
+    {
+      "id": "TRN-07",
+      "fromIndustry": "Đội ngũ IT Nội bộ Nhỏ lẻ & Bảo mật Chu vi Truyền thống",
+      "toIndustry": "Dịch vụ An ninh mạng Quản trị (MSSP/MDR) & Phòng thủ AI Tự động",
+      "substitutionLaw": "Tấn công mạng bằng AI vượt quá năng lực phòng thủ thủ công của SME, ép buộc chuyển sang dịch vụ giám sát bảo mật thuê ngoài 24/7.",
+      "driverCluster": "Science / Cloud Infrastructure",
+      "capitalShiftPct": 77.0,
+      "workforceShiftPct": 42.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Hạ tầng đa đám mây, làm việc từ xa và lỗ hổng từ các mô hình AI nội bộ mở rộng bề mặt tấn công; khan hiếm chuyên gia an ninh mạng làm chi phí tự nuôi đội ngũ quá đắt.",
+      "downstreamServiceImpact": "Tăng trưởng ổn định mô hình thuê bao MDR (Managed Detection & Response), kiểm thử xâm nhập liên tục (PTaaS) và bảo mật dữ liệu AI doanh nghiệp.",
+      "actionablePlaybook": "Cung cấp gói dịch vụ giám sát SOC tích hợp AI và tuân thủ an toàn thông tin theo thuê bao tháng cho doanh nghiệp tài chính, y tế, thương mại điện tử và sản xuất.",
+      "evidenceSource": "WEF Global Cybersecurity Outlook 2026",
+      "evidenceUrl": "https://www.weforum.org/publications/global-cybersecurity-outlook-2026/"
+    },
+    {
+      "id": "TRN-08",
+      "fromIndustry": "Bán lẻ Du lịch Đại trà Giá rẻ & Tham quan Thụ động",
+      "toIndustry": "Du lịch Trải nghiệm Cao cấp, Chăm sóc Sức khỏe (Wellness) & Longevity",
+      "substitutionLaw": "Khi hàng hóa phổ thông bão hòa, sức mua dịch chuyển sang trải nghiệm cá nhân hóa, phục hồi sức khỏe và tuổi thọ.",
+      "driverCluster": "Services + Wealth Demographics",
+      "capitalShiftPct": 65.0,
+      "workforceShiftPct": 39.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Nhóm khách hàng trung lưu cao cấp, HNWI và du khách lớn tuổi (Silver Travelers) sẵn sàng trả phí gấp 3–5 lần cho kỳ nghỉ tái tạo năng lượng, ẩm thực bản địa và tầm soát y tế.",
+      "downstreamServiceImpact": "Cơ hội cho nền tảng thiết kế hành trình cá nhân hóa bằng AI, vận hành khu nghỉ dưỡng chăm sóc sức khỏe, MICE xanh và kết hợp dịch vụ y khoa cao cấp.",
+      "actionablePlaybook": "Xây dựng phần mềm vận hành & cá nhân hóa trải nghiệm cho phân khúc boutique wellness resort, medical tourism và chuỗi dịch vụ concierge cao cấp.",
+      "evidenceSource": "UN Tourism (UNWTO) World Tourism Barometer",
+      "evidenceUrl": "https://www.e-unwto.org/loi/wtobarometereng"
+    },
+    {
+      "id": "TRN-09",
+      "fromIndustry": "Mua sắm Thiết bị Công nghiệp Đứt đoạn (CapEx) & Lao động Phổ thông Nhà máy/Kho",
+      "toIndustry": "Robotics-as-a-Service (RaaS) & Dịch vụ Bảo trì Tự động hóa Nhà máy",
+      "substitutionLaw": "Khan hiếm lao động công nghiệp chuyển robot từ tài sản vốn nặng nề (CapEx) thành dịch vụ thuê bao linh hoạt (OpEx).",
+      "driverCluster": "Industry + Construction",
+      "capitalShiftPct": 74.0,
+      "workforceShiftPct": 51.0,
+      "timeHorizon": "2027–2036",
+      "mechanism": "Giá cảm biến, thị giác máy và cánh tay robot giảm nhanh giúp nhà cung cấp cho thuê robot theo giờ vận hành hoặc sản lượng, kèm phần mềm điều phối đội robot (Fleet Ops).",
+      "downstreamServiceImpact": "Mở ra phân khúc tích hợp hệ thống (System Integrator), phần mềm quản trị đội robot kho/nhà máy, và dịch vụ bảo trì dự đoán (Predictive Maintenance).",
+      "actionablePlaybook": "Phát triển lớp phần mềm điều phối, giám sát hiệu suất OEE và tích hợp robot kho vận/vệ sinh công nghiệp theo mô hình thuê bao cho KCN và trung tâm logistics.",
+      "evidenceSource": "OECD — Governing with Artificial Intelligence / Industrial Transformation",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-sub-issues/artificial-intelligence.html"
+    },
+    {
+      "id": "TRN-10",
+      "fromIndustry": "Tín dụng Ngân hàng Thế chấp Cứng nhắc & Thanh toán Giấy tờ Chậm chạp",
+      "toIndustry": "Tài chính Nhúng (Embedded Finance), Tài trợ Chuỗi cung ứng Số & Cross-border FinTech",
+      "substitutionLaw": "Dữ liệu giao dịch thời gian thực trên nền tảng SaaS/TMĐT thay thế tài sản đảm bảo truyền thống trong cấp vốn lưu động.",
+      "driverCluster": "Economy + Trade",
+      "capitalShiftPct": 76.0,
+      "workforceShiftPct": 45.0,
+      "timeHorizon": "2025–2035",
+      "mechanism": "Hóa đơn điện tử, dữ liệu đơn hàng sàn TMĐT và vận đơn logistics cho phép chấm điểm tín dụng AI tức thời và giải ngân tự động ngay trong phần mềm vận hành doanh nghiệp.",
+      "downstreamServiceImpact": "Biến mọi nền tảng SaaS quản lý bán hàng, kế toán, logistics thành kênh phân phối thanh toán, bảo hiểm và tín dụng chuỗi cung ứng.",
+      "actionablePlaybook": "Tích hợp chấm điểm dòng tiền, đối soát hóa đơn điện tử và tài trợ hóa đơn (e-factoring) vào các nền tảng ERP/WMS/POS phục vụ SMEs.",
+      "evidenceSource": "BIS — Cross-border Payments & Digital Finance",
+      "evidenceUrl": "https://www.bis.org/publ/bppdf/bispap167.pdf"
+    },
+    {
+      "id": "TRN-11",
+      "fromIndustry": "Trung tâm Dữ liệu Làm mát Khí Cũ & Vận hành Lưới điện Một chiều",
+      "toIndustry": "Dịch vụ Vận hành Green Data Center (Liquid Cooling), Pin BESS & Nhà máy Điện Ảo (VPP)",
+      "substitutionLaw": "Cơn khát điện của AI biến hạ tầng số thành ngành tiêu thụ năng lượng đặc biệt, kéo theo dịch vụ tối ưu điện sạch và làm mát mật độ cao.",
+      "driverCluster": "Energy + Construction + Tech",
+      "capitalShiftPct": 81.0,
+      "workforceShiftPct": 43.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Cụm GPU AI tạo mật độ nhiệt gấp nhiều lần máy chủ truyền thống và đòi hỏi điện 24/7 không phát thải, buộc hạ tầng phải dùng làm mát lỏng, lưu trữ BESS và điều độ tải thông minh.",
+      "downstreamServiceImpact": "Tăng mạnh nhu cầu dịch vụ thiết kế MEP chuyên dụng DC, bảo trì pin lưu trữ BESS, phần mềm quản trị lưới điện phân tán (VPP/DERMS) và mua bán điện trực tiếp (DPPA).",
+      "actionablePlaybook": "Xây dựng phần mềm giám sát hiệu suất năng lượng (PUE/EMS), điều phối pin BESS và quản lý hợp đồng mua bán điện tái tạo trực tiếp cho KCN và Data Center.",
+      "evidenceSource": "IEA — Data Centres and Data Transmission Networks & Electricity 2026",
+      "evidenceUrl": "https://www.iea.org/energy-system/buildings/data-centres"
+    },
+    {
+      "id": "TRN-12",
+      "fromIndustry": "Khai thác Tài nguyên Tuyến tính & Xử lý Rác thải Chôn lấp",
+      "toIndustry": "Dịch vụ Kinh tế Tuần hoàn, Logistics Ngược (Reverse Logistics) & Tái chế Pin/Vật liệu",
+      "substitutionLaw": "Chi phí nguyên liệu tới hạn và quy định trách nhiệm mở rộng của nhà sản xuất (EPR) biến phế thải thành dòng nguyên liệu thứ cấp có truy xuất số.",
+      "driverCluster": "Industry + Energy + Policy",
+      "capitalShiftPct": 67.0,
+      "workforceShiftPct": 38.0,
+      "timeHorizon": "2026–2036",
+      "mechanism": "Luật EPR, Hộ chiếu Sản phẩm Số (Digital Product Passport) và làn sóng pin xe điện hết vòng đời tạo ra chuỗi dịch vụ thu gom, phân loại AI, tái chế và cấp chứng chỉ tuần hoàn.",
+      "downstreamServiceImpact": "Phát triển sàn giao dịch phụ phẩm công nghiệp, phần mềm truy xuất vòng đời vật liệu (DPP) và dịch vụ logistics ngược thu hồi bao bì/pin/thiết bị điện tử.",
+      "actionablePlaybook": "Phát triển nền tảng SaaS quản lý tuân thủ EPR, hộ chiếu sản phẩm số và kết nối nguồn cung phế liệu công nghiệp chuẩn hóa cho nhà máy tái chế.",
+      "evidenceSource": "OECD Circular Economy Policies and Country Studies",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-sub-issues/circular-economy-policies-and-country-studies.html"
+    }
+  ],
+  "futureIndustries2036": [
+    {
+      "rank": 1,
+      "name": "Dịch vụ AI Tác nhân B2B & Hạ tầng AI-as-a-Service (Vertical Agentic AI & Cloud AI)",
+      "sectorCode": "SCIENCE",
+      "replacesIndustry": "Phần mềm SaaS nhập liệu thủ công, BPO vận hành văn phòng & CSKH tuyến 1",
+      "tenYearCagrPct": 32.5,
+      "globalScore": 96.4,
+      "entryModelsForBuilder": [
+        "Vertical AI Agent SaaS cho chuỗi nghiệp vụ khép kín (Kế toán-Thuế, Chuỗi cung ứng, Y tế, Pháp chế)",
+        "AI Middleware & RAG/Orchestration Studio cho doanh nghiệp vừa và lớn dùng dữ liệu nội bộ an toàn",
+        "AI Operations & Evaluation-as-a-Service (giám sát độ chính xác, chi phí token và tuân thủ)"
+      ],
+      "skillsAndCapitalNeeded": "Vốn khởi đầu thấp-trung bình; đòi hỏi kiến trúc hệ thống AI đa tác nhân, am hiểu sâu quy trình nghiệp vụ ngành (domain moat) và tích hợp API ERP/CRM/hóa đơn điện tử.",
+      "roadmap1to3Y": "2027–2029: Tập trung vào các 'điểm đau' dữ liệu cấu trúc (đối soát hóa đơn, hỗ trợ CSKH, tự động hóa kiểm thử/báo cáo) với ROI rõ rệt trong 30–60 ngày; thu phí thuê bao theo đầu ra (outcome-based pricing).",
+      "roadmap3to10Y": "2030–2036: Mở rộng thành hệ điều hành tự trị liên doanh nghiệp (multi-agent enterprise network) và xuất khẩu giải pháp ngành sang ASEAN/Nhật Bản/châu Âu.",
+      "evidenceUrl": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/"
+    },
+    {
+      "rank": 2,
+      "name": "Dịch vụ Kiểm toán Carbon, Tuân thủ CBAM & Phần mềm Quản trị ESG (Carbon/ESG Tech)",
+      "sectorCode": "ENERGY",
+      "replacesIndustry": "Báo cáo CSR thủ công trên Excel & Tư vấn môi trường phân mảnh không dữ liệu thực",
+      "tenYearCagrPct": 21.8,
+      "globalScore": 93.8,
+      "entryModelsForBuilder": [
+        "Nền tảng MRV & Kiểm kê khí nhà kính Scope 1-2-3 tự động đọc dữ liệu hóa đơn điện, nhiên liệu, vận đơn",
+        "Công cụ tính thuế phát thải xuyên biên giới (CBAM/EUDR Compliance) cho nhà máy xuất khẩu",
+        "Sàn kết nối thẩm định độc lập & tối ưu danh mục tín chỉ carbon doanh nghiệp"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp-trung bình; cần kiến thức chuẩn GHG Protocol/ISO 14064/CBAM, kỹ năng dữ liệu công nghiệp (IoT/ERP) và liên kết đối tác thẩm định quốc tế.",
+      "roadmap1to3Y": "2027–2029: Chiếm lĩnh tệp khách hàng nhà máy xuất khẩu (thép, xi măng, dệt may, gỗ, thủy sản) đang bị đối tác EU/Mỹ ép nộp báo cáo phát thải.",
+      "roadmap3to10Y": "2030–2036: Tích hợp vào hệ thống tài trợ tín dụng xanh ngân hàng và vận hành giao dịch tín chỉ carbon doanh nghiệp xuyên biên giới.",
+      "evidenceUrl": "https://carbonpricingdashboard.worldbank.org"
+    },
+    {
+      "rank": 3,
+      "name": "Y tế Từ xa, Theo dõi Bệnh nhân Từ xa (RPM) & Chẩn đoán AI",
+      "sectorCode": "HEALTHCARE",
+      "replacesIndustry": "Khám chữa bệnh hoàn toàn trực tiếp tại phòng khám giấy tờ & Theo dõi hậu phẫu thủ công",
+      "tenYearCagrPct": 21.2,
+      "globalScore": 92.5,
+      "entryModelsForBuilder": [
+        "Nền tảng Remote Patient Monitoring (RPM) kết nối thiết bị đeo/IoT theo dõi tiểu đường, tim mạch, huyết áp",
+        "AI Triage & Trợ lý Bệnh án Điện tử (EMR Copilot) cho chuỗi phòng khám tư và bệnh viện",
+        "Phòng khám số chuyên khoa mãn tính kết hợp giao thuốc tận nhà theo thuê bao"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình; đòi hỏi tuân thủ bảo mật dữ liệu y tế, tiêu chuẩn liên thông HL7/FHIR, tích hợp phần cứng cảm biến và mạng lưới bác sĩ đối tác.",
+      "roadmap1to3Y": "2027–2029: Triển khai EMR Copilot giảm tải cho bác sĩ và gói theo dõi bệnh mãn tính/hậu phẫu cho nhóm khách hàng thu nhập trung bình-cao.",
+      "roadmap3to10Y": "2030–2036: Liên kết trực tiếp với công ty bảo hiểm sức khỏe (trả phí theo hiệu quả phòng bệnh) và mở rộng hệ sinh thái y tế số quốc gia.",
+      "evidenceUrl": "https://www.who.int/news/item/17-09-2024-promoting-healthy-ageing-in-digital-world"
+    },
+    {
+      "rank": 4,
+      "name": "Robotics-as-a-Service (RaaS) & Điều phối Tự động hóa Kho vận/Nhà máy",
+      "sectorCode": "INDUSTRY",
+      "replacesIndustry": "Lao động bốc xếp/lắp ráp thủ công & Mô hình bán đứt thiết bị CapEx cứng nhắc",
+      "tenYearCagrPct": 21.0,
+      "globalScore": 91.2,
+      "entryModelsForBuilder": [
+        "Phần mềm Fleet Management & Tích hợp hệ thống robot AMR/AGV cho kho thương mại điện tử và nhà máy",
+        "Dịch vụ cho thuê robot theo ca/sản lượng (RaaS) cho khâu đóng gói, palletizing và vệ sinh công nghiệp",
+        "Dịch vụ Bảo trì Dự đoán (Predictive Maintenance) bằng cảm biến rung/nhiệt và AI"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình-cao (nếu sở hữu phần cứng) hoặc vốn trung bình (nếu làm tầng phần mềm điều phối & bảo trì); cần kỹ sư cơ điện tử, ROS2 và thị giác máy.",
+      "roadmap1to3Y": "2027–2029: Làm tầng tích hợp phần mềm + bảo trì cho các KCN FDI và kho 3PL lớn tại Việt Nam/ASEAN.",
+      "roadmap3to10Y": "2030–2036: Chuẩn hóa mô hình RaaS trả phí theo kiện hàng/giờ chạy, mở rộng sang robot dịch vụ tòa nhà, bệnh viện và nông nghiệp.",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-sub-issues/artificial-intelligence.html"
+    },
+    {
+      "rank": 5,
+      "name": "Thương mại Điện tử Xuyên biên giới (Cross-border D2C/B2B) & Enablement Stack",
+      "sectorCode": "SERVICES",
+      "replacesIndustry": "Xuất nhập khẩu trung gian nhiều tầng & Thương mại bán buôn truyền thống thiếu dữ liệu",
+      "tenYearCagrPct": 17.5,
+      "globalScore": 90.6,
+      "entryModelsForBuilder": [
+        "SaaS tự động hóa vận hành đa sàn toàn cầu (Amazon, TikTok Shop Global, Shopee/Lazada, B2B) + AI bản địa hóa nội dung",
+        "Dịch vụ thông quan số, tính thuế DDP và quản lý kho ngoại quan đa quốc gia",
+        "Mạng lưới thương hiệu D2C ngách sản xuất tại Việt Nam/ASEAN bán thẳng thị trường OECD"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp-trung bình; cần năng lực tăng trưởng số (performance marketing AI), kết nối API sàn/hãng vận chuyển và quản trị dòng tiền đa ngoại tệ.",
+      "roadmap1to3Y": "2027–2029: Phục vụ nhà máy xuất khẩu Việt Nam chuyển dịch từ OEM sang B2B/D2C xuyên biên giới; tối ưu quy trình chứng từ và vận hành kho ngoại quan.",
+      "roadmap3to10Y": "2030–2036: Sở hữu chuỗi thương hiệu tiêu dùng khu vực kết hợp tài trợ vốn lưu động nhúng dựa trên dữ liệu doanh số thời gian thực.",
+      "evidenceUrl": "https://unctad.org/topic/ecommerce-and-digital-economy"
+    },
+    {
+      "rank": 6,
+      "name": "Dịch vụ Hạ tầng Green Data Center, Làm mát Lỏng & Năng lượng Sạch cho AI (VPP/BESS)",
+      "sectorCode": "ENERGY",
+      "replacesIndustry": "Trung tâm dữ liệu làm mát khí hiệu suất thấp & Lưới điện hóa thạch một chiều",
+      "tenYearCagrPct": 18.2,
+      "globalScore": 89.9,
+      "entryModelsForBuilder": [
+        "Phần mềm tối ưu năng lượng Data Center (DCIM/EMS) và quản trị lưu trữ pin BESS/DPPA",
+        "Dịch vụ kỹ thuật lắp đặt, vận hành làm mát lỏng (Liquid Cooling) và bảo trì trạm biến áp/pin công nghiệp",
+        "Nền tảng Nhà máy điện Ảo (Virtual Power Plant - VPP) gom tải điện mặt trời áp mái + pin cho KCN"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình-cao; đòi hỏi kỹ sư điện-nhiệt lạnh công nghiệp, am hiểu quy định DPPA/lưới điện và chuẩn bảo mật hạ tầng.",
+      "roadmap1to3Y": "2027–2029: Tập trung vào phần mềm quản trị năng lượng nhà máy/KCN và tích hợp hệ thống lưu trữ BESS kết hợp điện mặt trời áp mái.",
+      "roadmap3to10Y": "2030–2036: Tham gia chuỗi cung ứng vận hành và cung cấp điện sạch theo giờ (24/7 CFE) cho cụm trung tâm dữ liệu AI khu vực Đông Nam Á.",
+      "evidenceUrl": "https://www.iea.org/energy-system/buildings/data-centres"
+    },
+    {
+      "rank": 7,
+      "name": "Giáo dục Số Tái đào tạo Kỹ năng (Corporate Reskilling EdTech & AI Workforce Labs)",
+      "sectorCode": "SERVICES",
+      "replacesIndustry": "Đào tạo lý thuyết dài hạn chậm cập nhật & Trung tâm dạy kỹ năng văn phòng cũ",
+      "tenYearCagrPct": 15.8,
+      "globalScore": 88.7,
+      "entryModelsForBuilder": [
+        "Nền tảng B2B Upskilling & Đánh giá kỹ năng AI/Data/Cloud gắn trực tiếp với KPI công việc",
+        "Phòng Lab mô phỏng trực tuyến đào tạo kỹ sư bán dẫn, tự động hóa, ESG và an ninh mạng",
+        "Hệ thống cấp chứng chỉ vi mô (Micro-credentials) kết nối trực tiếp bộ phận tuyển dụng doanh nghiệp"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp-trung bình; cần sư phạm ứng dụng AI, công nghệ đánh giá năng lực (skills graph) và mạng lưới chuyên gia ngành.",
+      "roadmap1to3Y": "2027–2029: Đánh vào nhu cầu cấp bách của doanh nghiệp cần nâng cấp nhân sự hiện hữu sử dụng AI và đáp ứng chuẩn vận hành mới.",
+      "roadmap3to10Y": "2030–2036: Trở thành hạ tầng học tập suốt đời (Lifelong Learning Platform) được doanh nghiệp và cơ quan nghề nghiệp bảo trợ theo thuê bao.",
+      "evidenceUrl": "https://www.oecd.org/en/publications/oecd-skills-outlook-2025_2069b275-en.html"
+    },
+    {
+      "rank": 8,
+      "name": "Logistics Lạnh & Thông minh (Smart Cold Chain & Automated Fulfillment)",
+      "sectorCode": "SERVICES",
+      "replacesIndustry": "Kho bãi thủ công, vận tải rời rạc thiếu kiểm soát nhiệt độ & chuỗi cung ứng nhiều thất thoát",
+      "tenYearCagrPct": 13.8,
+      "globalScore": 88.1,
+      "entryModelsForBuilder": [
+        "Nền tảng SaaS WMS/TMS chuyên biệt chuỗi lạnh (giám sát cảm biến IoT, cảnh báo đứt gãy nhiệt, tối ưu tuyến)",
+        "Dịch vụ trung chuyển lạnh & đóng gói chuẩn xuất khẩu (nông thủy sản, dược phẩm sinh học) gần cảng/cao tốc",
+        "Nền tảng sàn kết nối tải lạnh hai chiều giảm tỷ lệ xe chạy rỗng"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp (nếu làm SaaS/sàn kết nối) đến cao (nếu đầu tư kho lạnh); đòi hỏi am hiểu quy chuẩn GDP/HACCP và tích hợp IoT/hải quan.",
+      "roadmap1to3Y": "2027–2029: Triển khai phần mềm giám sát chuỗi lạnh + tối ưu đội xe cho doanh nghiệp xuất khẩu nông thủy sản, thực phẩm F&B và phân phối dược phẩm.",
+      "roadmap3to10Y": "2030–2036: Kết nối mạng lưới kho lạnh tự động dọc hành lang cao tốc-cảng biển Việt Nam & tiểu vùng Mekong tích hợp tài chính chuỗi cung ứng.",
+      "evidenceUrl": "https://lpi.worldbank.org"
+    },
+    {
+      "rank": 9,
+      "name": "Dịch vụ An ninh mạng Quản trị (MSSP/MDR) & Bảo mật Hệ thống AI",
+      "sectorCode": "SCIENCE",
+      "replacesIndustry": "Bảo mật cài đặt thụ động một lần & Đội ngũ IT kiêm nhiệm thiếu giám sát 24/7",
+      "tenYearCagrPct": 12.2,
+      "globalScore": 87.4,
+      "entryModelsForBuilder": [
+        "Dịch vụ SOC/MDR thuê ngoài tự động hóa bằng AI cho doanh nghiệp vừa và lớn",
+        "AI Security & Data Loss Prevention (chống rò rỉ dữ liệu nhạy cảm khi nhân viên dùng LLM, bảo vệ AI Agents)",
+        "Kiểm thử xâm nhập tự động liên tục (Continuous Pentesting & Compliance Audit)"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình; yêu cầu đội ngũ chuyên gia an ninh mạng nòng cốt, quy trình phản ứng sự cố chuẩn quốc tế và công nghệ SIEM/SOAR tích hợp AI.",
+      "roadmap1to3Y": "2027–2029: Cung cấp dịch vụ giám sát bảo mật và khóa rò rỉ dữ liệu AI cho khối ngân hàng, bảo hiểm, thương mại điện tử và nhà máy thông minh.",
+      "roadmap3to10Y": "2030–2036: Mở rộng dịch vụ bảo mật OT/IoT cho hạ tầng năng lượng, khu công nghiệp và cung cấp MSSP xuyên biên giới.",
+      "evidenceUrl": "https://www.weforum.org/publications/global-cybersecurity-outlook-2026/"
+    },
+    {
+      "rank": 10,
+      "name": "Tài chính Nhúng (Embedded Finance) & Tài trợ Chuỗi cung ứng Số (SCF)",
+      "sectorCode": "ECONOMY",
+      "replacesIndustry": "Quy trình vay thế chấp giấy tờ chậm chạp & Thanh toán ngoại tệ qua nhiều ngân hàng đại lý",
+      "tenYearCagrPct": 15.0,
+      "globalScore": 86.8,
+      "entryModelsForBuilder": [
+        "Hạ tầng API chấm điểm tín dụng dòng tiền & bao thanh toán điện tử (e-Factoring) nhúng vào ERP/WMS/TMĐT",
+        "Giải pháp quản trị ngân quỹ, đối soát đa kênh và thanh toán B2B xuyên biên giới chi phí thấp",
+        "Nền tảng bảo hiểm tham số (Parametric Insurance) tự động bồi thường theo dữ liệu thời tiết/vận đơn"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình-cao; cần năng lực kỹ thuật FinTech bảo mật cao, mô hình rủi ro dữ liệu thay thế (alternative data) và giấy phép/đối tác ngân hàng.",
+      "roadmap1to3Y": "2027–2029: Tập trung vào bài toán đối soát tự động, quản lý dòng tiền và kết nối tài trợ hóa đơn cho nhà cung cấp trong chuỗi KCN/bán lẻ.",
+      "roadmap3to10Y": "2030–2036: Vận hành mạng lưới thanh toán và tín dụng chuỗi cung ứng xuyên biên giới ASEAN gắn liền chuẩn hóa đơn số và truy xuất hàng hóa.",
+      "evidenceUrl": "https://www.bis.org/publ/bppdf/bispap167.pdf"
+    },
+    {
+      "rank": 11,
+      "name": "Kinh tế Bạc & Dịch vụ Chăm sóc Dài hạn Tích hợp AgeTech (Long-Term Care)",
+      "sectorCode": "HEALTHCARE",
+      "replacesIndustry": "Chăm sóc người già tự phát thiếu chuyên môn & Mô hình viện dưỡng lão khép kín truyền thống",
+      "tenYearCagrPct": 10.5,
+      "globalScore": 85.9,
+      "entryModelsForBuilder": [
+        "Chuỗi dịch vụ chăm sóc tại nhà & trung tâm dưỡng lão ban ngày (Daycare) chuẩn hóa quy trình y khoa",
+        "Nền tảng AgeTech kết nối điều dưỡng, cảm biến cảnh báo té ngã không xâm lấn và theo dõi sinh tồn",
+        "Dịch vụ phục hồi chức năng, dinh dưỡng cá nhân hóa và thiết kế nhà ở an toàn cho người cao tuổi"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình; đòi hỏi chuẩn hóa đào tạo nhân lực điều dưỡng, vận hành dịch vụ con người tinh tế và phần mềm điều phối/IoT đơn giản dễ dùng.",
+      "roadmap1to3Y": "2027–2029: Xây dựng chuẩn dịch vụ chăm sóc tại nhà và trung tâm phục hồi chức năng đô thị kết hợp ứng dụng quản lý cho con cái đi làm xa.",
+      "roadmap3to10Y": "2030–2036: Nhân rộng mô hình nhượng quyền/liên kết bất động sản dưỡng lão và gói bảo hiểm chăm sóc dài hạn tại Việt Nam & khu vực.",
+      "evidenceUrl": "https://www.ilo.org/publications/employment-intensive-investments-advancing-decent-work-care-economy"
+    },
+    {
+      "rank": 12,
+      "name": "RegTech, Pháp chế AI & Dịch vụ Tuân thủ Dữ liệu Xuyên biên giới",
+      "sectorCode": "ECONOMY",
+      "replacesIndustry": "Tư vấn tuân thủ thủ công, rà soát hợp đồng chậm chạp & Thử sai pháp lý tốn kém",
+      "tenYearCagrPct": 16.4,
+      "globalScore": 84.7,
+      "entryModelsForBuilder": [
+        "AI Legal/Compliance Copilot rà soát hợp đồng, kiểm tra tuân thủ bảo vệ dữ liệu cá nhân (PDPD/GDPR) và luật AI",
+        "Nền tảng tự động hóa tuân thủ thuế/hóa đơn/hải quan đa quốc gia (vượt rào cản Digital STRI)",
+        "Dịch vụ kiểm định AI Có trách nhiệm (Responsible AI Audit) theo chuẩn OECD/EU AI Act"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp; cần kết hợp kỹ sư NLP/LLM chính xác cao (kiểm soát trích dẫn nguồn) và chuyên gia pháp lý-thuế đa khu vực pháp lý.",
+      "roadmap1to3Y": "2027–2029: Giải quyết bài toán tuân thủ dữ liệu, hóa đơn điện tử, thuế và rà soát hợp đồng thương mại cho doanh nghiệp mở rộng khu vực.",
+      "roadmap3to10Y": "2030–2036: Trở thành lớp chứng nhận tuân thủ AI và dữ liệu bắt buộc cho doanh nghiệp tham gia chuỗi cung ứng toàn cầu.",
+      "evidenceUrl": "https://www.oecd.org/en/publications/oecd-due-diligence-guidance-for-responsible-ai_c86bf4be-en.html"
+    },
+    {
+      "rank": 13,
+      "name": "Du lịch Trải nghiệm Cao cấp, Chăm sóc Sức khỏe & Tuổi thọ (Wellness & Longevity Tourism)",
+      "sectorCode": "SERVICES",
+      "replacesIndustry": "Tour du lịch đại trà giá rẻ biên mỏng & Khách sạn chỉ bán phòng thuần túy",
+      "tenYearCagrPct": 10.4,
+      "globalScore": 83.6,
+      "entryModelsForBuilder": [
+        "Hệ sinh thái nghỉ dưỡng phục hồi sức khỏe (Medical Wellness, Detox, Longevity Retreats) kết hợp khám tầm soát",
+        "Nền tảng AI thiết kế hành trình độc bản & vận hành Concierge cho nhóm HNWI và du khách MICE xanh",
+        "Mô hình lưu trú dài ngày cho chuyên gia làm việc từ xa & người nghỉ hưu quốc tế (Silver Nomads)"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình (nếu làm nền tảng/vận hành asset-light) đến cao (nếu phát triển bất động sản nghỉ dưỡng); cần tiêu chuẩn dịch vụ hiếu khách xuất sắc và liên kết y tế.",
+      "roadmap1to3Y": "2027–2029: Hợp tác với resort/bệnh viện quốc tế hiện hữu để đóng gói sản phẩm du lịch y tế - chăm sóc sức khỏe và MICE chuyên đề.",
+      "roadmap3to10Y": "2030–2036: Phát triển thương hiệu chuỗi lưu trú chăm sóc tuổi thọ bản địa thu hút dòng khách chi tiêu cao từ Đông Bắc Á, châu Âu và Úc.",
+      "evidenceUrl": "https://www.e-unwto.org/loi/wtobarometereng"
+    },
+    {
+      "rank": 14,
+      "name": "Dịch vụ Kinh tế Tuần hoàn, Logistics Ngược & Hộ chiếu Sản phẩm Số (Circular & Reverse Logistics)",
+      "sectorCode": "INDUSTRY",
+      "replacesIndustry": "Chuỗi cung ứng tuyến tính 'khai thác-dùng-vứt bỏ' & Thu gom phế liệu phi chính thức",
+      "tenYearCagrPct": 12.6,
+      "globalScore": 82.4,
+      "entryModelsForBuilder": [
+        "Nền tảng phần mềm tuân thủ Trách nhiệm Mở rộng của Nhà sản xuất (EPR) & Hộ chiếu Sản phẩm Số (DPP)",
+        "Dịch vụ logistics ngược thu hồi, phân loại bằng AI và tái chế bao bì, linh kiện điện tử, pin EV",
+        "Sàn giao dịch B2B nguyên liệu tái chế và phụ phẩm công nghiệp có chứng nhận truy xuất"
+      ],
+      "skillsAndCapitalNeeded": "Vốn thấp-trung bình (lớp SaaS/sàn B2B) đến cao (nhà máy phân loại); cần am hiểu quy định EPR trong nước và tiêu chuẩn xuất khẩu EU.",
+      "roadmap1to3Y": "2027–2029: Cung cấp phần mềm quản lý nghĩa vụ EPR và sàn kết nối thu gom bao bì/phế liệu chuẩn hóa cho doanh nghiệp FMCG và KCN.",
+      "roadmap3to10Y": "2030–2036: Vận hành mạng lưới logistics ngược và tái chế pin/vật liệu giá trị cao khi làn sóng xe điện và thiết bị năng lượng bước vào chu kỳ thay thế.",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-sub-issues/circular-economy-policies-and-country-studies.html"
+    },
+    {
+      "rank": 15,
+      "name": "Dịch vụ Kỹ thuật Công nghệ Cao, Thiết kế/Kiểm thử Bán dẫn & Tích hợp Nhà máy Thông minh",
+      "sectorCode": "SCIENCE",
+      "replacesIndustry": "Lắp ráp điện tử thâm dụng lao động giá trị gia tăng thấp & Gia công phần mềm theo giờ người",
+      "tenYearCagrPct": 14.2,
+      "globalScore": 81.9,
+      "entryModelsForBuilder": [
+        "Dịch vụ thiết kế vi mạch (IC Design), kiểm thử-đóng gói (ATP Engineering) và phần mềm nhúng AI biên (Edge AI)",
+        "Giải pháp MES/Digital Twin cho nhà máy sản xuất chính xác và bán dẫn",
+        "Dịch vụ hiệu chuẩn, bảo trì thiết bị phòng sạch và quản trị chuỗi cung ứng linh kiện chính xác"
+      ],
+      "skillsAndCapitalNeeded": "Vốn trung bình-cao; đòi hỏi đội ngũ kỹ sư tinh nhuệ (vi mạch, nhúng, tự động hóa) và hệ thống chứng nhận chất lượng khắt khe.",
+      "roadmap1to3Y": "2027–2029: Tham gia khâu thiết kế ứng dụng, kiểm thử, phần mềm nhúng và hệ thống MES cho các nhà máy FDI đang dịch chuyển sang Việt Nam/ASEAN.",
+      "roadmap3to10Y": "2030–2036: Sở hữu IP lõi (IP cores, nền tảng Digital Twin công nghiệp) để chuyển từ bán công kỹ sư sang thu phí bản quyền và dịch vụ vòng đời.",
+      "evidenceUrl": "https://www.oecd.org/en/topics/services-trade-restrictiveness-index.html"
+    }
+  ]
+}
