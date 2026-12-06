@@ -99,30 +99,30 @@ static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState see
 
 var seedState = app.Services.GetRequiredService<DatabaseSeedState>();
 
-// Luôn đảm bảo schema DDL (CREATE TABLE / ALTER TABLE) hoàn tất đồng bộ trước app.Run() để không bao giờ gặp lỗi 42P01
-await EnsureSchemaAsync(app.Services, app.Logger);
-
 if (DbUtil.IsPostgres(resolvedConn))
 {
-    // Trên Render Free + Neon PostgreSQL: mở cổng HTTP ngay sau DDL và chạy seed nặng trên nền
+    // Trên Render Free + Neon PostgreSQL: mở cổng HTTP ngay lập tức (<1s) để tránh Port-Scan Timeout khi rolling deploy,
+    // sau đó chạy DDL + Seed an toàn dưới pg_advisory_lock trên nền.
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         _ = Task.Run(async () =>
         {
             try
             {
+                await EnsureSchemaAsync(app.Services, app.Logger);
                 await SeedDataAsync(app.Services, seedState, app.Logger);
             }
             catch (Exception ex)
             {
                 seedState.MarkFailed(ex.Message);
-                app.Logger.LogError(ex, "Lỗi khi seed dữ liệu PostgreSQL trên nền.");
+                app.Logger.LogError(ex, "Lỗi khi khởi tạo lược đồ/seed dữ liệu PostgreSQL trên nền.");
             }
         });
     });
 }
 else
 {
+    await EnsureSchemaAsync(app.Services, app.Logger);
     await SeedDataAsync(app.Services, seedState, app.Logger);
 }
 
