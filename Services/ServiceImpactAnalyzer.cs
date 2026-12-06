@@ -45,8 +45,12 @@ public class ServiceImpactAnalyzer : IServiceImpactAnalyzer
         int year,
         CancellationToken ct = default)
     {
-        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
-        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, ct);
+        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
+        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code.ToUpper() == code, ct);
+        if (node != null)
+        {
+            code = node.Code;
+        }
         var geoName = node?.Name ?? code;
 
         var sectors = await _db.Sectors.AsNoTracking()

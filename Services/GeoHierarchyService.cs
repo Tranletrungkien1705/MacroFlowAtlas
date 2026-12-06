@@ -37,8 +37,8 @@ public class GeoHierarchyService : IGeoHierarchyService
 
         if (!string.IsNullOrWhiteSpace(parentCode))
         {
-            var normalizedParent = parentCode.Trim();
-            query = query.Where(x => x.ParentCode == normalizedParent);
+            var normalizedParent = parentCode.Trim().ToUpperInvariant();
+            query = query.Where(x => x.ParentCode != null && x.ParentCode.ToUpper() == normalizedParent);
         }
 
         if (minLat.HasValue && maxLat.HasValue && minLng.HasValue && maxLng.HasValue)
@@ -58,19 +58,19 @@ public class GeoHierarchyService : IGeoHierarchyService
     public async Task<List<GeoNode>> GetBreadcrumbAsync(string geoCode, CancellationToken ct = default)
     {
         var chain = new List<GeoNode>();
-        var currentCode = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+        var currentCode = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         while (!string.IsNullOrWhiteSpace(currentCode) && visited.Add(currentCode))
         {
             var node = await _db.GeoNodes.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Code == currentCode, ct);
+                .FirstOrDefaultAsync(x => x.Code.ToUpper() == currentCode, ct);
             if (node == null)
             {
                 break;
             }
             chain.Add(node);
-            currentCode = node.ParentCode ?? string.Empty;
+            currentCode = node.ParentCode?.Trim().ToUpperInvariant() ?? string.Empty;
         }
 
         chain.Reverse();

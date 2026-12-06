@@ -11,6 +11,7 @@ namespace MacroFlowAtlas.Services;
 /// </summary>
 public class ForecastEngineService : IForecastEngineService
 {
+    private static readonly SemaphoreSlim _recomputeLock = new(1, 1);
     private readonly AppDbContext _db;
 
     /// <summary>
@@ -29,39 +30,70 @@ public class ForecastEngineService : IForecastEngineService
         string scenario = "baseline",
         CancellationToken ct = default)
     {
-        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
         var sec = string.IsNullOrWhiteSpace(sectorCode) || sectorCode.Equals("ALL", StringComparison.OrdinalIgnoreCase)
             ? "SERVICES"
             : sectorCode.Trim().ToUpperInvariant();
         var normScenario = NormalizeScenario(scenario);
 
-        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, ct);
+        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code.ToUpper() == code, ct);
         if (node == null)
         {
             node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == "VN", ct);
             code = node?.Code ?? "VN";
         }
+        else
+        {
+            code = node.Code;
+        }
 
         var sector = await _db.Sectors.AsNoTracking().FirstOrDefaultAsync(x => x.Code == sec, ct);
 
-        // Lấy dữ liệu lịch sử (ưu tiên giai đoạn hiện đại >= 1986 để biểu đồ 10 năm rõ xu hướng, nếu thiếu thì lấy từ chuỗi cha)
-        var rawHistory = await _db.SectorAnnualMetrics.AsNoTracking()
-            .Where(x => x.GeoCode == code && x.SectorCode == sec && !x.IsForecast && x.Year <= 2026)
-            .OrderBy(x => x.Year)
-            .ToListAsync(ct);
+        // Lấy dữ liệu lịch sử (nếu địa bàn cấp con chưa có chuỗi năm, đi ngược toàn bộ cây ParentCode để kế thừa)
+        var rawHistory = new List<SectorAnnualMetric>();
+        string historyGeo = code;
+        var currentNode = node;
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (rawHistory.Count == 0 && !string.IsNullOrWhiteSpace(node?.ParentCode))
+        while (!string.IsNullOrWhiteSpace(historyGeo) && visited.Add(historyGeo))
         {
             rawHistory = await _db.SectorAnnualMetrics.AsNoTracking()
-                .Where(x => x.GeoCode == node.ParentCode && x.SectorCode == sec && !x.IsForecast && x.Year <= 2026)
+                .Where(x => x.GeoCode.ToUpper() == historyGeo.ToUpper() && x.SectorCode == sec && !x.IsForecast && x.Year <= 2026)
                 .OrderBy(x => x.Year)
                 .ToListAsync(ct);
+
+            if (rawHistory.Count > 0)
+            {
+                break;
+            }
+
+            if (currentNode == null || !currentNode.Code.Equals(historyGeo, StringComparison.OrdinalIgnoreCase))
+            {
+                currentNode = await _db.GeoNodes.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Code.ToUpper() == historyGeo.ToUpper(), ct);
+            }
+
+            if (!string.IsNullOrWhiteSpace(currentNode?.ParentCode))
+            {
+                historyGeo = currentNode.ParentCode.Trim().ToUpperInvariant();
+            }
+            else
+            {
+                var lastDash = historyGeo.LastIndexOf('-');
+                historyGeo = lastDash > 0 ? historyGeo[..lastDash] : string.Empty;
+            }
         }
 
-        // Tính hệ số lan tỏa từ Khoa học & Kinh tế của địa bàn năm 2026
+        // Tính hệ số lan tỏa từ Khoa học, Kinh tế & Năng lượng (ưu tiên chính địa bàn, fallback về historyGeo)
         var driverMetrics = await _db.SectorAnnualMetrics.AsNoTracking()
-            .Where(x => x.GeoCode == code && x.Year == 2026 && (x.SectorCode == "SCIENCE" || x.SectorCode == "ECONOMY" || x.SectorCode == "ENERGY"))
+            .Where(x => x.GeoCode.ToUpper() == code && x.Year == 2026 && (x.SectorCode == "SCIENCE" || x.SectorCode == "ECONOMY" || x.SectorCode == "ENERGY"))
             .ToListAsync(ct);
+        if (driverMetrics.Count == 0 && !string.IsNullOrWhiteSpace(historyGeo) && !historyGeo.Equals(code, StringComparison.OrdinalIgnoreCase))
+        {
+            driverMetrics = await _db.SectorAnnualMetrics.AsNoTracking()
+                .Where(x => x.GeoCode.ToUpper() == historyGeo.ToUpper() && x.Year == 2026 && (x.SectorCode == "SCIENCE" || x.SectorCode == "ECONOMY" || x.SectorCode == "ENERGY"))
+                .ToListAsync(ct);
+        }
         double crossSectorSpillover = driverMetrics.Count > 0
             ? driverMetrics.Average(x => x.GrowthRatePct) * 0.14
             : 0.75;
@@ -113,85 +145,110 @@ public class ForecastEngineService : IForecastEngineService
         string scenario = "baseline",
         CancellationToken ct = default)
     {
-        var normScenario = NormalizeScenario(scenario);
-        var sectors = await _db.Sectors.AsNoTracking().Select(s => s.Code).ToListAsync(ct);
-
-        List<string> targetGeos;
-        if (!string.IsNullOrWhiteSpace(geoCode))
+        await _recomputeLock.WaitAsync(ct);
+        try
         {
-            targetGeos = new List<string> { geoCode.Trim() };
-        }
-        else
-        {
-            targetGeos = await _db.GeoNodes.AsNoTracking()
-                .Where(g => g.Level <= 2)
-                .Select(g => g.Code)
-                .ToListAsync(ct);
-        }
+            var normScenario = NormalizeScenario(scenario);
+            var sectors = await _db.Sectors.AsNoTracking().Select(s => s.Code).ToListAsync(ct);
 
-        int affected = 0;
-
-        foreach (var gCode in targetGeos)
-        {
-            var driverMetrics = await _db.SectorAnnualMetrics.AsNoTracking()
-                .Where(x => x.GeoCode == gCode && x.Year == 2026 && (x.SectorCode == "SCIENCE" || x.SectorCode == "ECONOMY"))
-                .ToListAsync(ct);
-            double spillover = driverMetrics.Count > 0 ? driverMetrics.Average(x => x.GrowthRatePct) * 0.14 : 0.7;
-
-            foreach (var sec in sectors)
+            List<string> targetGeos;
+            if (!string.IsNullOrWhiteSpace(geoCode))
             {
-                var history = await _db.SectorAnnualMetrics.AsNoTracking()
-                    .Where(x => x.GeoCode == gCode && x.SectorCode == sec && !x.IsForecast && x.Year >= 1986 && x.Year <= 2026)
-                    .OrderBy(x => x.Year)
+                targetGeos = new List<string> { geoCode.Trim().ToUpperInvariant() };
+            }
+            else
+            {
+                targetGeos = await _db.GeoNodes.AsNoTracking()
+                    .Where(g => g.Level <= 2)
+                    .Select(g => g.Code)
                     .ToListAsync(ct);
+            }
 
-                if (history.Count == 0) continue;
+            // Nạp toàn bộ dữ liệu 1986-2036 cho tất cả targetGeos trong 1 truy vấn duy nhất (thay vì ~480 truy vấn tuần tự)
+            var allMetrics = await _db.SectorAnnualMetrics
+                .Where(x => targetGeos.Contains(x.GeoCode) && x.Year >= 1986 && x.Year <= 2036)
+                .ToListAsync(ct);
 
-                var projected = Compute10YearForecast(history, sec, normScenario, spillover);
-                var existingForecasts = await _db.SectorAnnualMetrics
-                    .Where(x => x.GeoCode == gCode && x.SectorCode == sec && x.Year >= 2027 && x.Year <= 2036)
-                    .ToListAsync(ct);
+            var byGeo = allMetrics
+                .GroupBy(x => x.GeoCode, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
 
-                var byYear = existingForecasts.ToDictionary(x => x.Year);
+            int affected = 0;
 
-                foreach (var fp in projected)
+            foreach (var gCode in targetGeos)
+            {
+                if (!byGeo.TryGetValue(gCode, out var geoRows)) continue;
+
+                var driverMetrics = geoRows
+                    .Where(x => x.Year == 2026 && (x.SectorCode == "SCIENCE" || x.SectorCode == "ECONOMY"))
+                    .ToList();
+                double spillover = driverMetrics.Count > 0 ? driverMetrics.Average(x => x.GrowthRatePct) * 0.14 : 0.7;
+
+                var bySector = geoRows
+                    .GroupBy(x => x.SectorCode, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+                foreach (var sec in sectors)
                 {
-                    if (byYear.TryGetValue(fp.Year, out var row))
+                    if (!bySector.TryGetValue(sec, out var secRows)) continue;
+
+                    var history = secRows
+                        .Where(x => !x.IsForecast && x.Year >= 1986 && x.Year <= 2026)
+                        .OrderBy(x => x.Year)
+                        .ToList();
+
+                    if (history.Count == 0) continue;
+
+                    var projected = Compute10YearForecast(history, sec, normScenario, spillover);
+                    var byYear = secRows
+                        .Where(x => x.Year >= 2027 && x.Year <= 2036)
+                        .ToDictionary(x => x.Year);
+
+                    foreach (var fp in projected)
                     {
-                        row.IndexValue = fp.P50;
-                        row.GdpBillionUsd = fp.GdpBillionUsd;
-                        row.GrowthRatePct = fp.GrowthRatePct;
-                        row.ServiceImpactScore = fp.ServiceImpactScore;
-                        row.ConfidenceLow = fp.P10;
-                        row.ConfidenceHigh = fp.P90;
-                        row.IsForecast = true;
-                        row.SourceNote = $"Holt-Winters ({normScenario})";
-                    }
-                    else
-                    {
-                        _db.SectorAnnualMetrics.Add(new SectorAnnualMetric
+                        if (byYear.TryGetValue(fp.Year, out var row))
                         {
-                            GeoCode = gCode,
-                            SectorCode = sec,
-                            Year = fp.Year,
-                            IndexValue = fp.P50,
-                            GdpBillionUsd = fp.GdpBillionUsd,
-                            GrowthRatePct = fp.GrowthRatePct,
-                            EmploymentSharePct = history.Last().EmploymentSharePct,
-                            ServiceImpactScore = fp.ServiceImpactScore,
-                            IsForecast = true,
-                            ConfidenceLow = fp.P10,
-                            ConfidenceHigh = fp.P90,
-                            SourceNote = $"Holt-Winters ({normScenario})"
-                        });
+                            row.IndexValue = fp.P50;
+                            row.GdpBillionUsd = fp.GdpBillionUsd;
+                            row.GrowthRatePct = fp.GrowthRatePct;
+                            row.ServiceImpactScore = fp.ServiceImpactScore;
+                            row.ConfidenceLow = fp.P10;
+                            row.ConfidenceHigh = fp.P90;
+                            row.IsForecast = true;
+                            row.SourceNote = $"Holt-Winters ({normScenario})";
+                        }
+                        else
+                        {
+                            var created = new SectorAnnualMetric
+                            {
+                                GeoCode = gCode,
+                                SectorCode = sec,
+                                Year = fp.Year,
+                                IndexValue = fp.P50,
+                                GdpBillionUsd = fp.GdpBillionUsd,
+                                GrowthRatePct = fp.GrowthRatePct,
+                                EmploymentSharePct = history.Last().EmploymentSharePct,
+                                ServiceImpactScore = fp.ServiceImpactScore,
+                                IsForecast = true,
+                                ConfidenceLow = fp.P10,
+                                ConfidenceHigh = fp.P90,
+                                SourceNote = $"Holt-Winters ({normScenario})"
+                            };
+                            _db.SectorAnnualMetrics.Add(created);
+                            byYear[fp.Year] = created;
+                        }
+                        affected++;
                     }
-                    affected++;
                 }
             }
-        }
 
-        await _db.SaveChangesAsync(ct);
-        return affected;
+            await _db.SaveChangesAsync(ct);
+            return affected;
+        }
+        finally
+        {
+            _recomputeLock.Release();
+        }
     }
 
     /// <summary>

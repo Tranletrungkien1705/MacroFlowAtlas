@@ -28,17 +28,37 @@ public class InvestmentAdvisorService : IInvestmentAdvisorService
         string scenario = "baseline",
         CancellationToken ct = default)
     {
-        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
         var normScenario = (scenario ?? "baseline").Trim().ToLowerInvariant();
-        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, ct);
+        var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code.ToUpper() == code, ct);
+        if (node != null)
+        {
+            code = node.Code;
+        }
         var geoName = node?.Name ?? code;
 
         var subIndustries = await _db.SubIndustries.AsNoTracking().ToListAsync(ct);
 
         string effectiveGeo = code;
         var availableGeoMetrics = await _db.SubIndustryMetrics.AsNoTracking()
-            .Where(x => x.GeoCode == effectiveGeo)
+            .Where(x => x.GeoCode.ToUpper() == effectiveGeo.ToUpper())
             .ToListAsync(ct);
+
+        if (availableGeoMetrics.Count == 0 && node != null && !string.IsNullOrWhiteSpace(node.ParentCode))
+        {
+            var currentNode = node;
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { code };
+            while (!string.IsNullOrWhiteSpace(currentNode?.ParentCode) && visited.Add(currentNode.ParentCode))
+            {
+                effectiveGeo = currentNode.ParentCode.Trim().ToUpperInvariant();
+                availableGeoMetrics = await _db.SubIndustryMetrics.AsNoTracking()
+                    .Where(x => x.GeoCode.ToUpper() == effectiveGeo)
+                    .ToListAsync(ct);
+                if (availableGeoMetrics.Count > 0) break;
+                currentNode = await _db.GeoNodes.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Code.ToUpper() == effectiveGeo, ct);
+            }
+        }
 
         if (availableGeoMetrics.Count == 0)
         {

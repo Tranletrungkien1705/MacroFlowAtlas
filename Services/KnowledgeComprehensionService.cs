@@ -51,7 +51,7 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
 
         if (!string.IsNullOrWhiteSpace(geoCode) && !geoCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            var g = geoCode.Trim();
+            var g = geoCode.Trim().ToUpperInvariant();
             filtered = filtered.Where(x =>
                 x.GeoCode.Equals(g, StringComparison.OrdinalIgnoreCase) ||
                 x.GeoCode.Equals("WORLD", StringComparison.OrdinalIgnoreCase) ||
@@ -95,8 +95,8 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
 
         if (!string.IsNullOrWhiteSpace(geoCode) && !geoCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            var g = geoCode.Trim();
-            query = query.Where(x => x.GeoCode == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode));
+            var g = geoCode.Trim().ToUpperInvariant();
+            query = query.Where(x => x.GeoCode.ToUpper() == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode.ToUpper()));
         }
 
         return await query
@@ -136,10 +136,9 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
         var title = string.IsNullOrWhiteSpace(request.Title)
             ? BuildTitleFromFirstSentence(content)
             : request.Title.Trim();
-        var geo = string.IsNullOrWhiteSpace(request.GeoCode) ? "VN" : request.GeoCode.Trim();
-        var url = string.IsNullOrWhiteSpace(request.EvidenceUrl)
-            ? "https://www.worldbank.org/en/country/vietnam"
-            : request.EvidenceUrl.Trim();
+        var geo = string.IsNullOrWhiteSpace(request.GeoCode) ? "VN" : request.GeoCode.Trim().ToUpperInvariant();
+        if (geo.Length > 64) geo = geo[..64];
+        var url = ValidateEvidenceUrl(request.EvidenceUrl);
         var source = string.IsNullOrWhiteSpace(request.EvidenceSource)
             ? "Báo cáo Kinh tế Mở"
             : request.EvidenceSource.Trim();
@@ -186,9 +185,10 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
             : "Đa ngành Dịch vụ, Tài chính và Công nghệ";
 
         string dominantSector = matchedSubs.FirstOrDefault()?.SectorCode ?? InferSectorFromNarrative(content);
-        string pillar = string.IsNullOrWhiteSpace(request.DomainPillar)
+        string rawPillar = string.IsNullOrWhiteSpace(request.DomainPillar)
             ? InferPillarFromSector(dominantSector, geo)
             : request.DomainPillar.Trim();
+        string pillar = rawPillar.Length > 120 ? rawPillar[..120] : rawPillar;
 
         string emergingOpp = sentences.LastOrDefault() ?? $"Cơ hội mở rộng năng lực chuỗi giá trị quanh chủ đề: {title}";
 
@@ -214,30 +214,36 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
 
         _db.EconomicKnowledgeDocs.Add(dossier);
 
+        var trigJson = JsonSerializer.Serialize(new[] { pillar, affectedSubNames });
         var signal = new EmergingIndustrySignal
         {
             Name = title.Length > 170 ? title[..170] : title,
-            ParentSectorCode = dominantSector,
-            TriggerKeywordsJson = JsonSerializer.Serialize(new[] { pillar, affectedSubNames }),
+            ParentSectorCode = dominantSector.Length > 32 ? dominantSector[..32] : dominantSector,
+            TriggerKeywordsJson = trigJson.Length > 780 ? trigJson[..780] : trigJson,
             GeoCode = geo,
             DetectedYear = request.Year,
             MaturityStage = "Emerging",
             TenYearCagrPct = 13.8,
             ConfidenceScore = 86.0,
-            ActionablePath = dossier.EmergingOpportunities,
+            ActionablePath = dossier.EmergingOpportunities.Length > 680 ? dossier.EmergingOpportunities[..680] : dossier.EmergingOpportunities,
             EvidenceUrl = dossier.EvidenceUrl
         };
         _db.EmergingIndustrySignals.Add(signal);
 
+        var scanSource = $"Full-Text Comprehension ({source})";
+        if (scanSource.Length > 120) scanSource = scanSource[..120];
+        var scanMsg = $"Đọc hiểu toàn văn hồ sơ '{dossier.Title}' ({pillar}) và tổng hợp tín hiệu cơ hội mới.";
+        if (scanMsg.Length > 1000) scanMsg = scanMsg[..1000];
+
         _db.ScanJobLogs.Add(new ScanJobLog
         {
-            SourceName = $"Full-Text Comprehension ({source})",
+            SourceName = scanSource,
             StartedAtUtc = started,
             FinishedAtUtc = DateTime.UtcNow,
             RecordsInserted = 2,
             RecordsUpdated = 0,
             Status = "Success",
-            Message = $"Đọc hiểu toàn văn hồ sơ '{dossier.Title}' ({pillar}) và tổng hợp tín hiệu cơ hội mới."
+            Message = scanMsg
         });
 
         await _db.SaveChangesAsync(ct);
@@ -273,6 +279,24 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
         if (low.Contains("cao tốc") || low.Contains("hạ tầng") || low.Contains("khu công nghiệp")) return "CONSTRUCTION";
         if (low.Contains("logistics") || low.Contains("dịch vụ") || low.Contains("du lịch")) return "SERVICES";
         return "ECONOMY";
+    }
+
+    private static string ValidateEvidenceUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+        {
+            return "https://www.worldbank.org/en/country/vietnam";
+        }
+
+        var trimmed = rawUrl.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+            (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+             !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException("EvidenceUrl phải là đường dẫn http:// hoặc https:// hợp lệ.");
+        }
+
+        return trimmed;
     }
 
     private static string InferPillarFromSector(string sector, string geo)

@@ -13,14 +13,16 @@ public class HealthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly ILogger<HealthController> _logger;
+    private readonly DatabaseSeedState? _seedState;
 
     /// <summary>
     /// Khởi tạo HealthController.
     /// </summary>
-    public HealthController(AppDbContext db, ILogger<HealthController> logger)
+    public HealthController(AppDbContext db, ILogger<HealthController> logger, DatabaseSeedState? seedState = null)
     {
         _db = db;
         _logger = logger;
+        _seedState = seedState;
     }
 
     /// <summary>
@@ -38,9 +40,13 @@ public class HealthController : ControllerBase
             var metricCount = await _db.SectorAnnualMetrics.CountAsync(ct);
             var productCount = await _db.EconomicProducts.CountAsync(ct);
 
+            var seedReady = _seedState?.IsReady ?? (geoCount > 0 && productCount > 0);
+            var isHealthy = seedReady && geoCount > 0;
+
             return Ok(new
             {
-                status = geoCount > 0 ? "healthy" : "initializing",
+                status = isHealthy ? "healthy" : "initializing",
+                seedReady,
                 provider,
                 geoNodes = geoCount,
                 vietnamWards = wardCount,
@@ -57,6 +63,7 @@ public class HealthController : ControllerBase
             return Ok(new
             {
                 status = "initializing",
+                seedReady = false,
                 provider,
                 geoNodes = 0,
                 vietnamWards = 0,

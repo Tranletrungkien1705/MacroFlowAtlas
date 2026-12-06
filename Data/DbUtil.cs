@@ -175,6 +175,14 @@ public static class DbUtil
             await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_EconomicProducts_EraTag\" ON \"EconomicProducts\" (\"EraTag\");");
 
             await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE \"SectorFlowEdges\" ADD COLUMN IF NOT EXISTS \"SubIndustryCode\" character varying(48) NULL;");
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN IF NOT EXISTS \"GlobalTrajectoryScore\" double precision NOT NULL DEFAULT 75;");
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN IF NOT EXISTS \"LocalMaturityNote\" character varying(320) NOT NULL DEFAULT '';");
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE \"IndustryTransitions\" ADD COLUMN IF NOT EXISTS \"ModernAnalog\" character varying(600) NOT NULL DEFAULT '';");
+            await db.Database.ExecuteSqlRawAsync(
                 "ALTER TABLE \"ScanJobLogs\" ADD COLUMN IF NOT EXISTS \"Trigger\" character varying(64) NOT NULL DEFAULT 'Manual';");
         }
     }
@@ -238,13 +246,20 @@ public static class DbUtil
         var database = uri.AbsolutePath.TrimStart('/');
         var port = uri.Port > 0 ? uri.Port : 5432;
 
-        var builder = new System.Text.StringBuilder();
-        builder.Append($"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};");
+        var csb = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = port,
+            Database = database,
+            Username = username,
+            Password = password
+        };
+
         if (uriText.Contains("sslmode=require", StringComparison.OrdinalIgnoreCase) ||
             uri.Host.Contains("neon.tech", StringComparison.OrdinalIgnoreCase))
         {
-            builder.Append("SSL Mode=Require;Trust Server Certificate=true;");
+            csb.SslMode = Npgsql.SslMode.Require;
         }
-        return builder.ToString();
+        return csb.ConnectionString;
     }
 }

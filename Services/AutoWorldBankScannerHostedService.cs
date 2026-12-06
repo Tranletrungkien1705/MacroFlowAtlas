@@ -46,6 +46,7 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
     private readonly AutoScannerRuntimeState _runtimeState;
     private readonly IHostEnvironment _hostEnv;
     private readonly ILogger<AutoWorldBankScannerHostedService> _logger;
+    private readonly DatabaseSeedState _seedState;
 
     /// <summary>
     /// Khởi tạo dịch vụ nền quét World Bank API tự động.
@@ -54,12 +55,14 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
         IServiceScopeFactory scopeFactory,
         AutoScannerRuntimeState runtimeState,
         IHostEnvironment hostEnv,
-        ILogger<AutoWorldBankScannerHostedService> logger)
+        ILogger<AutoWorldBankScannerHostedService> logger,
+        DatabaseSeedState? seedState = null)
     {
         _scopeFactory = scopeFactory;
         _runtimeState = runtimeState;
         _hostEnv = hostEnv;
         _logger = logger;
+        _seedState = seedState ?? new DatabaseSeedState();
     }
 
     /// <inheritdoc />
@@ -149,24 +152,7 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
 
     private async Task WaitForDatabaseSeededAsync(CancellationToken ct)
     {
-        for (int attempt = 0; attempt < 45 && !ct.IsCancellationRequested; attempt++)
-        {
-            try
-            {
-                using var scope = _scopeFactory.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                if (await db.ScanJobLogs.AnyAsync(ct))
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(3), ct);
-                    return;
-                }
-            }
-            catch
-            {
-                // DB đang khởi tạo bất đồng bộ trên PostgreSQL
-            }
-
-            await Task.Delay(TimeSpan.FromSeconds(2), ct);
-        }
+        if (_seedState.IsReady) return;
+        await _seedState.WaitForReadyAsync(ct);
     }
 }

@@ -77,6 +77,21 @@ function writeStorage(key, value) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeHexColor(color) {
+  return typeof color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(color.trim())
+    ? color.trim()
+    : '#38bdf8';
+}
+
 /**
  * Thành phần gốc MacroFlow Atlas v2:
  * - Bản đồ Vệ tinh Trái Đất mặc định + Bộ chuyển đổi đa lớp bản đồ miễn phí + API Key Free
@@ -211,6 +226,7 @@ export default function App() {
       }
       map.remove();
       mapInstanceRef.current = null;
+      setMapReady(null);
     };
   }, []);
 
@@ -235,27 +251,61 @@ export default function App() {
   }, [basemapId, resolvedBasemap]);
 
   // 2. Tải dữ liệu khởi tạo (GeoNodes, Sectors, SubIndustries, Products, Health, Scanner)
+  // Nếu Neon PostgreSQL đang seed nền (dữ liệu rỗng hoặc health=initializing), tự thử lại 1 lần sau 2.5s
   useEffect(() => {
-    Promise.all([
-      fetchGeoNodes(),
-      fetchSectors(),
-      fetchSubIndustries(),
-      fetchProducts(),
-      fetchScannerLogs(),
-      fetchScannerStatus().catch(() => null),
-      fetchHealth().catch(() => null)
-    ])
-      .then(([nodesData, sectorsData, subsData, prodData, logsData, statusData, healthData]) => {
-        setAllNodes(nodesData);
-        setSectors(sectorsData);
-        setSubIndustries(subsData);
-        setAllProducts(prodData?.items || []);
-        setProductsCatalog(prodData);
-        setScannerLogs(logsData);
-        if (statusData) setScannerStatus(statusData);
-        if (healthData) setHealthStats(healthData);
-      })
-      .catch((err) => showToast(`Lỗi khởi tạo dữ liệu: ${err.message}`));
+    let cancelled = false;
+    let retryTimer = null;
+
+    const loadInitial = (allowRetry) => {
+      Promise.all([
+        fetchGeoNodes(),
+        fetchSectors(),
+        fetchSubIndustries(),
+        fetchProducts(),
+        fetchScannerLogs(),
+        fetchScannerStatus().catch(() => null),
+        fetchHealth().catch(() => null)
+      ])
+        .then(([nodesData, sectorsData, subsData, prodData, logsData, statusData, healthData]) => {
+          if (cancelled) return;
+          setAllNodes(nodesData);
+          setSectors(sectorsData);
+          setSubIndustries(subsData);
+          setAllProducts(prodData?.items || []);
+          setProductsCatalog(prodData);
+          setScannerLogs(logsData);
+          if (statusData) setScannerStatus(statusData);
+          if (healthData) setHealthStats(healthData);
+
+          const stillSeeding =
+            !nodesData?.length ||
+            !(prodData?.items?.length) ||
+            healthData?.status === 'initializing';
+
+          if (allowRetry && stillSeeding) {
+            retryTimer = setTimeout(() => {
+              if (!cancelled) loadInitial(false);
+            }, 2500);
+          }
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          if (allowRetry) {
+            retryTimer = setTimeout(() => {
+              if (!cancelled) loadInitial(false);
+            }, 2500);
+          } else {
+            showToast(`Lỗi khởi tạo dữ liệu: ${err.message}`);
+          }
+        });
+    };
+
+    loadInitial(true);
+
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -432,41 +482,67 @@ export default function App() {
     }
   };
 
+  const rightSafeInset = drawerOpen ? 548 : 172;
+
   useEffect(() => {
     const layer = markerLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
+    const map = mapInstanceRef.current;
+    if (!layer || !map) return;
 
-    visibleMarkers.forEach((node) => {
-      const isSelected = node.code === selectedGeoCode;
-      const matchingProd = allProducts.find((p) =>
-        (p.primaryRegions || '')
-          .split(',')
-          .map((s) => s.trim().toUpperCase())
-          .includes(node.code.toUpperCase())
-      );
-      const dotColor = matchingProd ? SECTOR_COLORS[matchingProd.sectorCode] || '#38bdf8' : '#38bdf8';
-      const prodTag = matchingProd
-        ? (matchingProd.nameVi.length > 15 ? `${matchingProd.nameVi.slice(0, 14)}…` : matchingProd.nameVi)
-        : '';
+    const renderMarkers = () => {
+      layer.clearLayers();
+      const mapSize = map.getSize();
+      const safeRightX = Math.max(220, mapSize.x - rightSafeInset);
 
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''}" data-geo="${node.code}">
-                 <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
-                 <span>${node.name}</span>
-                 ${prodTag ? `<span class="geo-prod-tag">${prodTag}</span>` : ''}
-               </div>`,
-        iconSize: null,
-        iconAnchor: [44, 12]
+      visibleMarkers.forEach((node) => {
+        const pt = map.latLngToContainerPoint([node.lat, node.lng]);
+        // Bỏ qua marker nằm sâu trong vùng SectorRail / Drawer bên phải để không chui ra sau rail 8 NGÀNH
+        if (pt.x > safeRightX + 18) {
+          return;
+        }
+        const nearRightEdge = pt.x > safeRightX - 115;
+
+        const isSelected = node.code === selectedGeoCode;
+        const matchingProd = allProducts.find((p) =>
+          (p.primaryRegions || '')
+            .split(',')
+            .map((s) => s.trim().toUpperCase())
+            .includes(node.code.toUpperCase())
+        );
+        const dotColor = sanitizeHexColor(
+          matchingProd ? SECTOR_COLORS[matchingProd.sectorCode] || '#38bdf8' : '#38bdf8'
+        );
+        const rawProdTag = matchingProd
+          ? (matchingProd.nameVi.length > 14 ? `${matchingProd.nameVi.slice(0, 13)}…` : matchingProd.nameVi)
+          : '';
+        const safeCode = escapeHtml(node.code);
+        const safeName = escapeHtml(node.name);
+        const safeProdTag = nearRightEdge ? '' : escapeHtml(rawProdTag);
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''} ${nearRightEdge ? 'flip-left' : ''}" data-geo="${safeCode}">
+                   <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
+                   <span>${safeName}</span>
+                   ${safeProdTag ? `<span class="geo-prod-tag">${safeProdTag}</span>` : ''}
+                 </div>`,
+          iconSize: null,
+          iconAnchor: nearRightEdge ? [8, 12] : [44, 12]
+        });
+
+        const marker = L.marker([node.lat, node.lng], { icon });
+        marker.on('click', () => handleSelectGeo(node));
+        marker.addTo(layer);
       });
+    };
 
-      const marker = L.marker([node.lat, node.lng], { icon });
-      marker.on('click', () => handleSelectGeo(node));
-      marker.addTo(layer);
-    });
+    renderMarkers();
+    map.on('moveend zoomend resize', renderMarkers);
+    return () => {
+      map.off('moveend zoomend resize', renderMarkers);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleMarkers, selectedGeoCode, allProducts]);
+  }, [visibleMarkers, selectedGeoCode, allProducts, rightSafeInset]);
 
   const selectedGeo = useMemo(
     () => allNodes.find((n) => n.code === selectedGeoCode) || { code: 'VN', name: 'Việt Nam' },
@@ -580,7 +656,7 @@ export default function App() {
         visibleMarkers={visibleMarkers}
         isDarkBasemap={resolvedBasemap.isDark}
         leftSafePx={leftDockOpen ? 336 : 36}
-        rightSafePx={(drawerOpen ? 396 : 18) + 152}
+        rightSafePx={rightSafeInset}
         onSelectFlowBadge={handleSelectFlowBadge}
       />
 

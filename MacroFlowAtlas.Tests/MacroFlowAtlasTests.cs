@@ -332,8 +332,132 @@ public class MacroFlowAtlasTests
         Assert.NotEmpty(detail.TopProducts);
     }
 
+    [Fact]
+    public async Task GeoCodeLookups_ShouldResolveLowercaseCodesAcrossAllServices()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var forecastSvc = new ForecastEngineService(db);
+        var advisorSvc = new InvestmentAdvisorService(db);
+        var flowSvc = new MacroFlowService(db);
+        var analyzerSvc = new ServiceImpactAnalyzer(db, flowSvc);
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+        var knowledgeSvc = new KnowledgeComprehensionService(db);
+
+        // "us" phải trả về Hoa Kỳ (US), không fallback nhầm sang VN
+        var usForecast = await forecastSvc.GetForecastSeriesAsync("us", "services", "baseline");
+        Assert.Equal("US", usForecast.GeoCode);
+        Assert.Equal("Hoa Kỳ", usForecast.GeoName);
+
+        // "de" phải trả về Đức (DE), không fallback sang US
+        var deAdvice = await advisorSvc.EvaluateInvestmentAsync("de", 2026, "baseline");
+        Assert.Equal("DE", deAdvice.GeoCode);
+        Assert.Equal("Đức", deAdvice.GeoName);
+
+        // "vn" phải tính đúng điểm thực tế từ dữ liệu VN
+        var vnUpper = await analyzerSvc.AnalyzeAsync("VN", 2026);
+        var vnLower = await analyzerSvc.AnalyzeAsync("vn", 2026);
+        Assert.Equal("VN", vnLower.GeoCode);
+        Assert.Equal(vnUpper.ServiceHealthScore, vnLower.ServiceHealthScore);
+
+        var vnMetrics = await flowSvc.GetMetricsByGeoAndYearAsync("vn", 2026);
+        Assert.NotEmpty(vnMetrics);
+
+        var vnCrumb = await geoSvc.GetBreadcrumbAsync("vn-hn-cg");
+        Assert.Equal(4, vnCrumb.Count);
+        Assert.Equal(new[] { "REG-SEA", "VN", "VN-HN", "VN-HN-CG" }, vnCrumb.Select(x => x.Code).ToArray());
+
+        var vnProds = await productSvc.QueryProductsAsync(regionCode: "vn");
+        Assert.NotEmpty(vnProds.Items);
+
+        var vnDossiers = await knowledgeSvc.GetDossiersAsync(geoCode: "vn");
+        Assert.NotNull(vnDossiers);
+    }
+
+    [Fact]
+    public async Task KnowledgeComprehension_ShouldRejectJavascriptEvidenceUrlAndBoundSourceName()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var svc = new KnowledgeComprehensionService(db);
+        var ctrl = new KnowledgeController(svc);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            svc.AnalyzeAndStoreFullTextAsync(new FullTextComprehensionRequest
+            {
+                Title = "XSS Probe",
+                EvidenceUrl = "javascript:alert(document.cookie)",
+                Content = "Nội dung kiểm thử bảo mật đường dẫn bằng chứng không hợp lệ."
+            }));
+
+        var badResult = await ctrl.AnalyzeFullText(new FullTextComprehensionRequest
+        {
+            Title = "XSS Probe Controller",
+            EvidenceUrl = "javascript:alert(1)",
+            Content = "Nội dung kiểm thử bảo mật controller."
+        });
+        Assert.IsType<BadRequestObjectResult>(badResult);
+
+        // Chuỗi EvidenceSource dài > 150 ký tự phải được cắt gọn vừa ScanJobLog.SourceName (120)
+        var longSource = new string('A', 200);
+        var ok = await svc.AnalyzeAndStoreFullTextAsync(new FullTextComprehensionRequest
+        {
+            Title = "Long Source Test",
+            EvidenceSource = longSource,
+            EvidenceUrl = "https://www.worldbank.org/",
+            Content = "Dòng vốn FDI công nghệ cao tiếp tục tăng trưởng ổn định tại Đông Nam Á."
+        });
+        Assert.NotNull(ok.Dossier);
+        var latestLog = await db.ScanJobLogs.OrderByDescending(x => x.Id).FirstAsync();
+        Assert.True(latestLog.SourceName.Length <= 120);
+    }
+
+    [Fact]
+    public async Task WorldBankScanner_ShouldDeduplicateMappedIso3AndRejectInvalidCodes()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var engine = new ForecastEngineService(db);
+        var scanner = new WorldKnowledgeScannerService(db, new FailingHttpClientFactory(), engine);
+
+        // ["VNM", "VN", "vnm"] đều ánh xạ về "VN" -> chỉ xử lý 1 quốc gia duy nhất, không trùng khóa
+        var log = await scanner.SyncWorldBankAsync(new ScannerSyncRequest
+        {
+            Countries = new List<string> { "VNM", "VN", "vnm", "USA", "us" },
+            RecomputeForecastAfterSync = false,
+            Trigger = "DedupTest"
+        });
+
+        Assert.Contains("Đã quét 2 quốc gia", log.Message);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            scanner.SyncWorldBankAsync(new ScannerSyncRequest
+            {
+                Countries = new List<string> { "../etc/passwd", "12345" }
+            }));
+    }
+
+    [Fact]
+    public async Task DatabaseSeedState_ShouldSignalReadiness()
+    {
+        var state = new DatabaseSeedState();
+        Assert.False(state.IsReady);
+        state.MarkReady();
+        Assert.True(state.IsReady);
+        await state.WaitForReadyAsync();
+    }
+
     private sealed class DummyHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();
+    }
+
+    private sealed class FailingHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(new AlwaysFailHandler());
+
+        private sealed class AlwaysFailHandler : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+                => throw new HttpRequestException("Simulated offline test");
+        }
     }
 }

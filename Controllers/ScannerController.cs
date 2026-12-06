@@ -29,8 +29,15 @@ public class ScannerController : ControllerBase
         [FromBody] ScannerSyncRequest? request,
         CancellationToken ct = default)
     {
-        var log = await _scanner.SyncWorldBankAsync(request ?? new ScannerSyncRequest(), ct);
-        return Ok(log);
+        try
+        {
+            var log = await _scanner.SyncWorldBankAsync(request ?? new ScannerSyncRequest(), ct);
+            return Ok(log);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>

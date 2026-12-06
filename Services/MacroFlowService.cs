@@ -86,7 +86,7 @@ public class MacroFlowService : IMacroFlowService
 
                 if (!string.IsNullOrWhiteSpace(parentCode))
                 {
-                    var prefix = parentCode.Trim();
+                    var prefix = parentCode.Trim().ToUpperInvariant();
                     bool matchParent =
                         edge.SourceGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                         edge.TargetGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
@@ -134,33 +134,35 @@ public class MacroFlowService : IMacroFlowService
 
         foreach (var req in reqList)
         {
-            nodes.TryGetValue(req.SourceGeoCode, out var srcNode);
-            nodes.TryGetValue(req.TargetGeoCode, out var tgtNode);
+            var srcCode = Truncate((req.SourceGeoCode ?? string.Empty).Trim().ToUpperInvariant(), 64);
+            var tgtCode = Truncate((req.TargetGeoCode ?? string.Empty).Trim().ToUpperInvariant(), 64);
+            nodes.TryGetValue(srcCode, out var srcNode);
+            nodes.TryGetValue(tgtCode, out var tgtNode);
 
             double srcLat = req.SourceLat ?? srcNode?.Lat ?? 21.0285;
             double srcLng = req.SourceLng ?? srcNode?.Lng ?? 105.8542;
             double tgtLat = req.TargetLat ?? tgtNode?.Lat ?? 10.7769;
             double tgtLng = req.TargetLng ?? tgtNode?.Lng ?? 106.7009;
-            string sector = string.IsNullOrWhiteSpace(req.SectorCode)
+            string sector = Truncate(string.IsNullOrWhiteSpace(req.SectorCode)
                 ? "SERVICES"
-                : req.SectorCode.Trim().ToUpperInvariant();
+                : req.SectorCode.Trim().ToUpperInvariant(), 32);
             string? subCode = string.IsNullOrWhiteSpace(req.SubIndustryCode)
                 ? null
-                : req.SubIndustryCode.Trim().ToUpperInvariant();
+                : Truncate(req.SubIndustryCode.Trim().ToUpperInvariant(), 48);
 
             var existing = await _db.SectorFlowEdges.FirstOrDefaultAsync(x =>
                 x.Year == req.Year &&
                 x.SectorCode == sector &&
-                x.SourceGeoCode == req.SourceGeoCode &&
-                x.TargetGeoCode == req.TargetGeoCode, ct);
+                x.SourceGeoCode == srcCode &&
+                x.TargetGeoCode == tgtCode, ct);
 
-            string label = string.IsNullOrWhiteSpace(req.DirectionLabel)
-                ? $"{srcNode?.Name ?? req.SourceGeoCode} -> {tgtNode?.Name ?? req.TargetGeoCode}"
-                : req.DirectionLabel.Trim();
+            string label = Truncate(string.IsNullOrWhiteSpace(req.DirectionLabel)
+                ? $"{srcNode?.Name ?? srcCode} -> {tgtNode?.Name ?? tgtCode}"
+                : req.DirectionLabel.Trim(), 200);
 
-            string narrative = string.IsNullOrWhiteSpace(req.Narrative)
+            string narrative = Truncate(string.IsNullOrWhiteSpace(req.Narrative)
                 ? $"Luồng dịch chuyển {sector} năm {req.Year} quy mô {req.VolumeBillionUsd:0.##} tỷ USD."
-                : req.Narrative.Trim();
+                : req.Narrative.Trim(), 600);
 
             if (existing != null)
             {
@@ -183,8 +185,8 @@ public class MacroFlowService : IMacroFlowService
                     Year = req.Year,
                     SectorCode = sector,
                     SubIndustryCode = subCode,
-                    SourceGeoCode = req.SourceGeoCode.Trim(),
-                    TargetGeoCode = req.TargetGeoCode.Trim(),
+                    SourceGeoCode = srcCode,
+                    TargetGeoCode = tgtCode,
                     SourceLat = srcLat,
                     SourceLng = srcLng,
                     TargetLat = tgtLat,
@@ -210,32 +212,36 @@ public class MacroFlowService : IMacroFlowService
         int year,
         CancellationToken ct = default)
     {
-        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+        var code = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
 
-        var geoYears = await _db.SectorAnnualMetrics.AsNoTracking()
-            .Where(x => x.GeoCode == code)
-            .Select(x => x.Year)
-            .Distinct()
-            .ToListAsync(ct);
-
-        if (geoYears.Count == 0)
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (!string.IsNullOrWhiteSpace(code) && visited.Add(code))
         {
-            var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, ct);
-            if (!string.IsNullOrWhiteSpace(node?.ParentCode))
+            var geoYears = await _db.SectorAnnualMetrics.AsNoTracking()
+                .Where(x => x.GeoCode.ToUpper() == code)
+                .Select(x => x.Year)
+                .Distinct()
+                .ToListAsync(ct);
+
+            if (geoYears.Count > 0)
             {
-                return await GetMetricsByGeoAndYearAsync(node.ParentCode, year, ct);
+                int nearestYear = geoYears.Contains(year)
+                    ? year
+                    : geoYears.OrderBy(y => Math.Abs((long)y - year)).First();
+
+                return await _db.SectorAnnualMetrics.AsNoTracking()
+                    .Where(x => x.GeoCode.ToUpper() == code && x.Year == nearestYear)
+                    .OrderBy(x => x.SectorCode)
+                    .ToListAsync(ct);
             }
-            return new List<SectorAnnualMetric>();
+
+            var node = await _db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code.ToUpper() == code, ct);
+            code = !string.IsNullOrWhiteSpace(node?.ParentCode)
+                ? node.ParentCode.Trim().ToUpperInvariant()
+                : string.Empty;
         }
 
-        int nearestYear = geoYears.Contains(year)
-            ? year
-            : geoYears.OrderBy(y => Math.Abs((long)y - year)).First();
-
-        return await _db.SectorAnnualMetrics.AsNoTracking()
-            .Where(x => x.GeoCode == code && x.Year == nearestYear)
-            .OrderBy(x => x.SectorCode)
-            .ToListAsync(ct);
+        return new List<SectorAnnualMetric>();
     }
 
     /// <inheritdoc />
@@ -255,8 +261,8 @@ public class MacroFlowService : IMacroFlowService
 
         if (!string.IsNullOrWhiteSpace(geoCode))
         {
-            var g = geoCode.Trim();
-            query = query.Where(x => x.GeoCode == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode));
+            var g = geoCode.Trim().ToUpperInvariant();
+            query = query.Where(x => x.GeoCode.ToUpper() == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode.ToUpper()));
         }
 
         var list = await query.OrderBy(x => x.Year).ToListAsync(ct);
@@ -281,4 +287,7 @@ public class MacroFlowService : IMacroFlowService
             .OrderBy(x => x)
             .ToListAsync(ct);
     }
+
+    private static string Truncate(string input, int maxLen) =>
+        input.Length <= maxLen ? input : input[..maxLen];
 }

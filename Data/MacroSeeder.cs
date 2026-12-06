@@ -90,12 +90,21 @@ public static partial class MacroSeeder
 
     private static async Task BatchInsertAsync<T>(AppDbContext db, List<T> items, int chunkSize = 800) where T : class
     {
-        for (int i = 0; i < items.Count; i += chunkSize)
+        if (items.Count == 0) return;
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
         {
-            var chunk = items.Skip(i).Take(chunkSize);
-            db.Set<T>().AddRange(chunk);
-            await db.SaveChangesAsync();
-        }
+            await using var tx = await db.Database.BeginTransactionAsync();
+            for (int i = 0; i < items.Count; i += chunkSize)
+            {
+                var chunk = items.Skip(i).Take(chunkSize);
+                db.Set<T>().AddRange(chunk);
+                await db.SaveChangesAsync();
+                db.ChangeTracker.Clear();
+            }
+            await tx.CommitAsync();
+        });
     }
 
     private static List<Sector> BuildSectors() => new()

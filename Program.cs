@@ -1,6 +1,7 @@
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,7 @@ builder.Services.AddScoped<IIndustryTransitionService, IndustryTransitionService
 builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensionService>();
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
+builder.Services.AddSingleton<DatabaseSeedState>();
 
 if (!builder.Environment.IsEnvironment("Testing") &&
     !string.Equals(Environment.GetEnvironmentVariable("ENABLE_AUTO_SCAN"), "false", StringComparison.OrdinalIgnoreCase))
@@ -47,30 +49,73 @@ builder.Services.AddCors(opt =>
 
 var app = builder.Build();
 
-static async Task InitializeDatabaseAsync(IServiceProvider services, ILogger logger)
+static async Task EnsureSchemaAsync(IServiceProvider services, ILogger logger)
 {
     using var scope = services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DbUtil.EnsureDatabaseReadyAsync(db);
-    await MacroSeeder.SeedAsync(db);
-    await ProductCatalogSeeder.SeedAsync(db);
-    await KnowledgePackLoader.LoadPacksAsync(db);
+    logger.LogInformation("Lược đồ cơ sở dữ liệu MacroFlowAtlas đã sẵn sàng.");
+}
+
+static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState seedState, ILogger logger)
+{
+    using var scope = services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    if (db.Database.IsNpgsql())
+    {
+        // Giữ advisory lock trên kết nối riêng trong suốt quá trình seed để tránh đụng độ khi rolling deploy
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync();
+        }
+        await using var lockCmd = conn.CreateCommand();
+        lockCmd.CommandText = "SELECT pg_advisory_lock(8842026);";
+        await lockCmd.ExecuteNonQueryAsync();
+        try
+        {
+            await MacroSeeder.SeedAsync(db);
+            await ProductCatalogSeeder.SeedAsync(db);
+            await KnowledgePackLoader.LoadPacksAsync(db);
+        }
+        finally
+        {
+            await using var unlockCmd = conn.CreateCommand();
+            unlockCmd.CommandText = "SELECT pg_advisory_unlock(8842026);";
+            await unlockCmd.ExecuteNonQueryAsync();
+        }
+    }
+    else
+    {
+        await MacroSeeder.SeedAsync(db);
+        await ProductCatalogSeeder.SeedAsync(db);
+        await KnowledgePackLoader.LoadPacksAsync(db);
+    }
+
+    seedState.MarkReady();
     logger.LogInformation("Khởi tạo dữ liệu MacroFlowAtlas hoàn tất.");
 }
 
+var seedState = app.Services.GetRequiredService<DatabaseSeedState>();
+
+// Luôn đảm bảo schema DDL (CREATE TABLE / ALTER TABLE) hoàn tất đồng bộ trước app.Run() để không bao giờ gặp lỗi 42P01
+await EnsureSchemaAsync(app.Services, app.Logger);
+
 if (DbUtil.IsPostgres(resolvedConn))
 {
-    // Trên Render Free + Neon PostgreSQL: chạy seed bất đồng bộ sau khi mở cổng HTTP để tránh timeout port-scan
+    // Trên Render Free + Neon PostgreSQL: mở cổng HTTP ngay sau DDL và chạy seed nặng trên nền
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         _ = Task.Run(async () =>
         {
             try
             {
-                await InitializeDatabaseAsync(app.Services, app.Logger);
+                await SeedDataAsync(app.Services, seedState, app.Logger);
             }
             catch (Exception ex)
             {
+                seedState.MarkFailed(ex.Message);
                 app.Logger.LogError(ex, "Lỗi khi seed dữ liệu PostgreSQL trên nền.");
             }
         });
@@ -78,7 +123,7 @@ if (DbUtil.IsPostgres(resolvedConn))
 }
 else
 {
-    await InitializeDatabaseAsync(app.Services, app.Logger);
+    await SeedDataAsync(app.Services, seedState, app.Logger);
 }
 
 app.UseSwagger();

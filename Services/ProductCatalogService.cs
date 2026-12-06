@@ -232,14 +232,14 @@ public class ProductCatalogService : IProductCatalogService
     private async Task<List<string>> ResolveRegionHierarchyCodesAsync(string geoCode, CancellationToken ct)
     {
         var codes = new List<string>();
-        var current = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim();
+        var current = string.IsNullOrWhiteSpace(geoCode) ? "VN" : geoCode.Trim().ToUpperInvariant();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         while (!string.IsNullOrWhiteSpace(current) && visited.Add(current))
         {
-            codes.Add(current.ToUpperInvariant());
+            codes.Add(current);
             var node = await _db.GeoNodes.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Code == current, ct);
+                .FirstOrDefaultAsync(x => x.Code.ToUpper() == current, ct);
             if (node == null)
             {
                 // Hỗ trợ suy diễn cha theo dấu gạch ngang (ví dụ: VN-HN-CG-DV -> VN-HN-CG -> VN-HN -> VN)
@@ -248,7 +248,7 @@ public class ProductCatalogService : IProductCatalogService
             }
             else
             {
-                current = node.ParentCode ?? string.Empty;
+                current = node.ParentCode?.Trim().ToUpperInvariant() ?? string.Empty;
             }
         }
 

@@ -89,7 +89,8 @@ public static class KnowledgePackLoader
             }
             catch
             {
-                // Bỏ qua an toàn nếu một tệp JSON đang ghi dở hoặc cấu trúc lỗi
+                // Xóa trạng thái lỗi khỏi ChangeTracker để các tệp JSON kế tiếp không bị kẹt
+                db.ChangeTracker.Clear();
             }
         }
 
@@ -294,8 +295,7 @@ public static class KnowledgePackLoader
         var r1 = ReadStr(el, "roadmap1to3Y", "Roadmap1to3Y");
         var r3 = ReadStr(el, "roadmap3to10Y", "Roadmap3to10Y");
         var replaces = ReadStr(el, "replacesIndustry", "ReplacesIndustry");
-        var url = ReadStr(el, "evidenceUrl", "EvidenceUrl");
-        if (string.IsNullOrWhiteSpace(url)) url = "https://www.weforum.org/";
+        var url = SanitizeHttpUrl(ReadStr(el, "evidenceUrl", "EvidenceUrl"), "https://www.weforum.org/");
 
         var actionPath = string.Join(" | ", new[] { r1, r3 }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var triggers = JsonSerializer.Serialize(new[] { "2026–2036", replaces }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -355,7 +355,7 @@ public static class KnowledgePackLoader
             Name = Truncate(name, 175),
             NameEn = Truncate(ReadStr(el, "nameEn", "NameEn"), 175),
             Level = lvl,
-            ParentCode = ReadStr(el, "parentCode", "ParentCode"),
+            ParentCode = Truncate(ReadStr(el, "parentCode", "ParentCode"), 64),
             Lat = ReadDouble(el, 21.0285, "lat", "Lat"),
             Lng = ReadDouble(el, 105.8542, "lng", "Lng"),
             ZoomMin = lvl <= 2 ? 6 : (lvl == 3 ? 9 : 12),
@@ -425,8 +425,21 @@ public static class KnowledgePackLoader
         }
 
         if (string.IsNullOrWhiteSpace(source)) source = "MacroFlow Knowledge Base";
-        if (string.IsNullOrWhiteSpace(url)) url = "https://www.worldbank.org/";
+        url = SanitizeHttpUrl(url, "https://www.worldbank.org/");
         return (source, url);
+    }
+
+    private static string SanitizeHttpUrl(string? raw, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return fallback;
+        var trimmed = raw.Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+             uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            return trimmed;
+        }
+        return fallback;
     }
 
     private static string ReadStr(JsonElement el, params string[] keys)

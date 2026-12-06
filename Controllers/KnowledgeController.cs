@@ -62,7 +62,14 @@ public class KnowledgeController : ControllerBase
             return BadRequest(new { message = "Toàn văn nội dung báo cáo không được rỗng." });
         }
 
-        var result = await _comprehension.AnalyzeAndStoreFullTextAsync(request, ct);
-        return Ok(result);
+        try
+        {
+            var result = await _comprehension.AnalyzeAndStoreFullTextAsync(request, ct);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

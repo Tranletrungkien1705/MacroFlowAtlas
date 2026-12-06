@@ -1123,6 +1123,15 @@ html, body, #root {
   border-color: #fbbf24;
 }
 
+.geo-marker-wrap.flip-left {
+  transform: translateX(calc(-100% + 16px));
+}
+
+.geo-marker-wrap.flip-left:hover {
+  transform: translateX(calc(-100% + 16px)) scale(1.06);
+  border-color: #fbbf24;
+}
+
 .geo-marker-wrap.selected {
   background: rgba(14, 165, 233, 0.38);
   border-color: #fbbf24;

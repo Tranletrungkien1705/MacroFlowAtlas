@@ -87,11 +87,12 @@ export default function WindyFlowCanvas({
   visibleMarkers = [],
   isDarkBasemap = true,
   leftSafePx = 336,
-  rightSafePx = 546,
+  rightSafePx = 548,
   onSelectFlowBadge
 }) {
   const heatCanvasRef = useRef(null);
   const canvasRef = useRef(null);
+  const drawHeatmapRef = useRef(null);
   const flowsRef = useRef(flows);
   flowsRef.current = flows;
   const selectedGeoRef = useRef(selectedGeoCode);
@@ -122,15 +123,28 @@ export default function WindyFlowCanvas({
     const ranked = [...currentFlows]
       .sort((a, b) => (b.flowIntensity || 0) - (a.flowIntensity || 0));
 
-    const placed = [];
-    const badges = [];
+    // Khởi tạo danh sách vùng cấm từ chính các marker địa lý đang hiển thị để pill không đè lên tên quốc gia/thành phố
+    const placed = (markersRef.current || [])
+      .map((m) => {
+        if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) return null;
+        const pt = map.latLngToContainerPoint([m.lat, m.lng]);
+        return { x: pt.x - 56, y: pt.y - 16, w: 144, h: 30 };
+      })
+      .filter(Boolean);
 
-    for (let i = 0; i < ranked.length && badges.length < 8; i++) {
+    const badges = [];
+    const COLLISION_PAD = 26;
+
+    for (let i = 0; i < ranked.length && badges.length < 5; i++) {
       const edge = ranked[i];
+      if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+          !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+        continue;
+      }
       const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
       const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
       const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
-      if (dist < 64) continue;
+      if (dist < 72) continue;
 
       const { ctrl } = computeControlPoint(pStart, pEnd, i);
       const mid = evalQuad(pStart, ctrl, pEnd, 0.5);
@@ -142,8 +156,8 @@ export default function WindyFlowCanvas({
       const growthText = `${edge.growthRatePct >= 0 ? '+' : ''}${Number(edge.growthRatePct || 0).toFixed(0)}%`;
       const label = `${prodText} · ${growthText}`;
 
-      const estW = Math.min(212, Math.max(110, label.length * 6.3 + 28));
-      const estH = 24;
+      const estW = Math.min(220, Math.max(116, label.length * 6.8 + 34));
+      const estH = 26;
       const rx = mid.x - estW / 2;
       const ry = mid.y - estH / 2;
 
@@ -152,7 +166,7 @@ export default function WindyFlowCanvas({
       }
 
       const box = { x: rx, y: ry, w: estW, h: estH };
-      if (placed.some((p) => rectsOverlap(p, box, 10))) {
+      if (placed.some((p) => rectsOverlap(p, box, COLLISION_PAD))) {
         continue;
       }
 
@@ -174,7 +188,8 @@ export default function WindyFlowCanvas({
 
   useEffect(() => {
     computeBadges();
-  }, [flows, selectedGeoCode, selectedProduct, computeBadges]);
+    drawHeatmapRef.current?.();
+  }, [flows, activeSector, selectedGeoCode, selectedProduct, visibleMarkers, computeBadges]);
 
   useEffect(() => {
     if (!map || !canvasRef.current || !heatCanvasRef.current) return;
@@ -183,6 +198,7 @@ export default function WindyFlowCanvas({
     const hCtx = heatCanvas.getContext('2d');
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
+    if (!ctx || !hCtx) return;
 
     let animId = 0;
     let tick = 0;
@@ -245,6 +261,10 @@ export default function WindyFlowCanvas({
 
       for (let i = 0; i < currentFlows.length; i++) {
         const edge = currentFlows[i];
+        if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+            !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+          continue;
+        }
         const pS = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
         const pE = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
         if (
@@ -463,6 +483,10 @@ export default function WindyFlowCanvas({
 
       for (let fIdx = 0; fIdx < currentFlows.length; fIdx++) {
         const edge = currentFlows[fIdx];
+        if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+            !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+          continue;
+        }
         const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
         const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
         const dx = pEnd.x - pStart.x;
@@ -500,6 +524,10 @@ export default function WindyFlowCanvas({
       // 3. Vẽ các dải Bezier phát sáng đa lớp & sao chổi dòng vốn
       for (let fIdx = 0; fIdx < currentFlows.length; fIdx++) {
         const edge = currentFlows[fIdx];
+        if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+            !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+          continue;
+        }
         const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
         const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
 
@@ -624,29 +652,41 @@ export default function WindyFlowCanvas({
       }
     };
 
-    const onMapTransform = () => {
+    drawHeatmapRef.current = drawHeatmap;
+
+    const onMapMove = () => {
       drawHeatmap();
-      drawScene(false);
+    };
+
+    const onMapSettle = () => {
+      drawHeatmap();
       computeBadges();
     };
 
     resize();
     map.on('resize viewreset', resize);
-    map.on('move zoom moveend zoomend', onMapTransform);
+    map.on('move zoom', onMapMove);
+    map.on('moveend zoomend', onMapSettle);
 
     const renderFrame = () => {
-      drawScene(true);
+      try {
+        drawScene(true);
+      } catch {
+        // Bỏ qua lỗi khung hình đơn lẻ để RAF không bị dừng vĩnh viễn
+      }
       animId = requestAnimationFrame(renderFrame);
     };
 
     animId = requestAnimationFrame(renderFrame);
 
     return () => {
+      drawHeatmapRef.current = null;
       cancelAnimationFrame(animId);
       map.off('resize viewreset', resize);
-      map.off('move zoom moveend zoomend', onMapTransform);
+      map.off('move zoom', onMapMove);
+      map.off('moveend zoomend', onMapSettle);
     };
-  }, [map, activeSector, flows, selectedGeoCode, computeBadges]);
+  }, [map, computeBadges]);
 
   return (
     <>
