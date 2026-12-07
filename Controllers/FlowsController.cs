@@ -12,9 +12,12 @@ namespace MacroFlowAtlas.Controllers;
 [Route("api/v1/flows")]
 public class FlowsController : ControllerBase
 {
+    private static readonly int[] AnchorCorridorYears = { 2010, 2020, 2026, 2031, 2036 };
+
     private static readonly HashSet<string> AllowedFlowTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "ALL",
+        "TRANSPORT_LOGISTICS",
         "FDI_CAPITAL",
         "INFRASTRUCTURE",
         "TECH_AI",
@@ -50,7 +53,7 @@ public class FlowsController : ControllerBase
         {
             return BadRequest(new
             {
-                message = $"Loại luồng '{flowType?.Trim()}' không hợp lệ. Giá trị cho phép: ALL, FDI_CAPITAL, INFRASTRUCTURE, TECH_AI, TRADE_GOODS."
+                message = $"Loại luồng '{flowType?.Trim()}' không hợp lệ. Giá trị cho phép: ALL, TRANSPORT_LOGISTICS, FDI_CAPITAL, INFRASTRUCTURE, TECH_AI, TRADE_GOODS."
             });
         }
 
@@ -65,6 +68,21 @@ public class FlowsController : ControllerBase
                     normalizedFlowType,
                     StringComparison.OrdinalIgnoreCase))
                 .ToList();
+
+            // Với năm không phải mốc neo (VD: 2022..2025, 2027..2030, 2032..2035), snap sang năm neo gần nhất nếu loại luồng bị rỗng
+            if (flows.Count == 0 && !AnchorCorridorYears.Contains(year))
+            {
+                var anchorYear = AnchorCorridorYears
+                    .OrderBy(y => Math.Abs((long)y - year))
+                    .First();
+                var anchorFlows = await _flowService.GetFlowsAsync(anchorYear, sector, level, parentCode, subIndustry, ct);
+                flows = anchorFlows
+                    .Where(edge => string.Equals(
+                        ProductCatalogService.ClassifyFlowType(edge).Code,
+                        normalizedFlowType,
+                        StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
         }
 
         var enriched = await _productService.EnrichFlowEdgesAsync(flows, ct);

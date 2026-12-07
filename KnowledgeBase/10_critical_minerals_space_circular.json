@@ -1,0 +1,273 @@
+{
+  "pillar": "Khoáng sản, Không gian & Kinh tế Tuần hoàn",
+  "pillarId": "10_critical_minerals_space_circular",
+  "title": "Khoáng sản Chiến lược, Kinh tế Không gian LEO/UAV, Cáp quang Biển 5G/6G, Bán lẻ/Gaming IP & An ninh Nước Tuần hoàn 2026–2036",
+  "generatedAt": "2026-12-07T09:15:00Z",
+  "dossiers": [
+    {
+      "title": "Khoáng sản Chiến lược (Đất hiếm, Lithium, Đồng Lưới điện AI, Niken, Coban, Uranium) & Điểm nghẽn Tinh luyện",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "INDUSTRY",
+      "summary": "Thế giới chuyển từ phụ thuộc dầu mỏ sang phụ thuộc khoáng sản chiến lược: cầu đồng cho Data Center AI & lưới điện, lithium/niken cho pin EV, đất hiếm cho nam châm robot/điện gió và uranium cho điện hạt nhân SMR tăng gấp 2–4 lần tới 2036.",
+      "fullNarrative": "Theo Cơ quan Năng lượng Quốc tế (IEA), một chiếc xe điện dùng lượng khoáng sản gấp 6 lần xe xăng, một tua-bin gió ngoài khơi dùng lượng đồng và đất hiếm gấp 9 lần nhà máy điện khí cùng công suất, còn mỗi cụm trung tâm dữ liệu AI hyperscale tiêu thụ hàng chục nghìn tấn đồng cho thanh cái, cáp truyền tải và biến áp. Điểm nghẽn lớn nhất không chỉ nằm ở mỏ khai thác (Chile, Úc, Indonesia, CHDC Congo, Kazakhstan, Việt Nam) mà nằm ở khâu TINH LUYỆN (midstream refining), nơi Trung Quốc đang nắm 60–90% công suất tinh chế đất hiếm, lithium, coban và than chì toàn cầu. Đạo luật Nguyên liệu Thô Quan trọng của EU (CRMA) và Liên minh An ninh Khoáng sản do Mỹ dẫn đầu đang đổ hàng chục tỷ USD để xây dựng chuỗi khai khoáng và tinh luyện đa cực tại Úc, Canada, Brazil, Indonesia và Việt Nam (quốc gia sở hữu trữ lượng đất hiếm và bauxite hàng đầu thế giới).",
+      "keyDrivers": [
+        "Lưới điện toàn cầu cần tăng gấp đôi đầu tư cáp đồng/nhôm để kết nối điện mặt trời, điện gió và cụm AI.",
+        "Chuỗi pin EV và lưu trữ BESS đẩy cầu lithium, niken tinh khiết (HPAL) và Mangan.",
+        "Phục hưng điện hạt nhân SMR kéo cầu Uranium và làm giàu nhiên liệu HALEU tăng mạnh."
+      ],
+      "demandDrivers": "Thị trường khoáng sản chuyển đổi năng lượng và nguyên liệu điện tử tăng trưởng từ ~350 tỷ USD lên >750 tỷ USD vào năm 2035 (IEA Critical Minerals Outlook).",
+      "capitalFlowMechanism": "Các hãng xe điện (Tesla, BYD, Hyundai), tập đoàn AI và quỹ chủ quyền (PIF Ả Rập, Temasek) ký hợp đồng bao tiêu trực tiếp (offtake agreements) và góp vốn vào nhà máy tinh luyện kim loại sạch.",
+      "policyContext": "EU Critical Raw Materials Act đặt mục tiêu đến 2030 tự chủ tối thiểu 40% công suất tinh luyện và 25% tái chế trong khối/đối tác chiến lược.",
+      "globalTrendSummary": "Quyền lực địa kinh tế dịch chuyển từ 'OPEC dầu mỏ' sang liên minh kiểm soát đất hiếm, đồng, lithium và công nghệ tách chiết thân thiện môi trường.",
+      "affectedSubIndustries": "CRITICAL_MINERALS, EV_BATTERY_STORAGE, NUCLEAR_HYDROGEN, INDUSTRIAL_ROBOTICS",
+      "emergingOpportunities": "Đầu tư công nghệ thủy luyện/tách chiết đất hiếm không ô nhiễm phóng xạ tại Việt Nam, tái chế pin/đồng tuần hoàn và sản xuất dây cáp cao thế.",
+      "evidenceSource": "IEA Global Critical Minerals Outlook 2024 & World Bank Commodity Markets",
+      "evidenceUrl": "https://www.iea.org/topics/critical-minerals",
+      "evidenceUrls": [
+        "https://www.iea.org/topics/critical-minerals",
+        "https://www.worldbank.org/en/research/commodity-markets"
+      ]
+    },
+    {
+      "title": "Hàng không Vũ trụ, Quốc phòng Công nghệ cao & Kinh tế Không gian Vệ tinh LEO / UAV Tự hành",
+      "geoCode": "US",
+      "era": "Tương lai 10 năm",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "SCIENCE",
+      "summary": "Tên lửa phóng tái sử dụng hạ chi phí đưa 1 kg tải trọng lên quỹ đạo thấp (LEO) xuống dưới 1.500 USD, biến kinh tế không gian và UAV tầm thấp thành thị trường >1,4 nghìn tỷ USD vào năm 2035 (WEF/OECD).",
+      "fullNarrative": "Kinh tế không gian và hàng không công nghệ cao đang bước vào giai đoạn thương mại hóa đại chúng. Nhờ tên lửa tái sử dụng (SpaceX Falcon 9/Starship) và vệ tinh quỹ đạo thấp (LEO) liên kết laser, internet băng thông rộng phủ sóng toàn cầu tới tận đại dương, máy bay, vùng sâu và kết nối trực tiếp tới điện thoại thường (Direct-to-Cell). Song song đó, ngân sách quốc phòng và an ninh hạ tầng tại Mỹ, Châu Âu, Nhật Bản, Ấn Độ và Trung Đông tăng mạnh vào hệ thống tự hành, radar bán dẫn GaN, vệ tinh trinh sát SAR và mạng lưới UAV công nghiệp (giao nhận y tế, tuần tra giàn khoan, kiểm tra đường dây cao thế). Tại châu Á và Việt Nam, 'Kinh tế Tầm thấp' (Low-Altitude Economy) với drone nông nghiệp, drone logistics và chuỗi cung ứng cơ khí chính xác hàng không (linh kiện thân vỏ, cảm biến quang học, phần mềm xử lý ảnh vệ tinh) đang mở ra cơ hội tham gia sâu hơn cho doanh nghiệp công nghệ và cơ khí chính xác.",
+      "keyDrivers": [
+        "Chi phí phóng vệ tinh giảm >10 lần mở đường cho hàng chục nghìn vệ tinh LEO kết nối 6G và IoT toàn cầu.",
+        "Nhu cầu dữ liệu quan sát Trái đất thời gian thực phục vụ nông nghiệp, dự báo bão, bảo hiểm và giao thông hàng hải.",
+        "Tự động hóa UAV/eVTOL trong logistics đô thị và giám sát hạ tầng năng lượng."
+      ],
+      "demandDrivers": "WEF dự báo quy mô Kinh tế Vũ trụ toàn cầu đạt 1,8 nghìn tỷ USD vào 2035 (CAGR ~9–12%/năm cho toàn chuỗi, >23% cho dịch vụ vệ tinh LEO & UAV).",
+      "capitalFlowMechanism": "Đầu tư mạo hiểm DeepTech, hợp đồng dịch vụ dài hạn từ chính phủ/viễn thông/nông nghiệp và đơn hàng gia công cơ khí hàng không từ Boeing/Airbus/Safran sang châu Á.",
+      "policyContext": "Quy hoạch tần số vệ tinh ITU, khung cấp phép thí điểm dịch vụ Starlink/LEO và hành lang bay UAV tầm thấp tại nhiều quốc gia ASEAN.",
+      "globalTrendSummary": "Không gian vũ trụ và tầng không thấp trở thành lớp hạ tầng viễn thông–dữ liệu thứ ba bên cạnh cáp quang biển và mạng mặt đất.",
+      "affectedSubIndustries": "AEROSPACE_DEFENSE, TELECOM_SUBSEA, PRECISION_CNC, AGRITECH_PRECISION",
+      "emergingOpportunities": "Gia công linh kiện cơ khí siêu chính xác hàng không/vệ tinh tại các KCN Việt Nam, phát triển phần mềm AI phân tích ảnh vệ tinh cho nông nghiệp ĐBSCL và ứng dụng UAV kiểm tra điện gió.",
+      "evidenceSource": "OECD Space Economy & WEF Space Economy Report",
+      "evidenceUrl": "https://www.oecd.org/en/topics/space-economy.html",
+      "evidenceUrls": [
+        "https://www.oecd.org/en/topics/space-economy.html",
+        "https://www.weforum.org/"
+      ]
+    },
+    {
+      "title": "Viễn thông 5G/6G & An ninh Hạ tầng Cáp quang Biển Toàn cầu (99% Dữ liệu Liên lục địa)",
+      "geoCode": "SG",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "SCIENCE",
+      "summary": "Hơn 99% lưu lượng Internet, giao dịch tài chính và đồng bộ dữ liệu AI toàn cầu chạy qua ~550 tuyến cáp quang dưới đáy biển; làn sóng xây mới tuyến cáp đa lõi xuyên Thái Bình Dương – Biển Đông và mạng 5G/6G là huyết mạch kinh tế số.",
+      "fullNarrative": "Ít người nhận ra rằng toàn bộ nền kinh tế số — từ mô hình AI đám mây, thanh toán liên ngân hàng tới điều phối vận tải — đều phụ thuộc vào mạng lưới cáp quang biển đường kính chỉ vài centimet nằm dưới đáy đại dương. Khi dung lượng truyền tải dữ liệu AI tăng gấp đôi mỗi 18 tháng và các sự cố đứt cáp ngoài khơi Biển Đông, Biển Đỏ hay Biển Baltic bộc lộ tính mong manh của hạ tầng cũ, các tập đoàn Hyperscaler (Google, Meta, Microsoft, AWS) cùng các nhà mạng châu Á đang đầu tư hàng chục tỷ USD xây dựng thế hệ cáp quang biển mới (nhiều đôi sợi quang hơn, tích hợp cảm biến phát hiện rung chấn đáy biển) kết nối trực tiếp Singapore – Việt Nam – Nhật Bản – Hoa Kỳ – Châu Âu. Đối với Việt Nam, chiến lược mở rộng lên 10–15 tuyến cáp quang biển cập bờ tại Đà Nẵng, Quy Nhơn, Vũng Tàu vào 2030 sẽ biến Việt Nam thành trạm trung chuyển dữ liệu khu vực (Digital Hub) đủ chuẩn thu hút các siêu trung tâm dữ liệu AI.",
+      "keyDrivers": [
+        "Bùng nổ lưu lượng đồng bộ dữ liệu huấn luyện/suy luận AI giữa các cụm Data Center toàn cầu.",
+        "Yêu cầu đa dạng hóa hướng tuyến né vùng biển nhạy cảm và nâng cao khả năng tự phục hồi mạng.",
+        "Triển khai mạng lõi 5G Standalone cho nhà máy thông minh/cảng tự động và chuẩn hóa 6G giai đoạn 2030."
+      ],
+      "demandDrivers": "Đầu tư vào cáp quang biển mới toàn cầu giai đoạn 2024–2028 đạt hơn 13–18 tỷ USD cùng hàng trăm tỷ USD hạ tầng 5G/Data Center đi kèm.",
+      "capitalFlowMechanism": "Các liên minh viễn thông và Big Tech đồng tài trợ xây dựng tuyến cáp biển, trạm cập bờ mở (Open Cable Landing Station) và thiết bị mạng quang 800G/1.6T.",
+      "policyContext": "Chiến lược Hạ tầng số Quốc gia Việt Nam, cơ chế cho phép trung tâm dữ liệu 100% vốn ngoại và cấp phép trạm cập bờ trung lập.",
+      "globalTrendSummary": "Cáp quang biển và trạm cập bờ trở thành 'cảng biển của dữ liệu số': nơi nào có nhiều tuyến cáp quang quốc tế cập bờ và điện sạch giá tốt, nơi đó thu hút siêu trung tâm dữ liệu AI.",
+      "affectedSubIndustries": "TELECOM_SUBSEA, CLOUD_CYBER, SEMICONDUCTOR, PORT_ICD_3PL",
+      "emergingOpportunities": "Đầu tư hạ tầng trạm cập bờ cáp quang biển trung lập, dịch vụ bảo trì/giám sát tuyến cáp và sản xuất module thu phát quang 800G/1.6T tại Việt Nam.",
+      "evidenceSource": "ITU Digital Infrastructure & OECD Connectivity",
+      "evidenceUrl": "https://www.itu.int/",
+      "evidenceUrls": [
+        "https://www.itu.int/",
+        "https://www.oecd.org/en/topics/digital-economy.html"
+      ]
+    },
+    {
+      "title": "Bán lẻ Hiện đại, FMCG, Kinh tế Sáng tạo Gaming & Bản quyền IP Số (Biên Lợi nhuận >40%)",
+      "geoCode": "VN",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "SERVICES",
+      "summary": "Bên cạnh bán lẻ hiện đại/FMCG tối ưu bằng chuỗi lạnh và O2O tại ASEAN–Ấn Độ, Kinh tế Sáng tạo (Gaming, Hoạt hình, Bản quyền IP) đang nổi lên thành ngành xuất khẩu số biên lợi nhuận >40%, nơi Việt Nam nằm trong Top 5 thế giới về lượt tải game di động.",
+      "fullNarrative": "Trong cấu trúc Ngành Dịch vụ, tiêu dùng hiện đại đang phân hóa theo hai mũi nhọn tăng trưởng rõ rệt. Mũi nhọn vật lý là Bán lẻ Hiện đại, FMCG và chuỗi F&B nhượng quyền tại các thị trường thu nhập đang tăng nhanh (Việt Nam, Indonesia, Ấn Độ, Philippines), nơi tỷ lệ bán lẻ hiện đại tăng từ ~25% lên >45% nhờ tích hợp thanh toán QR, giao hàng 2 giờ và quản trị tồn kho AI. Mũi nhọn phi vật lý là Kinh tế Sáng tạo (Creative Economy: Gaming, âm nhạc, phim hoạt hình, nội dung số và cấp phép IP), đạt quy mô >2,3 nghìn tỷ USD toàn cầu (UNCTAD). Việt Nam hiện đã vươn lên Top 5 thế giới về số lượt tải game di động và là điểm đến gia công mỹ thuật/lập trình game hàng đầu châu Á; bước chuyển chiến lược 2026–2036 là ứng dụng AI sản xuất nội dung 3D để các studio Việt chuyển từ làm thuê theo giờ công sang sở hữu bản quyền IP gốc xuất khẩu toàn cầu.",
+      "keyDrivers": [
+        "Tầng lớp trung lưu ASEAN và Ấn Độ mở rộng thúc đẩy tiêu dùng FMCG chuẩn hóa và bán lẻ đa kênh O2O.",
+        "AI tạo sinh rút ngắn 50–70% chi phí sản xuất đồ họa, lồng tiếng đa ngôn ngữ và thiết kế màn chơi cho studio vừa và nhỏ.",
+        "Kinh tế bản quyền IP kết hợp TMĐT vật phẩm ăn theo (merchandising) tạo vòng đời doanh thu kéo dài nhiều năm."
+      ],
+      "demandDrivers": "Thị trường game, nội dung số và IP sáng tạo toàn cầu tăng trưởng 11–14%/năm với biên lợi nhuận gộp 40–65%.",
+      "capitalFlowMechanism": "Quỹ đầu tư VC công nghệ tiêu dùng, vốn tài trợ phát hành game toàn cầu (publishing) và M&A các chuỗi bán lẻ/F&B có năng lực chuỗi cung ứng lạnh.",
+      "policyContext": "Chiến lược phát triển các ngành công nghiệp văn hóa Việt Nam đến 2030 tầm nhìn 2045 và khung bảo hộ bản quyền số quốc tế.",
+      "globalTrendSummary": "Các quốc gia châu Á (Hàn Quốc, Nhật Bản, Trung Quốc, Việt Nam) chứng minh bản quyền văn hóa–gaming là động cơ xuất khẩu dịch vụ mềm mạnh không kém công nghiệp phần cứng.",
+      "affectedSubIndustries": "CREATIVE_GAMING_IP, MODERN_RETAIL_FMCG, CROSSBORDER_ECOM, AI_AUTOMATION",
+      "emergingOpportunities": "Xây dựng studio phát triển IP game/hoạt hình tích hợp AI xuất khẩu toàn cầu và phần mềm quản trị chuỗi nhượng quyền bán lẻ/F&B đa kênh O2O.",
+      "evidenceSource": "UNCTAD Creative Economy Outlook & World Bank Services Trade",
+      "evidenceUrl": "https://unctad.org/topic/trade-analysis/creative-economy-programme",
+      "evidenceUrls": [
+        "https://unctad.org/topic/trade-analysis/creative-economy-programme",
+        "https://www.worldbank.org/"
+      ]
+    },
+    {
+      "title": "Kinh tế Tuần hoàn, An ninh Nước sạch (Fab Bán dẫn & Data Center Ngốn Nước, Xâm nhập Mặn ĐBSCL) & Bảo hiểm Khí hậu / REITs",
+      "geoCode": "VN",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "AGRICULTURE",
+      "summary": "An ninh nguồn nước sạch trở thành điều kiện tiên quyết cho cả xưởng Fab bán dẫn/Data Center AI làm mát lỏng lẫn vùng nông nghiệp ĐBSCL chống xâm nhập mặn; kéo theo bùng nổ công nghệ lọc nước tuần hoàn và bảo hiểm tham số rủi ro khí hậu.",
+      "fullNarrative": "Nước sạch đang nhanh chóng trở thành 'tài nguyên giới hạn mới' của tăng trưởng kinh tế kép Công nghệ–Nông nghiệp. Một nhà máy đúc chip bán dẫn cỡ vừa tiêu thụ 10–15 triệu lít nước siêu tinh khiết (ultrapure water) mỗi ngày, trong khi các siêu trung tâm dữ liệu AI chuyển sang hệ thống làm mát bằng chất lỏng tiêu tốn lượng nước khổng lồ nếu không áp dụng tuần hoàn khép kín. Tại Việt Nam và nhiều vùng ven biển châu Á, tình trạng biến đổi khí hậu, hạn hán và xâm nhập mặn tại Đồng bằng sông Cửu Long vừa đe dọa an ninh lương thực/thủy sản xuất khẩu vừa làm tăng chi phí xử lý nước cho các KCN. Điều này thúc đẩy dòng vốn mạnh vào hệ thống màng lọc công nghiệp thu hồi >90% nước thải KCN, khử mặn tiết kiệm năng lượng (như mô hình Singapore NEWater và Israel), công trình trữ nước ngọt thông minh và thị trường Bảo hiểm Tham số Khí hậu (Parametric Insurance) tự động chi trả theo chỉ số độ mặn/lượng mưa vệ tinh.",
+      "keyDrivers": [
+        "Xưởng Fab bán dẫn và trung tâm dữ liệu AI buộc phải đạt chỉ số tái sử dụng nước cao (WUE thấp) để được cấp phép ESG.",
+        "Xâm nhập mặn ĐBSCL và hiện tượng thời tiết cực đoan El Niño/La Niña làm gia tăng tổn thất mùa màng và tài sản hạ tầng.",
+        "Quy định Trách nhiệm Mở rộng của Nhà sản xuất (EPR) tại Việt Nam và EU thúc đẩy tái chế tuần hoàn."
+      ],
+      "demandDrivers": "Thị trường xử lý nước công nghiệp tuần hoàn, nước siêu tinh khiết bán dẫn và bảo hiểm rủi ro khí hậu tăng trưởng 13–16%/năm giai đoạn 2026–2036.",
+      "capitalFlowMechanism": "Trái phiếu xanh (Green Bonds), vốn PPP hạ tầng cấp nước–chống ngập đô thị, quỹ tái bảo hiểm khí hậu và tín dụng ưu đãi kinh tế tuần hoàn.",
+      "policyContext": "Luật Bảo vệ Môi trường Việt Nam (cơ chế EPR), Đề án chống sụt lún và xâm nhập mặn ĐBSCL đến 2035 và chuẩn ESG quốc tế ISSB.",
+      "globalTrendSummary": "Doanh nghiệp sản xuất công nghệ cao và nông nghiệp xuất khẩu buộc phải tích hợp tuần hoàn nước–năng lượng và bảo hiểm tham số khí hậu vào cấu trúc chi phí chuẩn.",
+      "affectedSubIndustries": "CIRCULAR_WATER_ENV, INSURANCE_REITS, AGRITECH_PRECISION, SEMICONDUCTOR",
+      "emergingOpportunities": "Đầu tư trạm cấp nước siêu tinh khiết/tái tuần hoàn cho KCN bán dẫn Bắc Ninh–Hải Phòng–TP.HCM, giải pháp quan trắc mặn IoT ĐBSCL và bảo hiểm tham số nông nghiệp.",
+      "evidenceSource": "World Bank Water Security & UNEP Circular Economy",
+      "evidenceUrl": "https://www.worldbank.org/en/topic/water",
+      "evidenceUrls": [
+        "https://www.worldbank.org/en/topic/water",
+        "https://www.unep.org/"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "ENERGY",
+      "fromSubIndustryCode": "PETROCHEM_METALS",
+      "fromIndustryName": "Kinh tế Phụ thuộc Khai thác Dầu khí Thô Tuyến tính",
+      "toSectorCode": "INDUSTRY",
+      "toSubIndustryCode": "CRITICAL_MINERALS",
+      "toIndustryName": "Chuỗi Khoáng sản Chiến lược (Đồng/Lithium/Đất hiếm) & Tái chế Tuần hoàn",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 78.0,
+      "workforceShiftPct": 39.0,
+      "mechanism": "Điện khí hóa giao thông, lưới điện thông minh và cụm AI làm bùng nổ cầu đồng, lithium, niken và đất hiếm tinh luyện chuẩn môi trường.",
+      "evidenceTitle": "IEA Global Critical Minerals Outlook",
+      "evidenceUrl": "https://www.iea.org/topics/critical-minerals",
+      "futureActionAdvice": "Đầu tư vào công nghệ tinh luyện sạch, dây cáp đồng cao thế và thu hồi tái chế kim loại từ pin thải.",
+      "modernAnalog": "Quá trình thế kỷ 20 chuyển từ kinh tế than đá sang dầu mỏ và hóa dầu."
+    },
+    {
+      "geoCode": "US",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "SCIENCE",
+      "fromSubIndustryCode": "TELECOM_SUBSEA",
+      "fromIndustryName": "Hạ tầng Vệ tinh Địa tĩnh Đắt đỏ & Viễn thông Mặt đất Giới hạn",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "AEROSPACE_DEFENSE",
+      "toIndustryName": "Chòm sao Vệ tinh Quỹ đạo Thấp LEO, UAV Tự hành & Mạng 6G Tích hợp",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 82.0,
+      "workforceShiftPct": 44.0,
+      "mechanism": "Tên lửa phóng tái sử dụng cắt giảm 90% chi phí lên quỹ đạo, biến vệ tinh LEO và UAV tự hành thành hạ tầng viễn thông và giám sát toàn cầu.",
+      "evidenceTitle": "OECD Space Economy",
+      "evidenceUrl": "https://www.oecd.org/en/topics/space-economy.html",
+      "futureActionAdvice": "Tham gia gia công cơ khí chính xác hàng không và ứng dụng dữ liệu ảnh vệ tinh/UAV vào nông nghiệp–năng lượng.",
+      "modernAnalog": "Bước nhảy từ cáp đồng điện thoại cố định lên mạng di động không dây."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "SERVICES",
+      "fromSubIndustryCode": "CREATIVE_GAMING_IP",
+      "fromIndustryName": "Gia công Code/Đồ họa Game Thuê ngoài Theo Giờ",
+      "toSectorCode": "SERVICES",
+      "toSubIndustryCode": "CREATIVE_GAMING_IP",
+      "toIndustryName": "Studio Sở hữu Bản quyền IP Số & Xuất khẩu Nội dung Sáng tạo AI",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 73.0,
+      "workforceShiftPct": 48.0,
+      "mechanism": "AI tạo sinh tự động hóa phần lớn khâu vẽ/code lặp lại, buộc studio sáng tạo chuyển dịch sang sở hữu IP gốc và phát hành trực tiếp ra thị trường quốc tế.",
+      "evidenceTitle": "UNCTAD Creative Economy Outlook",
+      "evidenceUrl": "https://unctad.org/topic/trade-analysis/creative-economy-programme",
+      "futureActionAdvice": "Xây dựng tài sản trí tuệ IP đa nền tảng (game, hoạt hình, merchandise) hướng tới thị trường Mỹ/Nhật/EU.",
+      "modernAnalog": "Hành trình ngành công nghiệp văn hóa–game Hàn Quốc bứt phá ra toàn cầu giai đoạn 2005–2025."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "AGRICULTURE",
+      "fromSubIndustryCode": "CIRCULAR_WATER_ENV",
+      "fromIndustryName": "Khai thác Nước Ngầm Tuyến tính & Xả thải Một chiều",
+      "toSectorCode": "AGRICULTURE",
+      "toSubIndustryCode": "CIRCULAR_WATER_ENV",
+      "toIndustryName": "Nước Siêu tinh khiết Tuần hoàn Fab/DC, Chống mặn IoT & Bảo hiểm Khí hậu",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 70.5,
+      "workforceShiftPct": 37.0,
+      "mechanism": "Áp lực thiếu nước cho nhà máy chip/AI và xâm nhập mặn ĐBSCL biến công nghệ lọc nước tuần hoàn và bảo hiểm tham số thành hạ tầng bắt buộc.",
+      "evidenceTitle": "World Bank Water Security",
+      "evidenceUrl": "https://www.worldbank.org/en/topic/water",
+      "futureActionAdvice": "Đầu tư giải pháp xử lý–tái sử dụng nước KCN và dịch vụ bảo hiểm chỉ số thời tiết cho nông nghiệp.",
+      "modernAnalog": "Mô hình tự chủ nước tuần hoàn NEWater đưa Singapore thoát phụ thuộc nguồn nước tự nhiên."
+    }
+  ],
+  "futureIndustries2036": [
+    {
+      "name": "Tinh luyện Khoáng sản Chiến lược Sạch & Tái chế Vòng kín Pin/Đất hiếm",
+      "sectorCode": "INDUSTRY",
+      "tenYearCagrPct": 22.8,
+      "globalScore": 91.0,
+      "roadmap1to3Y": "Xây dựng dây chuyền thu hồi lithium, niken, coban và đồng từ pin thải công nghiệp.",
+      "roadmap3to10Y": "Làm chủ công nghệ tách chiết đất hiếm sạch và nam châm vĩnh cửu đạt chuẩn EU CRMA.",
+      "replacesIndustry": "Khai thác xuất thô gây ô nhiễm và chôn lấp rác thải pin/điện tử",
+      "evidenceUrl": "https://www.iea.org/topics/critical-minerals"
+    },
+    {
+      "name": "Hạ tầng Kết nối Quỹ đạo Thấp LEO, Cáp quang Biển Đa lõi & Mạng 6G",
+      "sectorCode": "SCIENCE",
+      "tenYearCagrPct": 21.6,
+      "globalScore": 90.0,
+      "roadmap1to3Y": "Mở rộng trạm cập bờ cáp quang biển trung lập và tích hợp internet vệ tinh LEO cho hàng hải/nông nghiệp.",
+      "roadmap3to10Y": "Hợp nhất mạng mặt đất 6G – cáp quang biển – vệ tinh LEO phục vụ xe tự hành và AI phân tán.",
+      "replacesIndustry": "Hạ tầng viễn thông đơn tuyến độ trễ cao và vùng lõm phủ sóng đại dương",
+      "evidenceUrl": "https://www.itu.int/"
+    },
+    {
+      "name": "Kinh tế Nước Tuần hoàn KCN Bán dẫn/AI & Bảo hiểm Tham số Khí hậu",
+      "sectorCode": "AGRICULTURE",
+      "tenYearCagrPct": 18.2,
+      "globalScore": 86.0,
+      "roadmap1to3Y": "Triển khai hệ thống nước siêu tinh khiết tái tuần hoàn tại các KCN công nghệ cao.",
+      "roadmap3to10Y": "Kết hợp cảm biến khí hậu vệ tinh với hợp đồng bảo hiểm tham số tự động cho ĐBSCL và cảng biển.",
+      "replacesIndustry": "Khai thác nước thô lãng phí và bảo hiểm thiên tai giám định thủ công chậm trễ",
+      "evidenceUrl": "https://www.worldbank.org/en/topic/water"
+    },
+    {
+      "name": "Xuất khẩu Bản quyền IP Sáng tạo (Gaming, Hoạt hình 3D & Nội dung AI)",
+      "sectorCode": "SERVICES",
+      "tenYearCagrPct": 17.5,
+      "globalScore": 85.0,
+      "roadmap1to3Y": "Ứng dụng quy trình sản xuất nội dung AI để phát hành sản phẩm game/hoạt hình toàn cầu.",
+      "roadmap3to10Y": "Mở rộng cấp phép IP đa nền tảng từ giải trí số sang bán lẻ, giáo dục và du lịch trải nghiệm.",
+      "replacesIndustry": "Gia công phần mềm/đồ họa thuê ngoài biên lợi nhuận thấp",
+      "evidenceUrl": "https://unctad.org/topic/trade-analysis/creative-economy-programme"
+    }
+  ]
+}

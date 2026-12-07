@@ -109,14 +109,15 @@ public static partial class MacroSeeder
 
     private static List<Sector> BuildSectors() => new()
     {
-        new Sector { Code = "SERVICES", Name = "Dịch vụ & Thương mại", ColorHex = "#38bdf8", IconKey = "compass", Description = "Thương mại, tài chính, logistics, du lịch, phần mềm và dịch vụ tri thức.", IsServiceDriver = false },
+        new Sector { Code = "SERVICES", Name = "Dịch vụ & Thương mại", ColorHex = "#38bdf8", IconKey = "compass", Description = "Thương mại, tài chính, du lịch, phần mềm và dịch vụ tri thức.", IsServiceDriver = false },
         new Sector { Code = "ECONOMY", Name = "Kinh tế & Tài chính", ColorHex = "#f59e0b", IconKey = "trending-up", Description = "Tổng sản phẩm, dòng vốn đầu tư, tín dụng và sức mua vĩ mô.", IsServiceDriver = true },
         new Sector { Code = "HEALTHCARE", Name = "Y tế & Sức khỏe", ColorHex = "#f43f5e", IconKey = "heart-pulse", Description = "Hệ thống bệnh viện, dược phẩm, y tế dự phòng và chất lượng nhân lực.", IsServiceDriver = true },
         new Sector { Code = "SCIENCE", Name = "Khoa học & Công nghệ", ColorHex = "#a855f7", IconKey = "cpu", Description = "R&D, AI, bán dẫn, viễn thông và chuyển đổi số toàn nền kinh tế.", IsServiceDriver = true },
         new Sector { Code = "CONSTRUCTION", Name = "Xây dựng & Đô thị", ColorHex = "#fb923c", IconKey = "building-2", Description = "Hạ tầng giao thông, khu công nghiệp, đô thị thông minh và bất động sản.", IsServiceDriver = true },
         new Sector { Code = "INDUSTRY", Name = "Công nghiệp & Chế tạo", ColorHex = "#6366f1", IconKey = "factory", Description = "Chế biến chế tạo, điện tử, cơ khí chính xác và xuất khẩu công nghiệp.", IsServiceDriver = true },
         new Sector { Code = "AGRICULTURE", Name = "Nông nghiệp & Sinh thái", ColorHex = "#22c55e", IconKey = "sprout", Description = "Lương thực, thủy sản, nông nghiệp công nghệ cao và chuỗi cung ứng xanh.", IsServiceDriver = true },
-        new Sector { Code = "ENERGY", Name = "Năng lượng & Điện lực", ColorHex = "#eab308", IconKey = "zap", Description = "An ninh năng lượng, điện tái tạo, lưới điện thông minh và nhiên liệu sạch.", IsServiceDriver = true }
+        new Sector { Code = "ENERGY", Name = "Năng lượng & Điện lực", ColorHex = "#eab308", IconKey = "zap", Description = "An ninh năng lượng, điện tái tạo, lưới điện thông minh và nhiên liệu sạch.", IsServiceDriver = true },
+        new Sector { Code = "TRANSPORT", Name = "Vận tải & Logistics", ColorHex = "#06b6d4", IconKey = "truck", Description = "Vận tải biển, hàng không air cargo, đường sắt liên vận, vận tải đường bộ/chặng cuối, cảng nước sâu & chuỗi cung ứng 3PL/4PL.", IsServiceDriver = true }
     };
 
     private static List<GeoNode> BuildGeoNodes()
@@ -244,7 +245,7 @@ public static partial class MacroSeeder
 
     private static List<SectorAnnualMetric> BuildAnnualMetrics(List<GeoNode> nodes)
     {
-        var allSectors = new[] { "ECONOMY", "HEALTHCARE", "SCIENCE", "CONSTRUCTION", "SERVICES", "INDUSTRY", "AGRICULTURE", "ENERGY" };
+        var allSectors = new[] { "ECONOMY", "HEALTHCARE", "SCIENCE", "CONSTRUCTION", "SERVICES", "INDUSTRY", "AGRICULTURE", "ENERGY", "TRANSPORT" };
         var result = new List<SectorAnnualMetric>();
 
         // Tập năm đầy đủ cho Level 0-2; tập năm cốt lõi cho Level 3-4 để vừa giàu dữ liệu vừa gọn nhẹ
@@ -511,11 +512,16 @@ public static partial class MacroSeeder
         {
             if (sector == "AGRICULTURE") return 1.15;
         }
+        if (geoCode.Contains("HP") || geoCode.Contains("VT") || geoCode is "SG" or "AE" or "NL")
+        {
+            if (sector == "TRANSPORT") return 1.18;
+        }
         return sector switch
         {
             "SERVICES" => 1.08,
             "SCIENCE" => 1.04,
             "ECONOMY" => 1.03,
+            "TRANSPORT" => 1.05,
             "HEALTHCARE" => 0.99,
             "CONSTRUCTION" => 0.97,
             "INDUSTRY" => 1.01,
@@ -576,6 +582,7 @@ public static partial class MacroSeeder
 
         if (sector == "SCIENCE" && year >= 2015) baseG += 2.6;
         if (sector == "SERVICES" && year >= 2022) baseG += 1.9;
+        if (sector == "TRANSPORT" && year >= 2015) baseG += 1.8;
         if (sector == "AGRICULTURE" && year >= 2000) baseG -= 1.6;
 
         return Math.Clamp(baseG * affinity + shock * 0.45 + noise * 0.25, -6.5, 15.5);
@@ -598,22 +605,24 @@ public static partial class MacroSeeder
         {
             return sector switch
             {
-                "SERVICES" => 54.0,
-                "INDUSTRY" => 16.0,
+                "SERVICES" => 50.5,
+                "INDUSTRY" => 15.5,
                 "SCIENCE" => 9.5,
                 "ECONOMY" => 7.5,
                 "CONSTRUCTION" => 5.5,
+                "TRANSPORT" => 4.2,
                 "HEALTHCARE" => 4.0,
-                "ENERGY" => 2.0,
+                "ENERGY" => 1.8,
                 _ => 1.5
             };
         }
 
         return sector switch
         {
-            "SERVICES" => year >= 2027 ? 51.5 : 43.0,
-            "AGRICULTURE" => year >= 2027 ? 18.0 : 25.5,
+            "SERVICES" => year >= 2027 ? 48.0 : 39.5,
+            "AGRICULTURE" => year >= 2027 ? 17.5 : 25.0,
             "INDUSTRY" => 17.5,
+            "TRANSPORT" => 4.2,
             "CONSTRUCTION" => 6.0,
             "SCIENCE" => year >= 2027 ? 4.8 : 2.8,
             "HEALTHCARE" => 2.6,

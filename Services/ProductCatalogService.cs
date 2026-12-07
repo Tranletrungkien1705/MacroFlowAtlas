@@ -247,7 +247,7 @@ public class ProductCatalogService : IProductCatalogService
     }
 
     /// <summary>
-    /// Phân loại bản chất luồng dòng chảy: Hạ tầng &amp; KCN, Vốn FDI &amp; Đầu tư, Chip/AI &amp; Công nghệ, hoặc Thương mại &amp; Năng lượng.
+    /// Phân loại bản chất luồng dòng chảy: Vận tải &amp; Logistics, Hạ tầng &amp; KCN, Vốn FDI &amp; Đầu tư, Chip/AI &amp; Công nghệ, hoặc Thương mại &amp; Năng lượng.
     /// </summary>
     public static (string Code, string LabelVi) ClassifyFlowType(SectorFlowEdge edge)
     {
@@ -255,6 +255,12 @@ public class ProductCatalogService : IProductCatalogService
         var sub = (edge.SubIndustryCode ?? string.Empty).Trim().ToUpperInvariant();
         var label = edge.DirectionLabel ?? string.Empty;
         var text = $"{label} {edge.Narrative}";
+
+        if (sector == "TRANSPORT" ||
+            sub is "MARITIME_SHIPPING" or "AVIATION_AIRCARGO" or "RAIL_FREIGHT" or "ROAD_LASTMILE_EV" or "PORT_ICD_3PL" or "SMART_COLD_LOGISTICS")
+        {
+            return ("TRANSPORT_LOGISTICS", "Vận tải & Logistics");
+        }
 
         if (sector == "CONSTRUCTION" ||
             sub is "INFRASTRUCTURE_HIGHWAY" or "INDUSTRIAL_PARKS" or "SMART_URBAN" ||

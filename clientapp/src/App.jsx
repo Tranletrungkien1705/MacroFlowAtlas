@@ -150,8 +150,8 @@ function isAbortError(err) {
  * Thành phần gốc MacroFlow Atlas v2:
  * - Bản đồ Vệ tinh Trái Đất mặc định + Bộ chuyển đổi đa lớp bản đồ miễn phí + API Key Free
  * - Tầng Heatmap Nhiệt Kinh tế + 720 hạt dòng chảy Windy.com + 8 nhãn hành lang chống chồng lấn
- * - Thanh lớp Ngành Windy nổi (8 Ngành + 28 Ngành con) luôn hiển thị trên bản đồ
- * - Dock Trái (64+ Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
+ * - Thanh lớp Ngành Windy nổi (9 Ngành + 45 Ngành con) luôn hiển thị trên bản đồ
+ * - Dock Trái (92 Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
  */
 export default function App() {
   const mapContainerRef = useRef(null);
@@ -478,7 +478,7 @@ export default function App() {
     };
   }, [activeSector, productFilters]);
 
-  // 3. Tải breadcrumb, nút con, chi tiết sản phẩm, hồ sơ 8 ngành + 28 phân ngành & Chu kỳ chuyển đổi 4 giai đoạn
+  // 3. Tải breadcrumb, nút con, chi tiết sản phẩm, hồ sơ 9 ngành + 45 phân ngành & Chu kỳ chuyển đổi 4 giai đoạn
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
@@ -1180,7 +1180,7 @@ export default function App() {
             <div className="brand-title">MacroFlow Atlas</div>
             <div className="brand-kpis">
               <span className="kpi-pill" data-testid="kpi-countries-count">{countryCount} Quốc gia</span>
-              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 68}+ SP</span>
+              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 92} SP</span>
               <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
               <button
                 type="button"

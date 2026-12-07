@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MacroFlowAtlas.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace MacroFlowAtlas.Data;
 
@@ -18,10 +19,23 @@ public static class KnowledgePackLoader
         string? customDirectory = null,
         CancellationToken ct = default)
     {
+        var result = await LoadPacksWithDiagnosticsAsync(db, customDirectory, null, ct);
+        return (result.Inserted, result.Updated, result.FilesSucceeded);
+    }
+
+    /// <summary>
+    /// Đọc tất cả tệp *.json trong KnowledgeBase/, nạp idempotent vào DB và trả về thống kê kèm danh sách tệp lỗi.
+    /// </summary>
+    public static async Task<(int Inserted, int Updated, int FilesSucceeded, List<string> FailedFiles)> LoadPacksWithDiagnosticsAsync(
+        AppDbContext db,
+        string? customDirectory = null,
+        ILogger? logger = null,
+        CancellationToken ct = default)
+    {
         var dir = customDirectory ?? ResolveKnowledgeBaseDirectory();
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
         {
-            return (0, 0, 0);
+            return (0, 0, 0, new List<string>());
         }
 
         var files = Directory.GetFiles(dir, "*.json", SearchOption.TopDirectoryOnly)
@@ -30,19 +44,40 @@ public static class KnowledgePackLoader
 
         if (files.Count == 0)
         {
-            return (0, 0, 0);
+            return (0, 0, 0, new List<string>());
         }
 
         int inserted = 0;
         int updated = 0;
+        int filesSucceeded = 0;
+        var failedFiles = new List<string>();
+
+        Dictionary<(string Title, string GeoCode), EconomicKnowledgeDoc>? dossierMap = null;
+        Dictionary<(string GeoCode, int FromYear, int ToYear, string FromIndustryName, string ToIndustryName), IndustryTransition>? transitionMap = null;
+        Dictionary<string, EmergingIndustrySignal>? signalMap = null;
+        Dictionary<string, GeoNode>? geoMap = null;
 
         foreach (var file in files)
         {
             try
             {
-                var jsonText = await File.ReadAllTextAsync(file, ct);
-                if (string.IsNullOrWhiteSpace(jsonText)) continue;
+                if (dossierMap == null || transitionMap == null || signalMap == null || geoMap == null)
+                {
+                    dossierMap = (await db.EconomicKnowledgeDocs.ToListAsync(ct))
+                        .GroupBy(x => (x.Title, x.GeoCode))
+                        .ToDictionary(g => g.Key, g => g.First());
+                    transitionMap = (await db.IndustryTransitions.ToListAsync(ct))
+                        .GroupBy(x => (x.GeoCode, x.FromYear, x.ToYear, x.FromIndustryName, x.ToIndustryName))
+                        .ToDictionary(g => g.Key, g => g.First());
+                    signalMap = (await db.EmergingIndustrySignals.ToListAsync(ct))
+                        .GroupBy(x => x.Name)
+                        .ToDictionary(g => g.Key, g => g.First());
+                    geoMap = (await db.GeoNodes.ToListAsync(ct))
+                        .GroupBy(x => x.Code)
+                        .ToDictionary(g => g.Key, g => g.First());
+                }
 
+                var jsonText = await File.ReadAllTextAsync(file, ct);
                 using var doc = JsonDocument.Parse(jsonText);
                 var root = doc.RootElement;
                 string rootPillar = root.ValueKind == JsonValueKind.Object
@@ -53,55 +88,73 @@ public static class KnowledgePackLoader
                     rootPillar = InferPillarFromFileName(file);
                 }
 
+                int fileInserted = 0;
+                int fileUpdated = 0;
+
                 // 1. Nạp mảng dossiers[]
                 foreach (var el in ExtractNamedArray(root, "dossiers", "Dossiers", "documents", "Documents"))
                 {
-                    var (ins, upd) = await UpsertDossierAsync(db, el, rootPillar, ct);
-                    inserted += ins;
-                    updated += upd;
+                    var (ins, upd) = UpsertDossier(db, el, rootPillar, dossierMap);
+                    fileInserted += ins;
+                    fileUpdated += upd;
                 }
 
                 // 2. Nạp mảng transitions[] (chuyển đổi thay thế ngành từ Cổ đại -> 2036)
                 foreach (var el in ExtractNamedArray(root, "transitions", "Transitions"))
                 {
-                    var (ins, upd) = await UpsertTransitionAsync(db, el, ct);
-                    inserted += ins;
-                    updated += upd;
+                    var (ins, upd) = UpsertTransition(db, el, transitionMap);
+                    fileInserted += ins;
+                    fileUpdated += upd;
                 }
 
                 // 3. Nạp mảng futureIndustries2036[] -> EmergingIndustrySignals
                 foreach (var el in ExtractNamedArray(root, "futureIndustries2036", "FutureIndustries2036"))
                 {
-                    var (ins, upd) = await UpsertFutureSignalAsync(db, el, ct);
-                    inserted += ins;
-                    updated += upd;
+                    var (ins, upd) = UpsertFutureSignal(db, el, signalMap);
+                    fileInserted += ins;
+                    fileUpdated += upd;
                 }
 
                 // 4. Nạp mảng granularNodes[] -> GeoNodes
                 foreach (var el in ExtractNamedArray(root, "granularNodes", "GranularNodes"))
                 {
-                    var (ins, upd) = await UpsertGranularNodeAsync(db, el, ct);
-                    inserted += ins;
-                    updated += upd;
+                    var (ins, upd) = UpsertGranularNode(db, el, geoMap);
+                    fileInserted += ins;
+                    fileUpdated += upd;
                 }
 
-                await db.SaveChangesAsync(ct);
+                if (fileInserted > 0 || fileUpdated > 0)
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+
+                inserted += fileInserted;
+                updated += fileUpdated;
+                filesSucceeded++;
             }
-            catch
+            catch (Exception ex)
             {
-                // Xóa trạng thái lỗi khỏi ChangeTracker để các tệp JSON kế tiếp không bị kẹt
+                // Xóa trạng thái lỗi khỏi ChangeTracker và làm mới bộ đệm ở tệp kế tiếp để tránh kẹt giao dịch
                 db.ChangeTracker.Clear();
+                dossierMap = null;
+                transitionMap = null;
+                signalMap = null;
+                geoMap = null;
+
+                var fileName = Path.GetFileName(file);
+                failedFiles.Add(fileName);
+                logger?.LogWarning(ex, "Không thể nạp gói tri thức JSON '{FileName}'.", fileName);
             }
         }
 
-        return (inserted, updated, files.Count);
+        return (inserted, updated, filesSucceeded, failedFiles);
     }
 
-    private static async Task<(int Ins, int Upd)> UpsertDossierAsync(
+    private static (int Ins, int Upd) UpsertDossier(
         AppDbContext db,
         JsonElement el,
         string rootPillar,
-        CancellationToken ct)
+        Dictionary<(string Title, string GeoCode), EconomicKnowledgeDoc> dossierMap)
     {
         if (el.ValueKind != JsonValueKind.Object) return (0, 0);
 
@@ -126,7 +179,7 @@ public static class KnowledgePackLoader
             yearRange = $"{FormatYearStr(yearStart)}–{FormatYearStr(yearEnd)}";
         }
 
-        var geo = NormalizeGeoCode(ReadStr(el, "geoCode", "GeoCode", "geoScope", "geoFocus", "region"));
+        var geo = Truncate(NormalizeGeoCode(ReadStr(el, "geoCode", "GeoCode", "geoScope", "geoFocus", "region")), 60);
         var sector = ReadStr(el, "sectorCode", "SectorCode", "sector");
         if (string.IsNullOrWhiteSpace(sector)) sector = InferSectorFromText($"{title} {narrative}");
 
@@ -139,54 +192,86 @@ public static class KnowledgePackLoader
         var (source, url) = ReadEvidence(el);
 
         var normTitle = Truncate(title, 250);
-        var existing = await db.EconomicKnowledgeDocs
-            .FirstOrDefaultAsync(x => x.Title == normTitle && x.GeoCode == geo, ct);
+        var newPillar = Truncate(pillar, 110);
+        var newEra = Truncate(era, 60);
+        var newYearRange = Truncate(yearRange, 60);
+        var newYear = yearEnd > 0 ? yearEnd : yearStart;
+        var newSector = Truncate(sector, 30);
+        var newNarrative = Truncate(narrative, 3900);
+        var newDemand = Truncate(demand, 950);
+        var newCapital = Truncate(capital, 950);
+        var newPolicy = Truncate(policy, 950);
+        var newGlobalTrend = Truncate(globalTrend, 950);
+        var newAffected = Truncate(affected, 580);
+        var newEmerging = Truncate(emerging, 780);
+        var newSource = Truncate(source, 150);
+        var newUrl = Truncate(url, 490);
 
-        if (existing != null)
+        if (dossierMap.TryGetValue((normTitle, geo), out var existing))
         {
-            existing.DomainPillar = Truncate(pillar, 110);
-            existing.Era = Truncate(era, 60);
-            existing.YearRange = Truncate(yearRange, 60);
-            existing.Year = yearEnd > 0 ? yearEnd : yearStart;
-            existing.SectorCode = Truncate(sector, 30);
-            existing.FullNarrative = Truncate(narrative, 3900);
-            existing.DemandDrivers = Truncate(demand, 950);
-            existing.CapitalFlowMechanism = Truncate(capital, 950);
-            existing.PolicyContext = Truncate(policy, 950);
-            existing.GlobalTrendSummary = Truncate(globalTrend, 950);
-            existing.AffectedSubIndustries = Truncate(affected, 580);
-            existing.EmergingOpportunities = Truncate(emerging, 780);
-            existing.EvidenceSource = Truncate(source, 150);
-            existing.EvidenceUrl = Truncate(url, 490);
+            bool changed =
+                existing.DomainPillar != newPillar ||
+                existing.Era != newEra ||
+                existing.YearRange != newYearRange ||
+                existing.Year != newYear ||
+                existing.SectorCode != newSector ||
+                existing.FullNarrative != newNarrative ||
+                existing.DemandDrivers != newDemand ||
+                existing.CapitalFlowMechanism != newCapital ||
+                existing.PolicyContext != newPolicy ||
+                existing.GlobalTrendSummary != newGlobalTrend ||
+                existing.AffectedSubIndustries != newAffected ||
+                existing.EmergingOpportunities != newEmerging ||
+                existing.EvidenceSource != newSource ||
+                existing.EvidenceUrl != newUrl;
+
+            if (!changed) return (0, 0);
+
+            existing.DomainPillar = newPillar;
+            existing.Era = newEra;
+            existing.YearRange = newYearRange;
+            existing.Year = newYear;
+            existing.SectorCode = newSector;
+            existing.FullNarrative = newNarrative;
+            existing.DemandDrivers = newDemand;
+            existing.CapitalFlowMechanism = newCapital;
+            existing.PolicyContext = newPolicy;
+            existing.GlobalTrendSummary = newGlobalTrend;
+            existing.AffectedSubIndustries = newAffected;
+            existing.EmergingOpportunities = newEmerging;
+            existing.EvidenceSource = newSource;
+            existing.EvidenceUrl = newUrl;
             return (0, 1);
         }
 
-        db.EconomicKnowledgeDocs.Add(new EconomicKnowledgeDoc
+        var created = new EconomicKnowledgeDoc
         {
             Title = normTitle,
-            DomainPillar = Truncate(pillar, 110),
-            Era = Truncate(era, 60),
-            YearRange = Truncate(yearRange, 60),
-            Year = yearEnd > 0 ? yearEnd : yearStart,
-            GeoCode = Truncate(geo, 60),
-            SectorCode = Truncate(sector, 30),
-            FullNarrative = Truncate(narrative, 3900),
-            DemandDrivers = Truncate(demand, 950),
-            CapitalFlowMechanism = Truncate(capital, 950),
-            PolicyContext = Truncate(policy, 950),
-            GlobalTrendSummary = Truncate(globalTrend, 950),
-            AffectedSubIndustries = Truncate(affected, 580),
-            EmergingOpportunities = Truncate(emerging, 780),
-            EvidenceSource = Truncate(source, 150),
-            EvidenceUrl = Truncate(url, 490)
-        });
+            DomainPillar = newPillar,
+            Era = newEra,
+            YearRange = newYearRange,
+            Year = newYear,
+            GeoCode = geo,
+            SectorCode = newSector,
+            FullNarrative = newNarrative,
+            DemandDrivers = newDemand,
+            CapitalFlowMechanism = newCapital,
+            PolicyContext = newPolicy,
+            GlobalTrendSummary = newGlobalTrend,
+            AffectedSubIndustries = newAffected,
+            EmergingOpportunities = newEmerging,
+            EvidenceSource = newSource,
+            EvidenceUrl = newUrl
+        };
+        db.EconomicKnowledgeDocs.Add(created);
+        dossierMap[(normTitle, geo)] = created;
         return (1, 0);
     }
 
-    private static async Task<(int Ins, int Upd)> UpsertTransitionAsync(
+    private static (int Ins, int Upd) UpsertTransition(
         AppDbContext db,
         JsonElement el,
-        CancellationToken ct)
+        Dictionary<(string GeoCode, int FromYear, int ToYear, string FromIndustryName, string ToIndustryName), IndustryTransition> transitionMap)
     {
         if (el.ValueKind != JsonValueKind.Object) return (0, 0);
 
@@ -194,7 +279,7 @@ public static class KnowledgePackLoader
         var toName = ReadStr(el, "toIndustryName", "ToIndustryName", "toIndustry", "ToIndustry");
         if (string.IsNullOrWhiteSpace(fromName) || string.IsNullOrWhiteSpace(toName)) return (0, 0);
 
-        var geo = NormalizeGeoCode(ReadStr(el, "geoCode", "GeoCode"));
+        var geo = Truncate(NormalizeGeoCode(ReadStr(el, "geoCode", "GeoCode")), 60);
         int fromYear = ReadInt(el, 2026, "fromYear", "FromYear");
         int toYear = ReadInt(el, 2036, "toYear", "ToYear");
 
@@ -234,53 +319,74 @@ public static class KnowledgePackLoader
 
         var normFrom = Truncate(fromName, 175);
         var normTo = Truncate(toName, 175);
+        var newFromSec = Truncate(fromSec, 30);
+        var newToSec = Truncate(toSec, 30);
+        var newSubType = Truncate(subType, 60);
+        var newMech = Truncate(mech, 880);
+        var newEvTitle = Truncate(evTitle, 230);
+        var newEvUrl = Truncate(evUrl, 490);
+        var newAdvice = Truncate(advice, 580);
+        var newModernAnalog = Truncate(modernAnalog, 580);
 
-        var existing = await db.IndustryTransitions.FirstOrDefaultAsync(x =>
-            x.GeoCode == geo && x.FromYear == fromYear && x.ToYear == toYear &&
-            x.FromIndustryName == normFrom && x.ToIndustryName == normTo, ct);
-
-        if (existing != null)
+        var key = (geo, fromYear, toYear, normFrom, normTo);
+        if (transitionMap.TryGetValue(key, out var existing))
         {
-            existing.FromSectorCode = Truncate(fromSec, 30);
-            existing.ToSectorCode = Truncate(toSec, 30);
-            existing.SubstitutionType = Truncate(subType, 60);
+            bool changed =
+                existing.FromSectorCode != newFromSec ||
+                existing.ToSectorCode != newToSec ||
+                existing.SubstitutionType != newSubType ||
+                Math.Abs(existing.CapitalShiftPct - capShift) > 0.001 ||
+                Math.Abs(existing.WorkforceShiftPct - wfShift) > 0.001 ||
+                existing.Mechanism != newMech ||
+                existing.EvidenceTitle != newEvTitle ||
+                existing.EvidenceUrl != newEvUrl ||
+                existing.FutureActionAdvice != newAdvice ||
+                existing.ModernAnalog != newModernAnalog;
+
+            if (!changed) return (0, 0);
+
+            existing.FromSectorCode = newFromSec;
+            existing.ToSectorCode = newToSec;
+            existing.SubstitutionType = newSubType;
             existing.CapitalShiftPct = capShift;
             existing.WorkforceShiftPct = wfShift;
-            existing.Mechanism = Truncate(mech, 880);
-            existing.EvidenceTitle = Truncate(evTitle, 230);
-            existing.EvidenceUrl = Truncate(evUrl, 490);
-            existing.FutureActionAdvice = Truncate(advice, 580);
-            existing.ModernAnalog = Truncate(modernAnalog, 580);
+            existing.Mechanism = newMech;
+            existing.EvidenceTitle = newEvTitle;
+            existing.EvidenceUrl = newEvUrl;
+            existing.FutureActionAdvice = newAdvice;
+            existing.ModernAnalog = newModernAnalog;
             return (0, 1);
         }
 
-        db.IndustryTransitions.Add(new IndustryTransition
+        var created = new IndustryTransition
         {
-            GeoCode = Truncate(geo, 60),
+            GeoCode = geo,
             FromYear = fromYear,
             ToYear = toYear,
-            FromSectorCode = Truncate(fromSec, 30),
+            FromSectorCode = newFromSec,
             FromSubIndustryCode = string.IsNullOrWhiteSpace(fromSub) ? null : Truncate(fromSub, 45),
             FromIndustryName = normFrom,
-            ToSectorCode = Truncate(toSec, 30),
+            ToSectorCode = newToSec,
             ToSubIndustryCode = string.IsNullOrWhiteSpace(toSub) ? null : Truncate(toSub, 45),
             ToIndustryName = normTo,
-            SubstitutionType = Truncate(subType, 60),
+            SubstitutionType = newSubType,
             CapitalShiftPct = capShift,
             WorkforceShiftPct = wfShift,
-            Mechanism = Truncate(mech, 880),
-            EvidenceTitle = Truncate(evTitle, 230),
-            EvidenceUrl = Truncate(evUrl, 490),
-            FutureActionAdvice = Truncate(advice, 580),
-            ModernAnalog = Truncate(modernAnalog, 580)
-        });
+            Mechanism = newMech,
+            EvidenceTitle = newEvTitle,
+            EvidenceUrl = newEvUrl,
+            FutureActionAdvice = newAdvice,
+            ModernAnalog = newModernAnalog
+        };
+        db.IndustryTransitions.Add(created);
+        transitionMap[key] = created;
         return (1, 0);
     }
 
-    private static async Task<(int Ins, int Upd)> UpsertFutureSignalAsync(
+    private static (int Ins, int Upd) UpsertFutureSignal(
         AppDbContext db,
         JsonElement el,
-        CancellationToken ct)
+        Dictionary<string, EmergingIndustrySignal> signalMap)
     {
         if (el.ValueKind != JsonValueKind.Object) return (0, 0);
 
@@ -297,61 +403,72 @@ public static class KnowledgePackLoader
         var replaces = ReadStr(el, "replacesIndustry", "ReplacesIndustry");
         var url = SanitizeHttpUrl(ReadStr(el, "evidenceUrl", "EvidenceUrl"), "https://www.weforum.org/");
 
-        var actionPath = string.Join(" | ", new[] { r1, r3 }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var triggers = JsonSerializer.Serialize(new[] { "2026–2036", replaces }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var actionPath = Truncate(string.Join(" | ", new[] { r1, r3 }.Where(s => !string.IsNullOrWhiteSpace(s))), 680);
+        var triggers = Truncate(JsonSerializer.Serialize(new[] { "2026–2036", replaces }.Where(s => !string.IsNullOrWhiteSpace(s))), 780);
+        var newUrl = Truncate(url, 490);
 
-        var existing = await db.EmergingIndustrySignals.FirstOrDefaultAsync(x => x.Name == normName, ct);
-        if (existing != null)
+        if (signalMap.TryGetValue(normName, out var existing))
         {
+            bool changed =
+                Math.Abs(existing.TenYearCagrPct - cagr) > 0.001 ||
+                Math.Abs(existing.ConfidenceScore - score) > 0.001 ||
+                existing.ActionablePath != actionPath ||
+                existing.EvidenceUrl != newUrl;
+
+            if (!changed) return (0, 0);
+
             existing.TenYearCagrPct = cagr;
             existing.ConfidenceScore = score;
-            existing.ActionablePath = Truncate(actionPath, 680);
-            existing.EvidenceUrl = Truncate(url, 490);
+            existing.ActionablePath = actionPath;
+            existing.EvidenceUrl = newUrl;
             return (0, 1);
         }
 
-        db.EmergingIndustrySignals.Add(new EmergingIndustrySignal
+        var created = new EmergingIndustrySignal
         {
             Name = normName,
             ParentSectorCode = Truncate(sector, 30),
-            TriggerKeywordsJson = Truncate(triggers, 780),
+            TriggerKeywordsJson = triggers,
             GeoCode = "WORLD",
             DetectedYear = 2026,
             MaturityStage = "Emerging",
             TenYearCagrPct = cagr,
             ConfidenceScore = score,
-            ActionablePath = Truncate(actionPath, 680),
-            EvidenceUrl = Truncate(url, 490)
-        });
+            ActionablePath = actionPath,
+            EvidenceUrl = newUrl
+        };
+        db.EmergingIndustrySignals.Add(created);
+        signalMap[normName] = created;
         return (1, 0);
     }
 
-    private static async Task<(int Ins, int Upd)> UpsertGranularNodeAsync(
+    private static (int Ins, int Upd) UpsertGranularNode(
         AppDbContext db,
         JsonElement el,
-        CancellationToken ct)
+        Dictionary<string, GeoNode> geoMap)
     {
         if (el.ValueKind != JsonValueKind.Object) return (0, 0);
         var code = ReadStr(el, "code", "Code");
         var name = ReadStr(el, "name", "Name");
         if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) return (0, 0);
 
-        var summary = ReadStr(el, "outlook2036", "serviceDriverNote", "administrativeNote2025");
-        var existing = await db.GeoNodes.FirstOrDefaultAsync(x => x.Code == code, ct);
-        if (existing != null)
+        var normCode = Truncate(code, 60);
+        var summary = Truncate(ReadStr(el, "outlook2036", "serviceDriverNote", "administrativeNote2025"), 950);
+
+        if (geoMap.TryGetValue(normCode, out var existing))
         {
-            if (!string.IsNullOrWhiteSpace(summary))
+            if (!string.IsNullOrWhiteSpace(summary) && existing.Summary != summary)
             {
-                existing.Summary = Truncate(summary, 950);
+                existing.Summary = summary;
                 return (0, 1);
             }
             return (0, 0);
         }
 
         int lvl = ReadInt(el, 4, "level", "Level");
-        db.GeoNodes.Add(new GeoNode
+        var created = new GeoNode
         {
-            Code = Truncate(code, 60),
+            Code = normCode,
             Name = Truncate(name, 175),
             NameEn = Truncate(ReadStr(el, "nameEn", "NameEn"), 175),
             Level = lvl,
@@ -362,9 +479,11 @@ public static class KnowledgePackLoader
             ZoomMax = lvl <= 2 ? 10 : (lvl == 3 ? 13 : 18),
             Population = 35_000,
             AreaKm2 = 2.5,
-            CurrencyCode = code.StartsWith("VN", StringComparison.OrdinalIgnoreCase) ? "VND" : "USD",
-            Summary = Truncate(summary, 950)
-        });
+            CurrencyCode = normCode.StartsWith("VN", StringComparison.OrdinalIgnoreCase) ? "VND" : "USD",
+            Summary = summary
+        };
+        db.GeoNodes.Add(created);
+        geoMap[normCode] = created;
         return (1, 0);
     }
 
@@ -507,13 +626,14 @@ public static class KnowledgePackLoader
     private static string InferSectorFromText(string text)
     {
         var low = text.ToLowerInvariant();
-        if (low.Contains("ai") || low.Contains("chip") || low.Contains("bán dẫn") || low.Contains("in ấn")) return "SCIENCE";
-        if (low.Contains("điện") || low.Contains("than") || low.Contains("carbon") || low.Contains("năng lượng")) return "ENERGY";
+        if (low.Contains("vận tải") || low.Contains("hàng hải") || low.Contains("air cargo") || low.Contains("đường sắt") || low.Contains("cảng biển") || low.Contains("logistics")) return "TRANSPORT";
+        if (low.Contains("ai") || low.Contains("chip") || low.Contains("bán dẫn") || low.Contains("in ấn") || low.Contains("vệ tinh") || low.Contains("cáp quang")) return "SCIENCE";
+        if (low.Contains("điện") || low.Contains("than") || low.Contains("carbon") || low.Contains("năng lượng") || low.Contains("hạt nhân") || low.Contains("hydro")) return "ENERGY";
         if (low.Contains("y tế") || low.Contains("dược") || low.Contains("lão hóa")) return "HEALTHCARE";
-        if (low.Contains("công nghiệp") || low.Contains("cơ khí") || low.Contains("robot")) return "INDUSTRY";
+        if (low.Contains("công nghiệp") || low.Contains("cơ khí") || low.Contains("robot") || low.Contains("khoáng sản") || low.Contains("đất hiếm") || low.Contains("lithium")) return "INDUSTRY";
         if (low.Contains("cao tốc") || low.Contains("đô thị") || low.Contains("xây dựng")) return "CONSTRUCTION";
-        if (low.Contains("nông nghiệp") || low.Contains("thủy lợi") || low.Contains("lúa")) return "AGRICULTURE";
-        if (low.Contains("tài chính") || low.Contains("ngân hàng") || low.Contains("crypto") || low.Contains("tiền")) return "ECONOMY";
+        if (low.Contains("nông nghiệp") || low.Contains("thủy lợi") || low.Contains("lúa") || low.Contains("nước sạch")) return "AGRICULTURE";
+        if (low.Contains("tài chính") || low.Contains("ngân hàng") || low.Contains("crypto") || low.Contains("tiền") || low.Contains("thuế quan") || low.Contains("cbam") || low.Contains("lãi suất")) return "ECONOMY";
         return "SERVICES";
     }
 
@@ -526,6 +646,10 @@ public static class KnowledgePackLoader
         if (name.Contains("deeptech") || name.Contains("ai")) return "Công nghệ & AI";
         if (name.Contains("services") || name.Contains("2036")) return "Dịch vụ & Tương lai 2036";
         if (name.Contains("vietnam") || name.Contains("asean")) return "Việt Nam & ASEAN";
+        if (name.Contains("transport") || name.Contains("maritime")) return "Vận tải & Logistics Hàng hải";
+        if (name.Contains("geoeconomics") || name.Contains("cbam")) return "Địa kinh tế, Thuế quan & CBAM";
+        if (name.Contains("monetary") || name.Contains("demographics")) return "Tiền tệ, Nợ công & Nhân khẩu học";
+        if (name.Contains("minerals") || name.Contains("circular")) return "Khoáng sản, Không gian & Kinh tế Tuần hoàn";
         return "Kinh tế & Tài chính";
     }
 

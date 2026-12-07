@@ -1024,6 +1024,34 @@ public sealed class AdminAtlasService
         if (tgt == "ID" && (sector == "CONSTRUCTION" || text.Contains("Whoosh", StringComparison.OrdinalIgnoreCase)))
             return "ID-JB-KRW-HLI";
 
+        if (sector == "TRANSPORT" || sub is "MARITIME_SHIPPING" or "AVIATION_AIRCARGO" or "RAIL_FREIGHT" or "ROAD_LASTMILE_EV" or "PORT_ICD_3PL")
+        {
+            if (tgt == "NL")
+                return sub == "AVIATION_AIRCARGO" ? "NL-NH-SCH-AIR" : "NL-ZH-RTM-MV2";
+            if (tgt == "SG")
+                return sub == "AVIATION_AIRCARGO" ? "SG-EST-CHA-AIR" : "SG-WST-TUA-MGP";
+            if (tgt == "KR")
+                return sub == "AVIATION_AIRCARGO" ? "KR-41-INC-ICN" : "KR-26-BSN-NEW";
+            if (tgt == "DE")
+                return (text.Contains("Duisport", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("Rhine", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("Hamburg", StringComparison.OrdinalIgnoreCase))
+                    ? "DE-NW-DUI-PRT"
+                    : "DE-SN-LEI-BMW";
+            if (tgt == "PL")
+                return text.Contains("Gdańsk", StringComparison.OrdinalIgnoreCase)
+                    ? "PL-22-GDN-BHB"
+                    : "PL-14-RDM-LDZ";
+            if (tgt == "US")
+                return sub == "AVIATION_AIRCARGO" ? "US-CA-SC-SJC" : "US-CA-LA-PORT";
+            if (tgt == "JP") return "JP-23-NGO-PORT";
+            if (tgt == "CN") return text.Contains("Ninh Ba", StringComparison.OrdinalIgnoreCase) ? "CN-ZJ-NB-BEI" : "CN-SH-PD-LIN";
+            if (tgt == "TH") return "TH-20-LCH-PRT";
+            if (tgt == "AU") return text.Contains("Hedland", StringComparison.OrdinalIgnoreCase) ? "AU-WA-PIL-HED" : "AU-NSW-SYD-BOT";
+            if (tgt == "AE") return "AE-DU-JBL-JAF";
+            if (tgt == "IN") return "IN-GJ-JAM-MUN";
+        }
+
         return null;
     }
 
@@ -1137,6 +1165,23 @@ public sealed class AdminAtlasService
         "EV_BATTERY_STORAGE" => new[] { "pin", "ev", "xe dien", "niken", "lithium", "vinfast", "byd", "catl" },
         "SOLAR_WIND" => new[] { "dien mat troi", "dien gio", "hydro", "nang luong sach", "solar" },
         "SMART_COLD_LOGISTICS" => new[] { "cang", "logistics", "kho van", "container", "san bay" },
+        "MARITIME_SHIPPING" => new[] { "cang", "container", "tau", "hang hai", "rotterdam", "tuas", "cai mep", "busan" },
+        "AVIATION_AIRCARGO" => new[] { "air", "cargo", "san bay", "changi", "schiphol", "incheon", "long thanh", "freight" },
+        "RAIL_FREIGHT" => new[] { "duong sat", "rail", "lien van", "icd", "lodz", "a-au" },
+        "ROAD_LASTMILE_EV" => new[] { "logistics", "xe dien", "fulfillment", "cao toc", "monterrey", "van tai" },
+        "PORT_ICD_3PL" => new[] { "cang", "icd", "kho", "3pl", "4pl", "duisport", "rotterdam", "tuas", "cai mep" },
+        "CRITICAL_MINERALS" => new[] { "khoang san", "dat hiem", "lithium", "dong", "niken", "morowali" },
+        "PETROCHEM_METALS" => new[] { "hoa dau", "thep", "luyen kim", "long son", "nhom" },
+        "AEROSPACE_DEFENSE" => new[] { "hang khong", "vu tru", "spacex", "ve tinh", "quoc phong", "uav" },
+        "TELECOM_SUBSEA" => new[] { "cap quang", "5g", "6g", "vien thong", "subsea", "ams-ix", "de-cix" },
+        "MODERN_RETAIL_FMCG" => new[] { "ban le", "fmcg", "thuong mai", "tieu dung" },
+        "CREATIVE_GAMING_IP" => new[] { "game", "sang tao", "truyen thong", "media", "ip" },
+        "DEMOGRAPHICS_LABOR" => new[] { "lao dong", "nhan luc", "dan so", "kieu hoi" },
+        "INSURANCE_REITS" => new[] { "bao hiem", "reit", "bat dong san", "tai chinh" },
+        "SOVEREIGN_MONETARY" => new[] { "ngan hang trung uong", "ecb", "fed", "trai phieu", "ngoai hoi", "fx" },
+        "GEOPOLITICAL_TRADE" => new[] { "thue quan", "cbam", "xuat xu", "nearshoring", "thuong mai" },
+        "NUCLEAR_HYDROGEN" => new[] { "hat nhan", "smr", "hydro", "rosatom", "amoniac" },
+        "CIRCULAR_WATER_ENV" => new[] { "nuoc", "tuan hoan", "moi truong", "desalination" },
         "INFRASTRUCTURE_HIGHWAY" => new[] { "san bay", "duong sat", "cang", "cao toc", "ha tang" },
         "INDUSTRIAL_PARKS" => new[] { "kcn", "vsip", "khu cong nghiep", "dac khu" },
         "FINTECH" or "DIGITAL_BANKING" or "CRYPTO_WEB3" => new[] { "tai chinh", "fintech", "ngan hang", "cbd", "web3" },
@@ -1155,11 +1200,13 @@ public sealed class AdminAtlasService
 
         return flowType switch
         {
+            "TRANSPORT_LOGISTICS" => $"Tài trợ đội tàu xanh, tín dụng L/C vận tải đa phương thức & Vốn hạ tầng cảng/logistics tại {zoneShort}",
             "TECH_AI" => $"FDI góp vốn cổ phần & Tài trợ R&D đa quốc gia (USD/EUR ➔ nội tệ) giải ngân cho cụm {zoneShort}",
             "FDI_CAPITAL" => $"Giải ngân vốn FDI dài hạn, hợp vốn tín dụng xanh & Quỹ PE/VC qua định chế ngân hàng vào {zoneShort}",
             "INFRASTRUCTURE" => $"Tín dụng dự án PPP, trái phiếu hạ tầng & Vốn ODA/JBIC/AIIB giải ngân theo tiến độ EPC tại {zoneShort}",
             _ => dto.SectorCode switch
             {
+                "TRANSPORT" => $"Tín dụng L/C hàng hải/air cargo, tài trợ đội tàu xanh IMO & Hợp đồng 4PL tại {zoneShort}",
                 "ENERGY" => $"Hợp đồng bao tiêu dài hạn (PPA/LNG), L/C thương mại năng lượng & Tài trợ chuyển dịch xanh JETP vào {zoneShort}",
                 "ECONOMY" => $"Thanh khoản liên ngân hàng xuyên biên giới, ETF cổ phiếu & Tín dụng tài trợ thương mại tại {zoneShort}",
                 "AGRICULTURE" => $"Thanh toán L/C xuất khẩu nông sản, tài trợ chuỗi lạnh & Bảo hiểm giá hàng hóa kỳ hạn tại {zoneShort}",
@@ -1173,11 +1220,13 @@ public sealed class AdminAtlasService
         string zone = tgtWard?.Name ?? dto.TargetGeoCode;
         return dto.FlowType switch
         {
+            "TRANSPORT_LOGISTICS" => $"Chuyển từ vận tải đơn phương thức, tàu dầu nặng & kho thủ công tại {zone} ➔ Logistics 4PL đa phương thức, tàu methanol xanh & cảng tự động hóa AI",
             "TECH_AI" => $"Thu hẹp dây chuyền gia công thủ công tại {zone} ➔ Mở rộng Trung tâm R&D AI, kỹ sư thiết kế vi mạch & đóng gói tự động hóa (nâng tỷ trọng nhân lực chất lượng cao lên 45%+)",
             "FDI_CAPITAL" => $"Chuyển từ nhà máy lắp ráp đơn lẻ ➔ Tổ hợp sản xuất tích hợp chuỗi cung ứng cấp 1-2, áp dụng quản trị ERP/ESG chuẩn toàn cầu tại {zone}",
             "INFRASTRUCTURE" => $"Chuyển từ nhà thầu xây lắp phân mảnh ➔ Tổng thầu EPC số hóa BIM/AI, hình thành doanh nghiệp vận hành cảng/KCN thông minh tại {zone}",
             _ => dto.SectorCode switch
             {
+                "TRANSPORT" => $"Tái cấu trúc từ đội xe/tàu rời rạc phát thải cao ➔ Chuỗi vận tải đa phương thức số hóa & cảng xanh tại {zone}",
                 "ENERGY" => $"Tái cấu trúc từ nhiệt điện/hóa thạch truyền thống ➔ Mô hình doanh nghiệp điện lực tái tạo, lưu trữ BESS & quản trị tín chỉ carbon tại {zone}",
                 "ECONOMY" => $"Cắt giảm quy trình giao dịch giấy truyền thống ➔ Chuyển sang ngân hàng lõi đám mây, Open API Fintech & phân tích rủi ro bằng AI tại {zone}",
                 _ => $"Chuyển dịch từ xuất khẩu thô biên lợi nhuận thấp ➔ Chế biến sâu, truy xuất nguồn gốc số & tự động hóa logistics lạnh tại {zone}"
@@ -1195,6 +1244,7 @@ public sealed class AdminAtlasService
 
         string summary = sector switch
         {
+            "TRANSPORT" => $"Tại {unit.Name} ({loc}), hạ tầng vận tải & logistics dịch chuyển mạnh sang cảng tự động, đội tàu xanh methanol, đường sắt liên vận và quản trị chuỗi cung ứng 4PL bằng AI.",
             "SCIENCE" => $"Tại {unit.Name} ({loc}), dòng vốn R&D thúc đẩy doanh nghiệp chuyển mạnh từ gia công thuần túy sang làm chủ thiết kế vi mạch, phần mềm AI & vận hành nhà máy tự động.",
             "ECONOMY" => $"Tại {unit.Name} ({loc}), định chế tài chính chuyển đổi sang kiến trúc số Open Banking, thanh toán tức thời & quản trị danh mục bằng AI.",
             "ENERGY" => $"Tại {unit.Name} ({loc}), các tập đoàn năng lượng tái cấu trúc danh mục sang điện sạch, lưu trữ pin BESS, hydro xanh & tuân thủ cơ chế biên giới carbon CBAM.",
@@ -1239,6 +1289,7 @@ public sealed class AdminAtlasService
 
     private static string DefaultMoneyChannelForSector(string sector, string countryCode) => sector switch
     {
+        "TRANSPORT" => $"Tài trợ đội tàu xanh, tín dụng cảng biển/ICD & Vận tải đa phương thức 4PL ({countryCode})",
         "SCIENCE" => $"Vốn FDI công nghệ cao, Quỹ VC/PE & Tín dụng R&D ngoại tệ ➔ nội tệ ({countryCode})",
         "ECONOMY" => $"Thị trường vốn liên ngân hàng, Trái phiếu xanh & Thanh khoản Fintech ({countryCode})",
         "ENERGY" => $"Tài trợ dự án chuyển dịch năng lượng (JETP), PPA dài hạn & Tín chỉ carbon ({countryCode})",

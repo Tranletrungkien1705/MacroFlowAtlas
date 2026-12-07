@@ -15,7 +15,7 @@ public static class GlobalCountriesExpansionSeeder
 {
     private static readonly string[] AllSectors =
     {
-        "SERVICES", "ECONOMY", "INDUSTRY", "SCIENCE", "ENERGY", "CONSTRUCTION", "HEALTHCARE", "AGRICULTURE"
+        "SERVICES", "ECONOMY", "INDUSTRY", "SCIENCE", "TRANSPORT", "ENERGY", "CONSTRUCTION", "HEALTHCARE", "AGRICULTURE"
     };
 
     private static readonly int[] KeyYears =
@@ -45,6 +45,7 @@ public static class GlobalCountriesExpansionSeeder
     /// </summary>
     public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default)
     {
+        await EconomicCompletenessSeeder.EnsureTransportSectorAndSubIndustriesAsync(db, ct);
         await EnsureRegionsAndCountriesAsync(db, ct);
         var nodes = await db.GeoNodes.AsNoTracking().ToListAsync(ct);
         var nodeMap = nodes.ToDictionary(x => x.Code, StringComparer.OrdinalIgnoreCase);
@@ -55,6 +56,7 @@ public static class GlobalCountriesExpansionSeeder
         await EnsureIndustryTransitionsAsync(db, ct);
         await EnsureGlobalFlowEdgesAsync(db, nodeMap, ct);
         await EnsureGlobalProductsAsync(db, ct);
+        await EconomicCompletenessSeeder.SeedAsync(db, ct);
     }
 
     private static async Task EnsureRegionsAndCountriesAsync(AppDbContext db, CancellationToken ct)
@@ -238,8 +240,11 @@ public static class GlobalCountriesExpansionSeeder
                     var key = $"{geoCode}|{sec}|{yr}";
                     if (existingLookup.TryGetValue(key, out var ex))
                     {
-                        // Hiệu chỉnh lại năm 2026 & 2036 nếu bản ghi cũ chưa được cân bằng tỷ trọng GDP thực tế của quốc gia
-                        if (yr is 2026 or 2036)
+                        // Hiệu chỉnh lại năm 2026, 2031 & 2036 nếu bản ghi cũ chưa được cân bằng tỷ trọng GDP thực tế của quốc gia
+                        // Bỏ qua ghi DB nếu dữ liệu đã khớp để tránh ghi dư thừa lên Neon mỗi lần khởi động
+                        if (yr is 2026 or 2031 or 2036 &&
+                            (Math.Abs(ex.GdpBillionUsd - secGdp) > 0.01 ||
+                             Math.Abs(ex.GrowthRatePct - secGrowth) > 0.01))
                         {
                             ex.GdpBillionUsd = secGdp;
                             ex.GrowthRatePct = secGrowth;
@@ -304,12 +309,13 @@ public static class GlobalCountriesExpansionSeeder
         var targetCodes = provinceShares.Keys.Where(nodeMap.ContainsKey).ToList();
         if (targetCodes.Count == 0) return;
 
-        var existingKeys = (await db.SectorAnnualMetrics.AsNoTracking()
+        var existingMetrics = await db.SectorAnnualMetrics
             .Where(x => targetCodes.Contains(x.GeoCode))
-            .Select(x => new { x.GeoCode, x.SectorCode, x.Year })
-            .ToListAsync(ct))
-            .Select(x => $"{x.GeoCode}|{x.SectorCode}|{x.Year}")
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToListAsync(ct);
+
+        var existingLookup = existingMetrics.ToDictionary(
+            x => $"{x.GeoCode}|{x.SectorCode}|{x.Year}",
+            StringComparer.OrdinalIgnoreCase);
 
         var vnMetrics = await db.SectorAnnualMetrics.AsNoTracking()
             .Where(x => x.GeoCode == "VN")
@@ -318,31 +324,57 @@ public static class GlobalCountriesExpansionSeeder
         if (vnMetrics.Count == 0) return;
 
         var toInsert = new List<SectorAnnualMetric>();
+        bool hasUpdates = false;
         foreach (var geoCode in targetCodes)
         {
             double ratio = provinceShares[geoCode];
             foreach (var m in vnMetrics)
             {
+                double targetGdp = Math.Round(Math.Max(0.05, m.GdpBillionUsd * ratio), 2);
+                double targetGrowth = Math.Round(m.GrowthRatePct + 0.8, 2);
                 var key = $"{geoCode}|{m.SectorCode}|{m.Year}";
-                if (existingKeys.Contains(key)) continue;
+                if (existingLookup.TryGetValue(key, out var ex))
+                {
+                    // Đồng bộ lại các năm mốc 9 ngành nếu bản ghi tỉnh cũ từ v5.0 vẫn mang tỷ trọng SERVICES 8 ngành
+                    if (m.Year is 2026 or 2031 or 2036 &&
+                        (Math.Abs(ex.GdpBillionUsd - targetGdp) > 0.01 ||
+                         Math.Abs(ex.GrowthRatePct - targetGrowth) > 0.01))
+                    {
+                        ex.GdpBillionUsd = targetGdp;
+                        ex.GrowthRatePct = targetGrowth;
+                        ex.IndexValue = m.IndexValue;
+                        ex.EmploymentSharePct = m.EmploymentSharePct;
+                        ex.ServiceImpactScore = m.ServiceImpactScore;
+                        ex.ConfidenceLow = m.ConfidenceLow;
+                        ex.ConfidenceHigh = m.ConfidenceHigh;
+                        hasUpdates = true;
+                    }
+                    continue;
+                }
 
-                toInsert.Add(new SectorAnnualMetric
+                var created = new SectorAnnualMetric
                 {
                     GeoCode = geoCode,
                     SectorCode = m.SectorCode,
                     Year = m.Year,
                     IndexValue = m.IndexValue,
-                    GdpBillionUsd = Math.Round(Math.Max(0.05, m.GdpBillionUsd * ratio), 2),
-                    GrowthRatePct = Math.Round(m.GrowthRatePct + 0.8, 2),
+                    GdpBillionUsd = targetGdp,
+                    GrowthRatePct = targetGrowth,
                     EmploymentSharePct = m.EmploymentSharePct,
                     ServiceImpactScore = m.ServiceImpactScore,
                     IsForecast = m.IsForecast,
                     ConfidenceLow = m.ConfidenceLow,
                     ConfidenceHigh = m.ConfidenceHigh,
                     SourceNote = "Tổng cục Thống kê Việt Nam / Quy hoạch Tỉnh 2026–2036"
-                });
-                existingKeys.Add(key);
+                };
+                toInsert.Add(created);
+                existingLookup[key] = created;
             }
+        }
+
+        if (hasUpdates)
+        {
+            await db.SaveChangesAsync(ct);
         }
 
         if (toInsert.Count > 0)
@@ -684,11 +716,12 @@ public static class GlobalCountriesExpansionSeeder
         {
             return sector switch
             {
-                "AGRICULTURE" => 58.0,
+                "AGRICULTURE" => 55.5,
                 "SERVICES" => 14.0,
                 "CONSTRUCTION" => 10.0,
                 "INDUSTRY" => 8.0,
                 "ECONOMY" => 5.0,
+                "TRANSPORT" => 2.5,
                 "HEALTHCARE" => 2.0,
                 "SCIENCE" => 1.5,
                 _ => 1.5
@@ -698,11 +731,12 @@ public static class GlobalCountriesExpansionSeeder
         {
             return sector switch
             {
-                "AGRICULTURE" => 44.0,
-                "SERVICES" => 19.0,
+                "AGRICULTURE" => 41.5,
+                "SERVICES" => 18.0,
                 "INDUSTRY" => 14.0,
                 "CONSTRUCTION" => 9.0,
                 "ECONOMY" => 6.0,
+                "TRANSPORT" => 3.5,
                 "SCIENCE" => 3.5,
                 "HEALTHCARE" => 2.5,
                 _ => 2.0
@@ -715,7 +749,8 @@ public static class GlobalCountriesExpansionSeeder
                 "INDUSTRY" => 5.0,
                 "AGRICULTURE" => 4.0,
                 "SCIENCE" => -4.0,
-                "SERVICES" => -5.0,
+                "SERVICES" => -3.5,
+                "TRANSPORT" => -1.5,
                 _ => 0
             };
             return Math.Max(1.5, share2026 + delta);
@@ -725,13 +760,14 @@ public static class GlobalCountriesExpansionSeeder
             double delta = sector switch
             {
                 "SCIENCE" => 3.2,
-                "SERVICES" => 2.1,
+                "SERVICES" => 1.1,
+                "TRANSPORT" => 1.1,
                 "ENERGY" => 1.4,
                 "HEALTHCARE" => 0.9,
                 "AGRICULTURE" => -2.2,
                 "INDUSTRY" => -2.6,
                 "CONSTRUCTION" => -1.8,
-                _ => -1.0
+                _ => -1.1
             };
             return Math.Max(1.2, Math.Round(share2026 + delta, 1));
         }
@@ -749,6 +785,7 @@ public static class GlobalCountriesExpansionSeeder
         double offset = sector switch
         {
             "SCIENCE" => 4.4,
+            "TRANSPORT" => geoCode is "SG" or "AE" or "VN" or "NL" or "PL" ? 3.2 : 2.2,
             "SERVICES" => 1.4,
             "ENERGY" => geoCode == "RU" ? 1.8 : 2.9,
             "HEALTHCARE" => 2.1,
@@ -791,6 +828,7 @@ public static class GlobalCountriesExpansionSeeder
         {
             "AGRICULTURE" => 1.65,
             "SERVICES" => 1.15,
+            "TRANSPORT" => 1.05,
             "ENERGY" => 0.28,
             "SCIENCE" => 0.55,
             _ => 0.92
@@ -838,7 +876,7 @@ public static class GlobalCountriesExpansionSeeder
         new("RU", "Liên bang Nga", "Russia", "REG-EURASIA", 55.75, 37.62, 144_200_000, 17_098_246, "RUB",
             "Cường quốc năng lượng, khoáng sản, lúa mì, hạt nhân dân dụng và công nghiệp phần mềm chủ quyền lớn nhất Á-Âu.",
             2240, 2.8,
-            Sec(services: 22.0, economy: 10.0, industry: 20.0, science: 6.5, energy: 24.5, construction: 7.5, healthcare: 4.0, agriculture: 5.5),
+            Sec(services: 22.0, economy: 10.0, industry: 20.0, science: 6.5, energy: 24.5, construction: 7.5, healthcare: 4.0, agriculture: 5.5, transport: 6.9),
             new[] { "INDUSTRIAL_ROBOTICS", "PRECISION_CNC", "AI_AUTOMATION", "CLOUD_CYBER", "AGRITECH_PRECISION", "SMART_COLD_LOGISTICS", "EV_BATTERY_STORAGE" }),
 
         new("UA", "Ukraine", "Ukraine", "REG-EURASIA", 50.45, 30.52, 37_000_000, 603_628, "UAH",
@@ -850,19 +888,19 @@ public static class GlobalCountriesExpansionSeeder
         new("PL", "Ba Lan", "Poland", "REG-EU", 52.23, 21.01, 36_800_000, 312_696, "PLN",
             "Trung tâm chế tạo, logistics cửa ngõ Đông Âu và trung tâm R&D phần mềm tăng trưởng nhanh nhất EU.",
             915, 3.4,
-            Sec(services: 31.0, economy: 12.0, industry: 22.5, science: 9.0, energy: 6.5, construction: 8.5, healthcare: 6.0, agriculture: 4.5),
+            Sec(services: 31.0, economy: 12.0, industry: 22.5, science: 9.0, energy: 6.5, construction: 8.5, healthcare: 6.0, agriculture: 4.5, transport: 7.5),
             new[] { "SMART_COLD_LOGISTICS", "INDUSTRIAL_ROBOTICS", "EV_BATTERY_STORAGE", "CLOUD_CYBER" }),
 
         new("KZ", "Kazakhstan", "Kazakhstan", "REG-EURASIA", 51.16, 71.47, 20_000_000, 2_724_900, "KZT",
             "Đầu mối Hành lang Trung tâm (Middle Corridor) Á-Âu, cường quốc uranium, dầu khí và fintech Trung Á.",
             295, 4.6,
-            Sec(services: 25.0, economy: 11.0, industry: 16.5, science: 4.5, energy: 23.0, construction: 9.0, healthcare: 4.0, agriculture: 7.0),
+            Sec(services: 25.0, economy: 11.0, industry: 16.5, science: 4.5, energy: 23.0, construction: 9.0, healthcare: 4.0, agriculture: 7.0, transport: 7.8),
             new[] { "SMART_COLD_LOGISTICS", "FINTECH", "INFRASTRUCTURE_HIGHWAY", "CARBON_CREDITS" }),
 
         new("TR", "Thổ Nhĩ Kỳ", "Turkey", "REG-EURASIA", 39.93, 32.86, 85_300_000, 783_562, "TRY",
             "Cầu nối công nghiệp - hàng không - thương mại chiến lược giữa Châu Âu, Nga và Trung Đông.",
             1340, 3.5,
-            Sec(services: 29.0, economy: 11.5, industry: 22.0, science: 6.5, energy: 6.5, construction: 9.5, healthcare: 6.0, agriculture: 9.0),
+            Sec(services: 29.0, economy: 11.5, industry: 22.0, science: 6.5, energy: 6.5, construction: 9.5, healthcare: 6.0, agriculture: 9.0, transport: 7.4),
             new[] { "PRECISION_CNC", "EXPERIENCE_TOURISM", "SMART_COLD_LOGISTICS", "CROSSBORDER_ECOM" }),
 
         // Tây & Bắc Âu (REG-EU)
@@ -881,7 +919,7 @@ public static class GlobalCountriesExpansionSeeder
         new("NL", "Hà Lan", "Netherlands", "REG-EU", 52.37, 4.90, 17_900_000, 41_543, "EUR",
             "Cửa ngõ cảng Rotterdam, thủ phủ thiết bị quang khắc bán dẫn (ASML) và nông nghiệp công nghệ cao.",
             1220, 1.9,
-            Sec(services: 36.0, economy: 15.0, industry: 12.5, science: 14.5, energy: 5.5, construction: 5.0, healthcare: 7.5, agriculture: 4.0),
+            Sec(services: 36.0, economy: 15.0, industry: 12.5, science: 14.5, energy: 5.5, construction: 5.0, healthcare: 7.5, agriculture: 4.0, transport: 9.8),
             new[] { "SEMICONDUCTOR", "AGRITECH_PRECISION", "SMART_COLD_LOGISTICS", "FINTECH" }),
 
         new("CH", "Thụy Sĩ", "Switzerland", "REG-EU", 46.95, 7.45, 8_900_000, 41_285, "CHF",
@@ -919,7 +957,7 @@ public static class GlobalCountriesExpansionSeeder
         new("MY", "Malaysia", "Malaysia", "REG-SEA", 3.14, 101.69, 34_500_000, 330_803, "MYR",
             "Trung tâm đóng gói kiểm thử chip bán dẫn (ATP) lớn thứ 6 thế giới và cụm Data Center Johor-Singapore.",
             465, 4.7,
-            Sec(services: 29.0, economy: 11.5, industry: 22.5, science: 11.0, energy: 7.5, construction: 7.0, healthcare: 4.5, agriculture: 7.0),
+            Sec(services: 29.0, economy: 11.5, industry: 22.5, science: 11.0, energy: 7.5, construction: 7.0, healthcare: 4.5, agriculture: 7.0, transport: 8.2),
             new[] { "SEMICONDUCTOR", "CLOUD_CYBER", "INDUSTRIAL_PARKS", "SOLAR_WIND" }),
 
         new("PH", "Philippines", "Philippines", "REG-SEA", 14.60, 120.98, 117_000_000, 300_000, "PHP",
@@ -1031,87 +1069,87 @@ public static class GlobalCountriesExpansionSeeder
         {
             new CountrySpec("WORLD", "Toàn cầu", "Global World", "", 22.0, 20.0, 8_160_000_000, 148_940_000, "USD", "",
                 115_000, 3.2,
-                Sec(services: 31.5, economy: 14.5, industry: 17.5, science: 11.0, energy: 7.5, construction: 7.0, healthcare: 6.5, agriculture: 4.5),
+                Sec(services: 31.5, economy: 14.5, industry: 17.5, science: 11.0, energy: 7.5, construction: 7.0, healthcare: 6.5, agriculture: 4.5, transport: 6.6),
                 new[] { "AI_AUTOMATION", "SEMICONDUCTOR", "SOLAR_WIND", "EV_BATTERY_STORAGE", "CLOUD_CYBER", "FINTECH", "BIOPHARMA", "SMART_COLD_LOGISTICS" }),
 
             new CountrySpec("US", "Hoa Kỳ", "United States", "REG-NA", 38.9, -77.04, 336_000_000, 9_833_517, "USD", "",
                 30_200, 2.5,
-                Sec(services: 34.0, economy: 20.0, industry: 8.5, science: 16.5, energy: 3.5, construction: 4.5, healthcare: 11.5, agriculture: 1.5),
+                Sec(services: 34.0, economy: 20.0, industry: 8.5, science: 16.5, energy: 3.5, construction: 4.5, healthcare: 11.5, agriculture: 1.5, transport: 5.9),
                 new[] { "AI_AUTOMATION", "CLOUD_CYBER", "SEMICONDUCTOR", "BIOPHARMA", "FINTECH", "CRYPTO_WEB3" }),
 
             new CountrySpec("CN", "Trung Quốc", "China", "REG-EA", 39.9, 116.4, 1_409_000_000, 9_596_961, "CNY", "",
                 19_500, 4.6,
-                Sec(services: 24.5, economy: 11.0, industry: 26.5, science: 13.5, energy: 5.5, construction: 9.0, healthcare: 4.0, agriculture: 6.0),
+                Sec(services: 24.5, economy: 11.0, industry: 26.5, science: 13.5, energy: 5.5, construction: 9.0, healthcare: 4.0, agriculture: 6.0, transport: 6.8),
                 new[] { "EV_BATTERY_STORAGE", "INDUSTRIAL_ROBOTICS", "SOLAR_WIND", "AI_AUTOMATION", "CROSSBORDER_ECOM" }),
 
             new CountrySpec("DE", "Đức", "Germany", "REG-EU", 52.52, 13.40, 84_500_000, 357_588, "EUR", "",
                 4_750, 1.3,
-                Sec(services: 28.0, economy: 12.0, industry: 23.0, science: 13.0, energy: 5.5, construction: 6.5, healthcare: 9.0, agriculture: 3.0),
+                Sec(services: 28.0, economy: 12.0, industry: 23.0, science: 13.0, energy: 5.5, construction: 6.5, healthcare: 9.0, agriculture: 3.0, transport: 6.4),
                 new[] { "INDUSTRIAL_ROBOTICS", "PRECISION_CNC", "GREEN_MATERIALS", "SOLAR_WIND", "MEDTECH_DEVICES" }),
 
             new CountrySpec("JP", "Nhật Bản", "Japan", "REG-EA", 35.68, 139.77, 124_000_000, 377_975, "JPY", "",
                 4_350, 1.2,
-                Sec(services: 31.0, economy: 13.0, industry: 21.0, science: 13.5, energy: 4.5, construction: 5.5, healthcare: 9.5, agriculture: 2.0),
+                Sec(services: 31.0, economy: 13.0, industry: 21.0, science: 13.5, energy: 4.5, construction: 5.5, healthcare: 9.5, agriculture: 2.0, transport: 5.8),
                 new[] { "INDUSTRIAL_ROBOTICS", "SEMICONDUCTOR", "ELDERLY_CARE", "MEDTECH_DEVICES", "PRECISION_CNC" }),
 
             new CountrySpec("IN", "Ấn Độ", "India", "REG-SAME", 28.61, 77.21, 1_440_000_000, 3_287_263, "INR", "",
                 4_280, 6.6,
-                Sec(services: 29.5, economy: 11.5, industry: 16.5, science: 10.5, energy: 6.0, construction: 8.5, healthcare: 4.5, agriculture: 13.0),
+                Sec(services: 29.5, economy: 11.5, industry: 16.5, science: 10.5, energy: 6.0, construction: 8.5, healthcare: 4.5, agriculture: 13.0, transport: 6.4),
                 new[] { "CLOUD_CYBER", "FINTECH", "INFRASTRUCTURE_HIGHWAY", "BIOPHARMA", "SOLAR_WIND" }),
 
             new CountrySpec("GB", "Vương quốc Anh", "United Kingdom", "REG-EU", 51.51, -0.13, 68_000_000, 242_495, "GBP", "",
                 3_680, 1.7,
-                Sec(services: 38.0, economy: 21.5, industry: 9.5, science: 12.0, energy: 4.5, construction: 4.5, healthcare: 8.5, agriculture: 1.5),
+                Sec(services: 38.0, economy: 21.5, industry: 9.5, science: 12.0, energy: 4.5, construction: 4.5, healthcare: 8.5, agriculture: 1.5, transport: 5.8),
                 new[] { "FINTECH", "DIGITAL_BANKING", "BIOPHARMA", "SOLAR_WIND", "AI_AUTOMATION" }),
 
             new CountrySpec("FR", "Pháp", "France", "REG-EU", 48.85, 2.35, 68_200_000, 551_695, "EUR", "",
                 3_280, 1.5,
-                Sec(services: 35.5, economy: 14.0, industry: 13.5, science: 11.5, energy: 7.5, construction: 6.0, healthcare: 9.0, agriculture: 3.0),
+                Sec(services: 35.5, economy: 14.0, industry: 13.5, science: 11.5, energy: 7.5, construction: 6.0, healthcare: 9.0, agriculture: 3.0, transport: 5.7),
                 new[] { "EXPERIENCE_TOURISM", "PRECISION_CNC", "BIOPHARMA", "AI_AUTOMATION" }),
 
             new CountrySpec("BR", "Brazil", "Brazil", "REG-LAF", -15.79, -47.88, 216_000_000, 8_515_767, "BRL", "",
                 2_350, 2.4,
-                Sec(services: 31.0, economy: 12.0, industry: 15.0, science: 6.0, energy: 9.0, construction: 6.5, healthcare: 6.0, agriculture: 14.5),
+                Sec(services: 31.0, economy: 12.0, industry: 15.0, science: 6.0, energy: 9.0, construction: 6.5, healthcare: 6.0, agriculture: 14.5, transport: 5.6),
                 new[] { "AGRITECH_PRECISION", "CARBON_CREDITS", "FINTECH", "SOLAR_WIND" }),
 
             new CountrySpec("KR", "Hàn Quốc", "South Korea", "REG-EA", 37.56, 126.97, 51_700_000, 100_210, "KRW", "",
                 1_860, 2.3,
-                Sec(services: 28.0, economy: 11.5, industry: 25.5, science: 16.5, energy: 4.5, construction: 6.0, healthcare: 6.0, agriculture: 2.0),
+                Sec(services: 28.0, economy: 11.5, industry: 25.5, science: 16.5, energy: 4.5, construction: 6.0, healthcare: 6.0, agriculture: 2.0, transport: 6.6),
                 new[] { "SEMICONDUCTOR", "EV_BATTERY_STORAGE", "INDUSTRIAL_ROBOTICS", "AI_AUTOMATION" }),
 
             new CountrySpec("AU", "Úc", "Australia", "REG-SEA", -33.86, 151.21, 26_800_000, 7_692_024, "AUD", "",
                 1_820, 2.2,
-                Sec(services: 34.0, economy: 14.5, industry: 12.5, science: 8.5, energy: 12.5, construction: 7.0, healthcare: 7.0, agriculture: 4.0),
+                Sec(services: 34.0, economy: 14.5, industry: 12.5, science: 8.5, energy: 12.5, construction: 7.0, healthcare: 7.0, agriculture: 4.0, transport: 6.2),
                 new[] { "SOLAR_WIND", "EDTECH", "CARBON_CREDITS", "EV_BATTERY_STORAGE" }),
 
             new CountrySpec("ID", "Indonesia", "Indonesia", "REG-SEA", -6.20, 106.85, 279_000_000, 1_904_569, "IDR", "",
                 1_520, 5.1,
-                Sec(services: 26.5, economy: 10.5, industry: 21.0, science: 5.5, energy: 10.5, construction: 9.5, healthcare: 4.5, agriculture: 12.0),
+                Sec(services: 26.5, economy: 10.5, industry: 21.0, science: 5.5, energy: 10.5, construction: 9.5, healthcare: 4.5, agriculture: 12.0, transport: 6.5),
                 new[] { "EV_BATTERY_STORAGE", "CROSSBORDER_ECOM", "FINTECH", "INFRASTRUCTURE_HIGHWAY" }),
 
             new CountrySpec("AE", "UAE", "United Arab Emirates", "REG-SAME", 25.20, 55.27, 10_200_000, 83_600, "AED", "",
                 560, 4.4,
-                Sec(services: 31.0, economy: 16.5, industry: 9.5, science: 8.0, energy: 21.0, construction: 9.0, healthcare: 4.0, agriculture: 1.0),
+                Sec(services: 31.0, economy: 16.5, industry: 9.5, science: 8.0, energy: 21.0, construction: 9.0, healthcare: 4.0, agriculture: 1.0, transport: 9.5),
                 new[] { "SMART_COLD_LOGISTICS", "EXPERIENCE_TOURISM", "CRYPTO_WEB3", "AI_AUTOMATION", "SOLAR_WIND" }),
 
             new CountrySpec("TH", "Thái Lan", "Thailand", "REG-SEA", 13.75, 100.50, 71_800_000, 513_120, "THB", "",
                 545, 3.0,
-                Sec(services: 32.0, economy: 11.0, industry: 23.0, science: 6.5, energy: 5.5, construction: 6.0, healthcare: 6.5, agriculture: 9.5),
+                Sec(services: 32.0, economy: 11.0, industry: 23.0, science: 6.5, energy: 5.5, construction: 6.0, healthcare: 6.5, agriculture: 9.5, transport: 6.8),
                 new[] { "EXPERIENCE_TOURISM", "EV_BATTERY_STORAGE", "AGRITECH_PRECISION", "MEDTECH_DEVICES" }),
 
             new CountrySpec("SG", "Singapore", "Singapore", "REG-SEA", 1.35, 103.82, 6_000_000, 734, "SGD", "",
                 540, 2.8,
-                Sec(services: 38.0, economy: 24.0, industry: 12.5, science: 13.0, energy: 3.0, construction: 4.0, healthcare: 5.0, agriculture: 0.5),
+                Sec(services: 38.0, economy: 24.0, industry: 12.5, science: 13.0, energy: 3.0, construction: 4.0, healthcare: 5.0, agriculture: 0.5, transport: 11.5),
                 new[] { "FINTECH", "SMART_COLD_LOGISTICS", "DIGITAL_BANKING", "CRYPTO_WEB3", "CLOUD_CYBER" }),
 
             new CountrySpec("VN", "Việt Nam", "Vietnam", "REG-SEA", 16.05, 107.8, 101_000_000, 331_212, "VND", "",
                 506, 6.7,
-                Sec(services: 26.0, economy: 10.5, industry: 24.5, science: 7.5, energy: 6.0, construction: 9.0, healthcare: 5.0, agriculture: 11.5),
+                Sec(services: 26.0, economy: 10.5, industry: 24.5, science: 7.5, energy: 6.0, construction: 9.0, healthcare: 5.0, agriculture: 11.5, transport: 7.4),
                 new[] { "SEMICONDUCTOR", "INDUSTRIAL_PARKS", "INFRASTRUCTURE_HIGHWAY", "SMART_COLD_LOGISTICS", "AI_AUTOMATION", "SEAFOOD_EXPORT" }),
 
             new CountrySpec("EG", "Ai Cập", "Egypt", "REG-LAF", 30.04, 31.23, 113_000_000, 1_002_450, "EGP", "",
                 390, 4.1,
-                Sec(services: 29.0, economy: 10.0, industry: 16.0, science: 5.0, energy: 11.5, construction: 10.5, healthcare: 4.5, agriculture: 13.5),
+                Sec(services: 29.0, economy: 10.0, industry: 16.0, science: 5.0, energy: 11.5, construction: 10.5, healthcare: 4.5, agriculture: 13.5, transport: 8.4),
                 new[] { "SMART_COLD_LOGISTICS", "SOLAR_WIND", "EXPERIENCE_TOURISM", "INFRASTRUCTURE_HIGHWAY" })
         };
 
@@ -1135,17 +1173,24 @@ public static class GlobalCountriesExpansionSeeder
         double energy,
         double construction,
         double healthcare,
-        double agriculture) => new(StringComparer.OrdinalIgnoreCase)
+        double agriculture,
+        double transport = 6.0)
     {
-        ["SERVICES"] = services,
-        ["ECONOMY"] = economy,
-        ["INDUSTRY"] = industry,
-        ["SCIENCE"] = science,
-        ["ENERGY"] = energy,
-        ["CONSTRUCTION"] = construction,
-        ["HEALTHCARE"] = healthcare,
-        ["AGRICULTURE"] = agriculture
-    };
+        double adjTransport = Math.Round(Math.Clamp(transport, 3.0, Math.Max(3.0, services - 8.0)), 1);
+        double adjServices = Math.Round(services - adjTransport, 1);
+        return new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SERVICES"] = adjServices,
+            ["ECONOMY"] = economy,
+            ["INDUSTRY"] = industry,
+            ["SCIENCE"] = science,
+            ["TRANSPORT"] = adjTransport,
+            ["ENERGY"] = energy,
+            ["CONSTRUCTION"] = construction,
+            ["HEALTHCARE"] = healthcare,
+            ["AGRICULTURE"] = agriculture
+        };
+    }
 
     private static List<IndustryTransition> BuildGlobalTransitions() => new()
     {

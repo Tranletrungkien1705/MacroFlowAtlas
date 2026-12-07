@@ -96,7 +96,7 @@ public class MacroFlowAtlasTests
     }
 
     [Fact]
-    public async Task ServiceImpactAnalyzer_ShouldScoreAllSevenNonServiceDrivers()
+    public async Task ServiceImpactAnalyzer_ShouldScoreAllEightNonServiceDrivers()
     {
         await using var db = await CreateSeededContextAsync();
         var flowSvc = new MacroFlowService(db);
@@ -106,7 +106,8 @@ public class MacroFlowAtlasTests
 
         Assert.Equal("VN-HN-CG-DV", report.GeoCode);
         Assert.InRange(report.ServiceHealthScore, 10, 100);
-        Assert.Equal(7, report.CrossSectorElasticity.Count);
+        Assert.Equal(8, report.CrossSectorElasticity.Count);
+        Assert.Contains(report.CrossSectorElasticity, x => x.SectorCode == "TRANSPORT");
         Assert.Equal(3, report.TopPositiveDrivers.Count);
         Assert.NotEmpty(report.TopRiskFactors);
         Assert.Contains("Dịch Vọng", report.ExecutiveNarrative);
@@ -136,7 +137,7 @@ public class MacroFlowAtlasTests
         Assert.True(fBase.Last().P50 > fStress.Last().P50);
 
         int persisted = await engine.RecomputeAndPersistAsync("VN", "optimistic");
-        Assert.Equal(80, persisted); // 8 sectors * 10 years
+        Assert.Equal(90, persisted); // 9 sectors * 10 years
     }
 
     [Fact]
@@ -267,20 +268,20 @@ public class MacroFlowAtlasTests
     }
 
     [Fact]
-    public async Task KnowledgePackLoader_ShouldIngestAllSixHarvestedJsonPacks()
+    public async Task KnowledgePackLoader_ShouldIngestAllTenHarvestedJsonPacks()
     {
         await using var db = await CreateSeededContextAsync();
         var kbDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "KnowledgeBase"));
         if (!Directory.Exists(kbDir)) return;
 
         var (inserted, _, files) = await KnowledgePackLoader.LoadPacksAsync(db, kbDir);
-        Assert.Equal(6, files);
-        Assert.True(inserted >= 50);
+        Assert.Equal(10, files);
+        Assert.True(inserted >= 70);
 
         var totalDossiers = await db.EconomicKnowledgeDocs.CountAsync();
         var totalTransitions = await db.IndustryTransitions.CountAsync();
-        Assert.True(totalDossiers >= 55);
-        Assert.True(totalTransitions >= 50);
+        Assert.True(totalDossiers >= 75);
+        Assert.True(totalTransitions >= 65);
     }
 
     [Fact]
@@ -496,17 +497,17 @@ public class MacroFlowAtlasTests
         var worldRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("WORLD", 2026));
         var worldDto = Assert.IsType<RegionIndustriesResponseDto>(worldRes.Value);
         Assert.Equal("WORLD", worldDto.Region.Code);
-        Assert.Equal(8, worldDto.Sectors.Count);
-        Assert.Equal(28, worldDto.SubIndustries.Count);
+        Assert.Equal(9, worldDto.Sectors.Count);
+        Assert.Equal(45, worldDto.SubIndustries.Count);
         Assert.True(worldDto.TotalGdpBillionUsd >= 100_000);
         Assert.Equal(28, worldDto.OutboundFlows.Count);
 
-        // 2. Russia (RU) authentic 8 sectors + 28 sub-industries + 4 transitions + inbound/outbound flows
+        // 2. Russia (RU) authentic 9 sectors + 45 sub-industries + 4 transitions + inbound/outbound flows
         var ruRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("ru", 2026));
         var ruDto = Assert.IsType<RegionIndustriesResponseDto>(ruRes.Value);
         Assert.Equal("RU", ruDto.Region.Code);
-        Assert.Equal(8, ruDto.Sectors.Count);
-        Assert.Equal(28, ruDto.SubIndustries.Count);
+        Assert.Equal(9, ruDto.Sectors.Count);
+        Assert.Equal(45, ruDto.SubIndustries.Count);
         Assert.InRange(ruDto.Sectors.Sum(s => s.SharePct), 99.0, 101.0);
         Assert.InRange(ruDto.SubIndustries.Sum(s => s.SharePct), 98.5, 101.5);
         Assert.True(ruDto.Transitions.Count >= 4, $"Expected >= 4 RU transitions, got {ruDto.Transitions.Count}");
@@ -706,13 +707,13 @@ public class MacroFlowAtlasTests
     {
         await using var db = await CreateSeededContextAsync();
 
-        // Giả lập bảng SubIndustryMetrics trên Neon Postgres cũ trước v3: toàn bộ 336 dòng (VN, US, CN, DE, JP, SG x 28 ngành x 2026/2036) bị kẹt ở DEFAULT 3.5
+        // Giả lập bảng SubIndustryMetrics trên Neon Postgres cũ trước v3: toàn bộ 540 dòng (VN, US, CN, DE, JP, SG x 45 ngành x 2026/2036) bị kẹt ở DEFAULT 3.5
         var targetGeos = new[] { "VN", "US", "CN", "DE", "JP", "SG" };
         var preExistingRows = await db.SubIndustryMetrics
             .Where(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036))
             .ToListAsync();
 
-        Assert.Equal(336, preExistingRows.Count);
+        Assert.Equal(540, preExistingRows.Count);
         foreach (var row in preExistingRows)
         {
             row.SharePct = 3.5;
@@ -725,18 +726,18 @@ public class MacroFlowAtlasTests
             .Where(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036))
             .ToListAsync();
 
-        Assert.Equal(336, upgradedRows.Count);
+        Assert.Equal(540, upgradedRows.Count);
         foreach (var geo in targetGeos)
         {
             var geo2026 = upgradedRows.Where(x => x.GeoCode == geo && x.Year == 2026).ToList();
-            Assert.Equal(28, geo2026.Count);
+            Assert.Equal(45, geo2026.Count);
             Assert.Contains(geo2026, x => Math.Abs(x.SharePct - 3.5) > 0.2);
             Assert.InRange(geo2026.Sum(x => x.SharePct), 99.0, 101.0);
         }
 
         // Chạy lại lần 2 phải idempotent
         await GlobalCountriesExpansionSeeder.SeedAsync(db);
-        Assert.Equal(336, await db.SubIndustryMetrics.AsNoTracking()
+        Assert.Equal(540, await db.SubIndustryMetrics.AsNoTracking()
             .CountAsync(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036)));
     }
 
@@ -1211,7 +1212,7 @@ public class MacroFlowAtlasTests
 
             foreach (var yr in resp.Years)
             {
-                Assert.Equal(8, yr.SectorShares.Count);
+                Assert.Equal(9, yr.SectorShares.Count);
                 double sum = yr.SectorShares.Sum(s => s.SharePct);
                 Assert.InRange(sum, 99.9, 100.1);
                 Assert.All(yr.SectorShares, s =>
@@ -1286,10 +1287,10 @@ public class MacroFlowAtlasTests
         var prodSvc = new ProductCatalogService(db, atlas);
 
         var edges = await flowSvc.GetFlowsAsync(2026, "ALL");
-        Assert.Equal(331, edges.Count);
+        Assert.Equal(356, edges.Count);
 
         var enriched = await prodSvc.EnrichFlowEdgesAsync(edges);
-        Assert.Equal(331, enriched.Count);
+        Assert.Equal(356, enriched.Count);
 
         var expectedRegAnchor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -1365,7 +1366,7 @@ public class MacroFlowAtlasTests
         Assert.Equal(1, years.GetArrayLength());
 
         var shares = years[0].GetProperty("sectorShares");
-        Assert.Equal(8, shares.GetArrayLength());
+        Assert.Equal(9, shares.GetArrayLength());
 
         foreach (var s in shares.EnumerateArray())
         {
@@ -1450,6 +1451,327 @@ public class MacroFlowAtlasTests
         Assert.Null(atlasFifo.ResolveUnit(fifoHits[7].Code));
         Assert.NotNull(atlasFifo.ResolveUnit(fifoHits[8].Code));
         Assert.NotNull(atlasFifo.ResolveUnit(fifoHits[^1].Code));
+    }
+
+    [Fact]
+    public async Task TransportSectorAnd45SubIndustries_AreSeededIdempotentlyAcrossCountriesAndProducts()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+        await EconomicCompletenessSeeder.SeedAsync(db);
+
+        var sectorCountBefore = await db.Sectors.CountAsync();
+        var subCountBefore = await db.SubIndustries.CountAsync();
+        var prodCountBefore = await db.EconomicProducts.CountAsync();
+        var edgeCountBefore = await db.SectorFlowEdges.CountAsync();
+        var metricCountBefore = await db.SectorAnnualMetrics.CountAsync();
+        var subMetricCountBefore = await db.SubIndustryMetrics.CountAsync();
+
+        // Chạy lại EconomicCompletenessSeeder lần 2 phải không sinh thêm bất kỳ bản ghi trùng nào
+        await EconomicCompletenessSeeder.SeedAsync(db);
+
+        Assert.Equal(9, sectorCountBefore);
+        Assert.Equal(45, subCountBefore);
+        Assert.True(prodCountBefore >= 92, $"Expected >= 92 products, got {prodCountBefore}");
+        Assert.Equal(sectorCountBefore, await db.Sectors.CountAsync());
+        Assert.Equal(subCountBefore, await db.SubIndustries.CountAsync());
+        Assert.Equal(prodCountBefore, await db.EconomicProducts.CountAsync());
+        Assert.Equal(edgeCountBefore, await db.SectorFlowEdges.CountAsync());
+        Assert.Equal(metricCountBefore, await db.SectorAnnualMetrics.CountAsync());
+        Assert.Equal(subMetricCountBefore, await db.SubIndustryMetrics.CountAsync());
+
+        var transportSector = await db.Sectors.AsNoTracking().FirstOrDefaultAsync(s => s.Code == "TRANSPORT");
+        Assert.NotNull(transportSector);
+        Assert.True(transportSector!.IsServiceDriver);
+        Assert.Equal("#06b6d4", transportSector.ColorHex);
+
+        var transportSubs = await db.SubIndustries.AsNoTracking().Where(s => s.SectorCode == "TRANSPORT").ToListAsync();
+        Assert.Equal(5, transportSubs.Count);
+
+        var transportFlows2026 = await db.SectorFlowEdges.AsNoTracking()
+            .CountAsync(x => x.Year == 2026 && x.SectorCode == "TRANSPORT");
+        Assert.True(transportFlows2026 >= 24, $"Expected >= 24 TRANSPORT corridors in 2026, got {transportFlows2026}");
+
+        // Xác nhận tỷ trọng TRANSPORT 2026 thực tế tại SG / NL / VN / WORLD
+        var sgMetrics = await db.SectorAnnualMetrics.AsNoTracking().Where(x => x.GeoCode == "SG" && x.Year == 2026).ToListAsync();
+        var sgTotal = sgMetrics.Sum(m => m.GdpBillionUsd);
+        var sgTrans = sgMetrics.First(m => m.SectorCode == "TRANSPORT").GdpBillionUsd;
+        Assert.InRange((sgTrans / sgTotal) * 100.0, 10.5, 12.5);
+    }
+
+    [Fact]
+    public async Task KnowledgePackLoader_IngestsAllTenEconomicPillarsIncludingTransportGeoeconomicsMonetaryAndMinerals()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var kbDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "KnowledgeBase"));
+        Assert.True(Directory.Exists(kbDir), $"Missing KnowledgeBase directory at {kbDir}");
+
+        var (inserted, _, files) = await KnowledgePackLoader.LoadPacksAsync(db, kbDir);
+        Assert.Equal(10, files);
+        Assert.True(inserted >= 70, $"Expected >= 70 inserted items across 10 packs, got {inserted}");
+
+        // Kiểm tra idempotency khi load lần 2
+        var (inserted2, _, files2) = await KnowledgePackLoader.LoadPacksAsync(db, kbDir);
+        Assert.Equal(10, files2);
+        Assert.Equal(0, inserted2);
+
+        var docs = await db.EconomicKnowledgeDocs.AsNoTracking().ToListAsync();
+        Assert.Contains(docs, d => d.SectorCode == "TRANSPORT" && d.FullNarrative.Contains("Malacca"));
+        Assert.Contains(docs, d => d.FullNarrative.Contains("CBAM"));
+        Assert.Contains(docs, d => d.FullNarrative.Contains("Fed") && d.FullNarrative.Contains("BoJ"));
+        Assert.Contains(docs, d => d.FullNarrative.Contains("đất hiếm", StringComparison.OrdinalIgnoreCase) || d.FullNarrative.Contains("lithium", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(docs, d => d.FullNarrative.Contains("cáp quang biển", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task FlowsController_SupportsTransportLogisticsFlowTypeAndZeroCrossCountryLeaksAcrossAll2026Flows()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+        var ctrl = new FlowsController(flowSvc, prodSvc);
+
+        var trnRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "TRANSPORT_LOGISTICS"));
+        var trnFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(trnRes.Value);
+        Assert.True(trnFlows.Count >= 24, $"Expected >= 24 TRANSPORT_LOGISTICS flows, got {trnFlows.Count}");
+        Assert.All(trnFlows, f => Assert.Equal("TRANSPORT_LOGISTICS", f.FlowType));
+        Assert.Contains(trnFlows, f => f.SourceGeoCode == "CN" && f.TargetGeoCode == "NL" && f.TargetWardCode.StartsWith("NL-"));
+        Assert.Contains(trnFlows, f => f.SourceGeoCode == "VN-VT" && f.TargetGeoCode == "US" && f.TargetWardCode.StartsWith("US-"));
+        Assert.Contains(trnFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN-HCM" && f.TargetWardCode.StartsWith("VN-"));
+
+        // Kiểm tra toàn bộ 2026 flows không rò rỉ quốc gia ở TargetWardCode
+        var allRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "ALL"));
+        var allFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(allRes.Value);
+        Assert.True(allFlows.Count >= 356);
+
+        var expectedRegAnchor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["REG-EU"] = "DE",
+            ["REG-NA"] = "US",
+            ["REG-SEA"] = "SG",
+            ["REG-SAME"] = "SA",
+            ["REG-EURASIA"] = "RU",
+            ["REG-EA"] = "CN",
+            ["REG-LAF"] = "BR",
+            ["WORLD"] = "US"
+        };
+
+        foreach (var f in allFlows)
+        {
+            string tgtUpper = f.TargetGeoCode.Trim().ToUpperInvariant();
+            string expectedCountry = expectedRegAnchor.TryGetValue(tgtUpper, out var anchor)
+                ? anchor
+                : tgtUpper.Split('-')[0];
+            Assert.True(
+                f.TargetWardCode.StartsWith(expectedCountry + "-", StringComparison.OrdinalIgnoreCase) ||
+                f.TargetWardCode.Equals(expectedCountry, StringComparison.OrdinalIgnoreCase),
+                $"Cross-country ward leak on flow {f.Id}: TargetGeoCode={f.TargetGeoCode}, TargetWardCode={f.TargetWardCode}");
+        }
+    }
+
+    [Fact]
+    public async Task YearlyStructuralShift_CoversAllNineSectorsIncludingTransport_SummingTo100PctAcross2026To2036()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var shiftSvc = new YearlyStructuralShiftService(db, atlas);
+
+        foreach (var code in new[] { "WORLD", "VN", "US", "SG", "VN-VT" })
+        {
+            var resp = await shiftSvc.ComputeYearlyShiftAsync(code, 2026, 2036, "baseline");
+            Assert.NotNull(resp);
+            Assert.Equal(11, resp!.Years.Count);
+
+            foreach (var yr in resp.Years)
+            {
+                Assert.Equal(9, yr.SectorShares.Count);
+                Assert.Contains(yr.SectorShares, s => s.SectorCode == "TRANSPORT" && s.SharePct > 0);
+                Assert.InRange(yr.SectorShares.Sum(s => s.SharePct), 99.95, 100.05);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task UpgradeFrom8SectorsTo9Sectors_BackfillsTransportAcross2028AndRegions_AndPreservesGdpSum()
+    {
+        await using var db = await CreateSeededContextAsync();
+
+        // Giả lập DB v5.0 cũ chỉ có 8 nhóm ngành (xóa TRANSPORT và 17 phân ngành mới)
+        var additionalSubCodes = EconomicCompletenessSeeder.BuildAdditionalSubIndustries()
+            .Select(s => s.Code)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        await db.SectorAnnualMetrics.Where(x => x.SectorCode == "TRANSPORT").ExecuteDeleteAsync();
+        await db.SectorFlowEdges.Where(x => x.SectorCode == "TRANSPORT").ExecuteDeleteAsync();
+        await db.Sectors.Where(x => x.Code == "TRANSPORT").ExecuteDeleteAsync();
+        await db.SubIndustries.Where(x => additionalSubCodes.Contains(x.Code)).ExecuteDeleteAsync();
+
+        Assert.Equal(8, await db.Sectors.CountAsync());
+        Assert.Equal(8, await db.SectorAnnualMetrics.CountAsync(x => x.GeoCode == "VN" && x.Year == 2028));
+        Assert.Equal(8, await db.SectorAnnualMetrics.CountAsync(x => x.GeoCode == "REG-SEA" && x.Year == 2028));
+
+        var slices = new (string Geo, int Year)[]
+        {
+            ("VN", 2026),
+            ("VN", 2028),
+            ("REG-SEA", 2026),
+            ("REG-SEA", 2028),
+            ("VN-HN", 2028)
+        };
+
+        var beforeSums = new Dictionary<(string Geo, int Year), double>();
+        var beforeSvc = new Dictionary<(string Geo, int Year), double>();
+        foreach (var s in slices)
+        {
+            var rows = await db.SectorAnnualMetrics.AsNoTracking()
+                .Where(x => x.GeoCode == s.Geo && x.Year == s.Year)
+                .ToListAsync();
+            Assert.Equal(8, rows.Count);
+            beforeSums[s] = rows.Sum(x => x.GdpBillionUsd);
+            beforeSvc[s] = rows.First(x => x.SectorCode == "SERVICES").GdpBillionUsd;
+        }
+
+        // Chạy nâng cấp v5.1 lần 1
+        await EconomicCompletenessSeeder.SeedAsync(db);
+
+        Assert.Equal(9, await db.Sectors.CountAsync());
+
+        var afterFirstRunSvc = new Dictionary<(string Geo, int Year), double>();
+        var afterFirstRunTrn = new Dictionary<(string Geo, int Year), double>();
+        foreach (var s in slices)
+        {
+            var rows = await db.SectorAnnualMetrics.AsNoTracking()
+                .Where(x => x.GeoCode == s.Geo && x.Year == s.Year)
+                .ToListAsync();
+            Assert.Equal(9, rows.Count);
+
+            var trn = rows.FirstOrDefault(x => x.SectorCode == "TRANSPORT");
+            var svc = rows.FirstOrDefault(x => x.SectorCode == "SERVICES");
+            Assert.NotNull(trn);
+            Assert.NotNull(svc);
+            Assert.True(trn!.GdpBillionUsd > 0);
+            Assert.True(svc!.GdpBillionUsd < beforeSvc[s], $"Expected SERVICES GDP to decrease on {s.Geo}/{s.Year}");
+
+            double afterSum = rows.Sum(x => x.GdpBillionUsd);
+            Assert.InRange(Math.Abs(afterSum - beforeSums[s]), 0.0, 0.05);
+
+            afterFirstRunSvc[s] = svc.GdpBillionUsd;
+            afterFirstRunTrn[s] = trn.GdpBillionUsd;
+        }
+
+        int metricCountAfterFirst = await db.SectorAnnualMetrics.CountAsync();
+
+        // Chạy lần 2 không được tách trừ SERVICES thêm lần nữa
+        await EconomicCompletenessSeeder.SeedAsync(db);
+
+        Assert.Equal(metricCountAfterFirst, await db.SectorAnnualMetrics.CountAsync());
+        foreach (var s in slices)
+        {
+            var rows = await db.SectorAnnualMetrics.AsNoTracking()
+                .Where(x => x.GeoCode == s.Geo && x.Year == s.Year)
+                .ToListAsync();
+            Assert.Equal(afterFirstRunSvc[s], rows.First(x => x.SectorCode == "SERVICES").GdpBillionUsd);
+            Assert.Equal(afterFirstRunTrn[s], rows.First(x => x.SectorCode == "TRANSPORT").GdpBillionUsd);
+        }
+    }
+
+    [Fact]
+    public async Task NonAnchorForecastYear2028_ReturnsTransportAndTransportLogisticsFlows()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+        var ctrl = new FlowsController(flowSvc, prodSvc);
+
+        // Truy vấn theo sector=TRANSPORT ở năm phi neo 2028 phải snap về mốc gần nhất và trả đầy đủ hành lang
+        var sector2028Res = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2028, sector: "TRANSPORT", flowType: "ALL"));
+        var sector2028Flows = Assert.IsType<List<EnrichedFlowEdgeDto>>(sector2028Res.Value);
+        Assert.True(sector2028Flows.Count >= 24, $"Expected >= 24 TRANSPORT flows for 2028, got {sector2028Flows.Count}");
+        Assert.All(sector2028Flows, f => Assert.Equal("TRANSPORT", f.SectorCode));
+
+        // Truy vấn theo flowType=TRANSPORT_LOGISTICS ở năm phi neo 2028 cũng phải trả đầy đủ hành lang vận tải
+        var log2028Res = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2028, sector: "ALL", flowType: "TRANSPORT_LOGISTICS"));
+        var log2028Flows = Assert.IsType<List<EnrichedFlowEdgeDto>>(log2028Res.Value);
+        Assert.True(log2028Flows.Count >= 24, $"Expected >= 24 TRANSPORT_LOGISTICS flows for 2028, got {log2028Flows.Count}");
+        Assert.All(log2028Flows, f => Assert.Equal("TRANSPORT_LOGISTICS", f.FlowType));
+
+        // Kiểm tra phân loại SMART_COLD_LOGISTICS cảng Rotterdam (NL->DE) và Cái Mép (VN-HCM->VN-VT)
+        Assert.Contains(log2028Flows, f => f.SourceGeoCode == "NL" && f.TargetGeoCode == "DE");
+        Assert.Contains(log2028Flows, f => f.SourceGeoCode == "VN-HCM" && f.TargetGeoCode == "VN-VT");
+
+        // Kiểm tra TW -> US air cargo chip trỏ đúng về San Jose (US-CA-SC-SJC)
+        var twUsAir = log2028Flows.FirstOrDefault(f => f.SourceGeoCode == "TW" && f.TargetGeoCode == "US");
+        Assert.NotNull(twUsAir);
+        Assert.Equal("US-CA-SC-SJC", twUsAir!.TargetWardCode);
+
+        // Kiểm tra các tuyến hạ tầng CONSTRUCTION vẫn giữ INFRASTRUCTURE
+        var infraRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "INFRASTRUCTURE"));
+        var infraFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(infraRes.Value);
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "SG" && f.TargetGeoCode == "VN-BD");
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "CN" && f.TargetGeoCode == "ID");
+    }
+
+    [Fact]
+    public async Task KnowledgePackLoader_MalformedJsonPack_ReportsFailureInsteadOfSuccess()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var tempDir = Path.Combine(Path.GetTempPath(), $"mfa_kb_test_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var validJson = """
+            {
+              "pillar": "Vận tải & Logistics Hàng hải",
+              "dossiers": [
+                {
+                  "title": "Hành lang Hàng hải Malacca Test Pack",
+                  "geoCode": "SG",
+                  "sectorCode": "TRANSPORT",
+                  "fullNarrative": "Phân tích chuỗi cung ứng container qua eo biển Malacca giai đoạn 2026–2036."
+                }
+              ]
+            }
+            """;
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "01_valid.json"), validJson, Encoding.UTF8);
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "02_malformed.json"), "{ invalid json !!!", Encoding.UTF8);
+
+            var diag = await KnowledgePackLoader.LoadPacksWithDiagnosticsAsync(db, tempDir);
+            Assert.Equal(1, diag.FilesSucceeded);
+            Assert.Equal(1, diag.Inserted);
+            Assert.Single(diag.FailedFiles);
+            Assert.Equal("02_malformed.json", diag.FailedFiles[0]);
+
+            // ReloadKnowledgePacksAsync không được báo Status = "Success" khi có tệp lỗi
+            var svc = new KnowledgeComprehensionService(db);
+            var partialLog = await svc.ReloadKnowledgePacksAsync(tempDir);
+            Assert.NotEqual("Success", partialLog.Status);
+            Assert.Equal("Partial", partialLog.Status);
+            Assert.Contains("02_malformed.json", partialLog.Message);
+
+            // Thư mục chỉ toàn tệp lỗi phải trả về Status = "Failed"
+            File.Delete(Path.Combine(tempDir, "01_valid.json"));
+            var failedLog = await svc.ReloadKnowledgePacksAsync(tempDir);
+            Assert.Equal("Failed", failedLog.Status);
+            Assert.Contains("02_malformed.json", failedLog.Message);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
     }
 
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)

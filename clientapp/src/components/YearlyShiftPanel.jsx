@@ -300,6 +300,8 @@ export default function YearlyShiftPanel({
     return years.find((y) => y.year === activeYear) || years.find((y) => y.year === 2027) || years[0];
   }, [years, activeYear]);
 
+  const sectorCount = activeYearItem?.sectorShares?.length || years[0]?.sectorShares?.length || 9;
+
   const handleExportCsv = () => {
     if (!data || years.length === 0) return;
     const headers = [
@@ -361,7 +363,7 @@ export default function YearlyShiftPanel({
           <span>Dự báo Cơ cấu Từng năm (2026–2036)</span>
         </div>
         <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-          Đang tổng hợp mô hình chuyển dịch 8 nhóm ngành &amp; đích vốn xã/phường...
+          Đang tổng hợp mô hình chuyển dịch {sectorCount} nhóm ngành &amp; đích vốn xã/phường...
         </div>
       </div>
     );
@@ -454,7 +456,7 @@ export default function YearlyShiftPanel({
         <div className="card-title">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             <TrendIcon />
-            <span>Dịch chuyển Cơ cấu 8 Ngành (2026 ➔ 2036)</span>
+            <span>Dịch chuyển Cơ cấu {sectorCount} Ngành (2026 ➔ 2036)</span>
           </span>
           <span style={{ color: '#38bdf8' }}>Năm {activeYearItem?.year || activeYear}</span>
         </div>
@@ -526,10 +528,10 @@ export default function YearlyShiftPanel({
               </div>
             </div>
 
-            {/* 8-SECTOR SHARE BREAKDOWN + YOY DELTA */}
+            {/* SECTOR SHARE BREAKDOWN + YOY DELTA */}
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 10.5, fontWeight: 700, color: '#cbd5e1', marginBottom: 6 }}>
-                Cơ cấu 8 nhóm ngành &amp; Biến động so với năm trước (Δ%)
+                Cơ cấu {sectorCount} nhóm ngành &amp; Biến động so với năm trước (Δ%)
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {[...(activeYearItem.sectorShares || [])]

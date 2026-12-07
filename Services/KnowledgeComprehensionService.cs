@@ -3,6 +3,7 @@ using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace MacroFlowAtlas.Services;
 
@@ -14,11 +15,13 @@ namespace MacroFlowAtlas.Services;
 public class KnowledgeComprehensionService : IKnowledgeComprehensionService
 {
     private readonly AppDbContext _db;
+    private readonly ILogger<KnowledgeComprehensionService>? _logger;
 
     /// <summary>Khởi tạo KnowledgeComprehensionService.</summary>
-    public KnowledgeComprehensionService(AppDbContext db)
+    public KnowledgeComprehensionService(AppDbContext db, ILogger<KnowledgeComprehensionService>? logger = null)
     {
         _db = db;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -106,10 +109,28 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
     }
 
     /// <inheritdoc />
-    public async Task<ScanJobLog> ReloadKnowledgePacksAsync(CancellationToken ct = default)
+    public Task<ScanJobLog> ReloadKnowledgePacksAsync(CancellationToken ct = default)
+        => ReloadKnowledgePacksAsync(null, ct);
+
+    /// <summary>Nạp lại gói tri thức JSON từ thư mục chỉ định (hoặc KnowledgeBase/ mặc định) kèm ghi nhận lỗi.</summary>
+    public async Task<ScanJobLog> ReloadKnowledgePacksAsync(string? customDirectory, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
-        var (ins, upd, files) = await KnowledgePackLoader.LoadPacksAsync(_db, null, ct);
+        var (ins, upd, filesSucceeded, failedFiles) =
+            await KnowledgePackLoader.LoadPacksWithDiagnosticsAsync(_db, customDirectory, _logger, ct);
+
+        string status;
+        string message;
+        if (failedFiles.Count > 0)
+        {
+            status = filesSucceeded > 0 ? "Partial" : "Failed";
+            message = $"Nạp {filesSucceeded} gói thành công (thêm mới {ins}, cập nhật {upd}), lỗi {failedFiles.Count} tệp: {string.Join(", ", failedFiles)}.";
+        }
+        else
+        {
+            status = "Success";
+            message = $"Đã nạp {filesSucceeded} gói tri thức JSON: thêm mới {ins}, cập nhật {upd} hồ sơ toàn văn.";
+        }
 
         var log = new ScanJobLog
         {
@@ -118,8 +139,8 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
             FinishedAtUtc = DateTime.UtcNow,
             RecordsInserted = ins,
             RecordsUpdated = upd,
-            Status = "Success",
-            Message = $"Đã nạp {files} gói tri thức JSON: thêm mới {ins}, cập nhật {upd} hồ sơ toàn văn."
+            Status = status,
+            Message = message
         };
         _db.ScanJobLogs.Add(log);
         await _db.SaveChangesAsync(ct);

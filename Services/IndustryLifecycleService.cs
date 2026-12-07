@@ -25,7 +25,8 @@ public partial class IndustryLifecycleService : IIndustryLifecycleService
         ["CONSTRUCTION"] = "#fb923c",
         ["INDUSTRY"] = "#6366f1",
         ["AGRICULTURE"] = "#22c55e",
-        ["ENERGY"] = "#eab308"
+        ["ENERGY"] = "#eab308",
+        ["TRANSPORT"] = "#06b6d4"
     };
 
     /// <summary>Khởi tạo dịch vụ Chu kỳ &amp; Chuyển đổi Ngành.</summary>

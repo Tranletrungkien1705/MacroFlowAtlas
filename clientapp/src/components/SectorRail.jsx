@@ -9,7 +9,8 @@ const SECTOR_SHORT = {
   ENERGY: 'Năng lượng',
   HEALTHCARE: 'Y tế',
   AGRICULTURE: 'Nông nghiệp',
-  CONSTRUCTION: 'Xây dựng'
+  CONSTRUCTION: 'Xây dựng',
+  TRANSPORT: 'Vận tải'
 };
 
 function SectorSvgIcon({ code }) {
@@ -31,6 +32,8 @@ function SectorSvgIcon({ code }) {
       return <svg {...props}><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10" /><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" /><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" /></svg>;
     case 'CONSTRUCTION':
       return <svg {...props}><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" /></svg>;
+    case 'TRANSPORT':
+      return <svg {...props}><path d="M1 3h15v13H1z" /><path d="M16 8h4l3 3v5h-7V8z" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>;
     default:
       return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>;
   }
@@ -38,7 +41,7 @@ function SectorSvgIcon({ code }) {
 
 /**
  * Thanh chuyển lớp Ngành kiểu Windy.com luôn nổi trên bản đồ (Right-Edge Floating Layer Switcher),
- * hiển thị 8 nhóm ngành với icon SVG, chấm màu, CAGR trung bình và menu mở rộng 28 ngành con.
+ * hiển thị các nhóm ngành với icon SVG, chấm màu, CAGR trung bình và menu mở rộng phân ngành con.
  */
 export default function SectorRail({
   sectors = [],
@@ -69,7 +72,7 @@ export default function SectorRail({
     >
       <div className="windy-rail-head">
         <span>Lớp Luồng</span>
-        <span className="windy-rail-sub">8 Ngành</span>
+        <span className="windy-rail-sub">{sectors.length || 9} Ngành</span>
       </div>
 
       <button
@@ -126,13 +129,13 @@ export default function SectorRail({
         className={`windy-sub-toggle ${subsExpanded ? 'active' : ''}`}
         onClick={() => setSubsExpanded((v) => !v)}
       >
-        <span>{subsExpanded ? '▾' : '▸'} {subIndustries.length} Ngành con</span>
+        <span>{subsExpanded ? '▾' : '▸'} {filteredSubs.length || subIndustries.length || 45} Ngành con</span>
       </button>
 
       {subsExpanded && (
         <div className="windy-sub-popover glass-panel" data-testid="windy-sub-popover">
           <div style={{ fontSize: 10.5, fontWeight: 700, color: '#cbd5e1', marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
-            <span>28 Phân ngành cụ thể</span>
+            <span>{filteredSubs.length || subIndustries.length || 45} Phân ngành cụ thể</span>
             <button
               type="button"
               style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 11 }}

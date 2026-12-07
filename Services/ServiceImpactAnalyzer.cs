@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MacroFlowAtlas.Services;
 
 /// <summary>
-/// Bộ máy phân tích liên ngành lượng hóa tác động của 7 ngành phi dịch vụ lên sức khỏe và tăng trưởng Ngành Dịch vụ.
+/// Bộ máy phân tích liên ngành lượng hóa tác động của 8 ngành phi dịch vụ lên sức khỏe và tăng trưởng Ngành Dịch vụ.
 /// </summary>
 public class ServiceImpactAnalyzer : IServiceImpactAnalyzer
 {
@@ -14,18 +14,19 @@ public class ServiceImpactAnalyzer : IServiceImpactAnalyzer
     private readonly IMacroFlowService _flowService;
 
     /// <summary>
-    /// Ma trận hệ số co giãn truyền dẫn chuẩn từ các ngành phi dịch vụ sang Ngành Dịch vụ.
+    /// Ma trận hệ số co giãn truyền dẫn chuẩn từ 8 ngành phi dịch vụ sang Ngành Dịch vụ.
     /// </summary>
     private static readonly Dictionary<string, (double Weight, string Mechanism)> ElasticityMatrix =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["ECONOMY"] = (0.24, "Mở rộng tổng cầu, tín dụng và sức mua tiêu dùng trực tiếp thúc đẩy bán lẻ, tài chính, du lịch."),
-            ["SCIENCE"] = (0.22, "Chuyển đổi số, AI, viễn thông và tự động hóa nâng biên lợi nhuận và năng suất dịch vụ."),
-            ["HEALTHCARE"] = (0.14, "Chất lượng y tế cải thiện tuổi thọ, nguồn nhân lực và phát triển dịch vụ chăm sóc sức khỏe."),
-            ["CONSTRUCTION"] = (0.13, "Đô thị hóa, giao thông và bất động sản thương mại mở ra không gian cho logistics & dịch vụ đô thị."),
-            ["INDUSTRY"] = (0.11, "Sản xuất công nghiệp kích hoạt nhu cầu dịch vụ B2B, cảng biển, kho vận và tài chính chuỗi cung ứng."),
-            ["ENERGY"] = (0.09, "An ninh năng lượng và điện xanh ổn định chi phí vận hành trung tâm dữ liệu, thương mại và vận tải."),
-            ["AGRICULTURE"] = (0.07, "Nông nghiệp hàng hóa và chế biến tạo nguồn cung ổn định cho dịch vụ ẩm thực, xuất khẩu và du lịch sinh thái.")
+            ["ECONOMY"] = (0.20, "Mở rộng tổng cầu, tín dụng và sức mua tiêu dùng trực tiếp thúc đẩy bán lẻ, tài chính, du lịch."),
+            ["TRANSPORT"] = (0.19, "Vận tải biển, hàng không air cargo, đường sắt liên vận và cảng nước sâu hạ chi phí chuỗi cung ứng, thúc đẩy trực tiếp thương mại, du lịch và TMĐT."),
+            ["SCIENCE"] = (0.19, "Chuyển đổi số, AI, viễn thông và tự động hóa nâng biên lợi nhuận và năng suất dịch vụ."),
+            ["INDUSTRY"] = (0.10, "Sản xuất công nghiệp kích hoạt nhu cầu dịch vụ B2B, cảng biển, kho vận và tài chính chuỗi cung ứng."),
+            ["HEALTHCARE"] = (0.10, "Chất lượng y tế cải thiện tuổi thọ, nguồn nhân lực và phát triển dịch vụ chăm sóc sức khỏe."),
+            ["CONSTRUCTION"] = (0.09, "Đô thị hóa, giao thông và bất động sản thương mại mở ra không gian cho logistics & dịch vụ đô thị."),
+            ["ENERGY"] = (0.07, "An ninh năng lượng và điện xanh ổn định chi phí vận hành trung tâm dữ liệu, thương mại và vận tải."),
+            ["AGRICULTURE"] = (0.06, "Nông nghiệp hàng hóa và chế biến tạo nguồn cung ổn định cho dịch vụ ẩm thực, xuất khẩu và du lịch sinh thái.")
         };
 
     /// <summary>

@@ -1,0 +1,273 @@
+{
+  "pillar": "Địa kinh tế, Thuế quan & CBAM",
+  "pillarId": "08_geoeconomics_tariffs_cbam",
+  "title": "Địa kinh tế Toàn cầu, Thuế quan Đối ứng, EU CBAM, Quy tắc Xuất xứ (ROO), Kiểm soát Xuất khẩu Chip & Đa cực Thanh toán 2026–2036",
+  "generatedAt": "2026-12-07T09:05:00Z",
+  "dossiers": [
+    {
+      "title": "Chiến tranh Thương mại, Thuế quan Đối ứng & Làn sóng Tái cấu trúc Chuỗi cung ứng China+1 / Friend-shoring",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Thuế quan đối ứng và chính sách bảo hộ công nghiệp (IRA, CHIPS Act, thuế xe điện/pin) đang tái định tuyến hàng trăm tỷ USD FDI từ Trung Quốc sang các quốc gia cầu nối (connector economies) như Việt Nam, Mexico, Ba Lan, Ấn Độ và Ma-rốc.",
+      "fullNarrative": "Kỷ nguyên toàn cầu hóa siêu phẳng đặt mục tiêu tối ưu chi phí bằng mọi giá đã nhường chỗ cho kỷ nguyên Địa kinh tế (Geoeconomics), nơi an ninh quốc gia và khả năng chống chịu chuỗi cung ứng ngang hàng với hiệu quả giá thành. Hàng loạt biện pháp thuế quan mới của Hoa Kỳ và Liên minh Châu Âu nhắm vào xe điện, pin lithium, tấm pin mặt trời, thép và linh kiện chiến lược từ Trung Quốc buộc các tập đoàn đa quốc gia thực thi chiến lược 'China+1', 'Nearshoring' (về gần Mỹ như Mexico, Canada) và 'Friend-shoring' (sang các nước đối tác tin cậy như Việt Nam, Ấn Độ, Malaysia, Ba Lan). Theo IMF và UNCTAD, các nền kinh tế cầu nối (connector economies) hưởng lợi lớn nhất từ dòng vốn FDI nhà máy mới, nhưng đồng thời đối mặt rủi ro bị điều tra phòng vệ thương mại nếu chỉ làm khâu lắp ráp mỏng mà không nội địa hóa được linh kiện và giá trị gia tăng.",
+      "keyDrivers": [
+        "Thuế quan đối ứng và rào cản thuế cao đối với hàng công nghệ xanh/điện tử xuất xứ trực tiếp từ Trung Quốc.",
+        "Trợ cấp nội địa hóa công nghiệp tại Mỹ (IRA/CHIPS Act) và EU (Net-Zero Industry Act).",
+        "Chiến lược đa dạng hóa rủi ro của Apple, Samsung, Foxconn, BYD sang ASEAN và Bắc Mỹ."
+      ],
+      "demandDrivers": "Các tập đoàn toàn cầu tăng chi ngân sách cho tái thiết kế chuỗi cung ứng đa điểm, nhà xưởng xây sẵn đạt chuẩn ESG và phần mềm quản trị rủi ro địa chính trị chuỗi cung ứng.",
+      "capitalFlowMechanism": "Vốn FDI trực tiếp từ Mỹ, Hàn Quốc, Nhật Bản, Đài Loan và chính doanh nghiệp Trung Quốc dịch chuyển mạnh vào các KCN tại miền Bắc/Nam Việt Nam, Nuevo León (Mexico), Penang/Johor (Malaysia) và Gujarat/Tamil Nadu (Ấn Độ).",
+      "policyContext": "Gia tăng kỷ lục số vụ điều tra chống bán phá giá (AD), chống trợ cấp (CVD) và thuế quan đối ứng song phương.",
+      "globalTrendSummary": "Thương mại toàn cầu không sụp đổ mà phân mảnh thành các khối khu vực liên kết qua các quốc gia trung gian chiến lược.",
+      "affectedSubIndustries": "GEOPOLITICAL_TRADE, INDUSTRIAL_PARKS, SUPPLY_CHAIN_FINANCE, PRECISION_CNC",
+      "emergingOpportunities": "Phát triển công nghiệp phụ trợ cấp 1–2 nội địa (khuôn mẫu, nhựa kỹ thuật, hóa chất, bo mạch) để tăng tỷ lệ hàm lượng giá trị nội địa và hưởng thuế suất ưu đãi.",
+      "evidenceSource": "IMF World Economic Outlook & UNCTAD Global Trade Update",
+      "evidenceUrl": "https://www.imf.org/en/Topics/geoeconomics",
+      "evidenceUrls": [
+        "https://www.imf.org/en/Topics/geoeconomics",
+        "https://unctad.org/topic/global-trade-update"
+      ]
+    },
+    {
+      "title": "Cơ chế Điều chỉnh Biên giới Carbon (EU CBAM) & Tác động Tức thì lên Thép, Xi măng, Nhôm, Phân bón",
+      "geoCode": "DE",
+      "era": "Hiện đại",
+      "yearStart": 2025,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2025–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Từ năm 2026, EU CBAM chuyển từ giai đoạn báo cáo sang thu phí chứng chỉ carbon thực tế, tác động trực tiếp vào chi phí xuất khẩu thép, nhôm, xi măng, phân bón, hydro và điện sang thị trường 450 triệu dân châu Âu.",
+      "fullNarrative": "Cơ chế Điều chỉnh Biên giới Carbon của Liên minh Châu Âu (EU CBAM) là công cụ thuế quan khí hậu xuyên biên giới đầu tiên trên thế giới. Sau giai đoạn chuyển tiếp báo cáo (2023–2025), từ năm 2026 nhà nhập khẩu EU phải mua chứng chỉ CBAM tương ứng với lượng khí thải carbon nhúng trong sản phẩm nhập khẩu (sắt thép, xi măng, nhôm, phân bón, hydro, điện) theo mức giá thị trường carbon EU ETS (~70–95 EUR/tấn CO2). Nếu doanh nghiệp xuất khẩu từ Việt Nam, Ấn Độ, Thổ Nhĩ Kỳ hay Trung Quốc sử dụng lò cao than cốc hoặc điện than mà chưa có giá carbon nội địa tương đương, biên lợi nhuận xuất khẩu sang EU sẽ bị bào mòn 10–25%. Điều này tạo áp lực sống còn buộc ngành luyện kim, vật liệu xây dựng và khu công nghiệp chuyển sang điện tái tạo DPPA, công nghệ luyện thép lò hồ quang điện/hydro xanh và chuẩn hóa kiểm kê khí nhà kính Scope 1–2–3.",
+      "keyDrivers": [
+        "Lộ trình thu phí thực tế EU CBAM bắt đầu từ 2026 và mở rộng sang hóa chất, polymer, sản phẩm hạ nguồn giai đoạn 2028–2030.",
+        "Giá tín chỉ carbon EU ETS duy trì ở vùng cao tạo khoảng cách giá giữa hàng hóa phát thải thấp và phát thải cao.",
+        "Anh (UK CBAM 2027) và Úc/Mỹ nghiên cứu cơ chế thuế biên giới carbon tương tự."
+      ],
+      "demandDrivers": "Cầu bùng nổ đối với thép xanh, xi măng ít phát thải, chứng chỉ năng lượng tái tạo (I-REC/DPPA) và dịch vụ kiểm toán/tư vấn MRV đo đạc phát thải chuẩn quốc tế.",
+      "capitalFlowMechanism": "Tín dụng xanh chuyển đổi (Transition Finance) từ IFC, ADB, JETP và ngân hàng thương mại ưu tiên tài trợ dây chuyền tiết kiệm năng lượng và điện mặt trời mái nhà KCN.",
+      "policyContext": "Quy định EU CBAM 2023/956 song hành với lộ trình hình thành sàn giao dịch tín chỉ carbon thí điểm tại Việt Nam (2025–2028) và các nước ASEAN.",
+      "globalTrendSummary": "Carbon không còn là chỉ số CSR tự nguyện mà trở thành loại tiền tệ thuế quan mới định đoạt quyền tiếp cận các thị trường thu nhập cao.",
+      "affectedSubIndustries": "GEOPOLITICAL_TRADE, GREEN_MATERIALS, CARBON_CREDITS, PETROCHEM_METALS",
+      "emergingOpportunities": "Xây dựng nền tảng SaaS kiểm kê phát thải MRV tự động cho doanh nghiệp xuất khẩu, sản xuất vật liệu xây dựng xanh và tư vấn chuyển đổi năng lượng KCN.",
+      "evidenceSource": "European Commission CBAM & World Bank Carbon Pricing Dashboard",
+      "evidenceUrl": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+      "evidenceUrls": [
+        "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+        "https://carbonpricingdashboard.worldbank.org/"
+      ]
+    },
+    {
+      "title": "Quy tắc Xuất xứ (ROO), Chống Chuyển tải (Anti-Transshipment) & Rủi ro Kiểm tra Hải quan tại Việt Nam – Mexico",
+      "geoCode": "VN",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Mỹ và EU siết chặt Quy tắc Xuất xứ (ROO) và điều tra chống lẩn tránh thuế tại các quốc gia trung gian như Việt Nam, Mexico, Thái Lan; doanh nghiệp buộc phải chứng minh hàm lượng giá trị khu vực (RVC) và truy xuất nguyên liệu tới tận khâu thượng nguồn.",
+      "fullNarrative": "Khi hàng hóa dịch chuyển qua Việt Nam và Mexico để tiếp cận thị trường Hoa Kỳ và EU, cơ quan hải quan phương Tây chuyển trọng tâm sang truy vết xuất xứ thực chất. Nếu một nhà máy tại Việt Nam hay Mexico chỉ nhập bán thành phẩm hoàn chỉnh từ nước thứ ba rồi đóng gói, lắp ráp đơn giản (screwdriver assembly) để lấy chứng nhận xuất xứ C/O xuất sang Mỹ, nguy cơ bị áp thuế chống lẩn tránh lên tới 100–250% là rất lớn — điển hình qua các vụ việc pin mặt trời, tủ gỗ, thép mạ và linh kiện xe điện. Do đó, giai đoạn 2026–2036 chứng kiến cuộc thanh lọc mạnh mẽ: các doanh nghiệp đạt chuẩn Quy tắc Xuất xứ (ROO) nhờ đầu tư thực chất vào đúc khuôn, dệt nhuộm nội địa, luyện kim, chế tạo bo mạch PCB và hệ thống truy xuất nguồn gốc số (Digital Product Passport) sẽ thâu tóm đơn hàng dài hạn của các nhãn hàng toàn cầu.",
+      "keyDrivers": [
+        "Hiệp định USMCA (đánh giá lại 2026) nâng tỷ lệ nội địa hóa Bắc Mỹ cho ô tô lên 75% và siết điều khoản vật liệu nhạy cảm.",
+        "Hải quan Mỹ (CBP) áp dụng công cụ truy xuất chuỗi cung ứng toàn phần từ nguyên liệu thô (nhôm, silic, bông, linh kiện chip).",
+        "Các FTA thế hệ mới (EVFTA, CPTPP, RCEP) đòi hỏi quản lý chứng từ nguồn gốc điện tử chính xác."
+      ],
+      "demandDrivers": "Nhu cầu cấp bách về nhà cung ứng linh kiện thượng nguồn nội địa (Tier 2–3) và phần mềm quản lý truy xuất xuất xứ số hóa theo từng lô sản xuất.",
+      "capitalFlowMechanism": "Vốn FDI chất lượng cao ưu tiên các tổ hợp tích hợp dọc (từ sợi/vải đến may mặc, từ wafer/PCB đến thiết bị hoàn chỉnh) thay vì nhà xưởng gia công đơn công đoạn.",
+      "policyContext": "Chính phủ Việt Nam tăng cường kiểm tra cấp C/O, chống gian lận xuất xứ và ban hành chính sách ưu đãi phát triển công nghiệp hỗ trợ.",
+      "globalTrendSummary": "Thế giới bước vào thời đại 'Minh bạch chuỗi cung ứng bắt buộc' — nơi dữ liệu xuất xứ nguyên liệu có giá trị ngang với năng lực sản xuất.",
+      "affectedSubIndustries": "GEOPOLITICAL_TRADE, PRECISION_CNC, INDUSTRIAL_PARKS, SUPPLY_CHAIN_FINANCE",
+      "emergingOpportunities": "Phát triển phần mềm RegTech quản trị chứng từ ROO/Digital Product Passport, đầu tư nhà máy công nghiệp hỗ trợ sản xuất linh kiện gốc tại Việt Nam.",
+      "evidenceSource": "OECD Trade Policy Papers & WTO Rules of Origin",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-issues/trade-policy.html",
+      "evidenceUrls": [
+        "https://www.oecd.org/en/topics/policy-issues/trade-policy.html",
+        "https://www.wto.org/english/tratop_e/roi_e/roi_e.htm"
+      ]
+    },
+    {
+      "title": "Kiểm soát Xuất khẩu Bán dẫn, Quang khắc EUV & Chuỗi Công nghệ AI Lưỡng cực Mỹ–Trung",
+      "geoCode": "US",
+      "era": "Hiện đại",
+      "yearStart": 2023,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2023–2036",
+      "sectorCode": "SCIENCE",
+      "summary": "Hàng rào kiểm soát xuất khẩu chip AI tiên tiến, bộ nhớ HBM và máy quang khắc EUV/DUV đang chia chuỗi giá trị công nghệ cao toàn cầu thành hai hệ sinh thái song song, đẩy mạnh đầu tư nội địa hóa Fab ở Mỹ, EU, Nhật và đóng gói ATP tại Đông Nam Á.",
+      "fullNarrative": "Bán dẫn và hạ tầng tính toán AI đã trở thành tâm điểm của cạnh tranh địa chiến lược thế kỷ 21. Các quy định kiểm soát xuất khẩu của Bộ Thương mại Hoa Kỳ (BIS) phối hợp cùng Hà Lan (ASML EUV/immersion DUV) và Nhật Bản (thiết bị lắng đọng, hóa chất photoresist) hạn chế tiếp cận GPU AI công suất cao, bộ nhớ HBM và tiến trình đúc chip dưới 14nm đối với các thực thể bị chỉ định. Hệ quả kinh tế vĩ mô là sự bùng nổ đầu tư công nghiệp bán dẫn kỷ lục trên cả hai cực: Mỹ, EU và Nhật Bản chi hơn 150 tỷ USD trợ cấp xây dựng các siêu nhà máy Fab nội địa (TSMC Arizona/Kumamoto/Dresden, Samsung Taylor, Intel, Rapidus); trong khi Trung Quốc dồn nguồn lực vào thiết bị DUV nội địa, kiến trúc chip mở RISC-V, đóng gói tiên tiến 2.5D/3D và chip công suất SiC/GaN. Giữa hai cực đó, Đông Nam Á (Malaysia, Việt Nam, Singapore) nổi lên thành trung tâm đóng gói kiểm thử (ATP) và thiết kế vi mạch trung lập phục vụ chuỗi cung ứng toàn cầu.",
+      "keyDrivers": [
+        "Nhu cầu huấn luyện mô hình AI tạo sinh và AI tác nhân làm cơn khát GPU, HBM và CoWoS kéo dài.",
+        "Trợ cấp CHIPS Act Mỹ/EU và quỹ bán dẫn quốc gia tại Nhật Bản, Hàn Quốc, Ấn Độ, Việt Nam.",
+        "Chuẩn bảo mật chuỗi cung ứng phần cứng yêu cầu kiểm soát xuất xứ từ phần mềm EDA tới đóng gói cuối."
+      ],
+      "demandDrivers": "Chi tiêu thiết bị sản xuất bán dẫn (WFE) và vật liệu đóng gói tiên tiến vượt mốc 140–180 tỷ USD/năm trong thập kỷ 2026–2036.",
+      "capitalFlowMechanism": "Kết hợp trợ cấp ngân sách nhà nước, ưu đãi thuế đầu tư R&D và vốn hợp tác từ các tập đoàn công nghệ lớn (Apple, NVIDIA, AMD, Qualcomm).",
+      "policyContext": "Quy định kiểm soát xuất khẩu BIS, Luật Công nghiệp Công nghệ số Việt Nam ưu đãi đặc biệt cho bán dẫn và AI.",
+      "globalTrendSummary": "Hiệu quả chuỗi cung ứng toàn cầu bị đánh đổi lấy khả năng tự chủ công nghệ vùng; đóng gói tiên tiến (Advanced Packaging) trở thành khâu tạo đột phá mới thay cho thu nhỏ kích thước thuần túy.",
+      "affectedSubIndustries": "SEMICONDUCTOR, GEOPOLITICAL_TRADE, AI_AUTOMATION, CRITICAL_MINERALS",
+      "emergingOpportunities": "Đào tạo nhân lực thiết kế vi mạch/xác minh RTL, cung ứng hóa chất–vật liệu đóng gói ATP và mở rộng nhà máy lắp ráp thiết bị quang học/máy chủ tại Việt Nam.",
+      "evidenceSource": "Semiconductor Industry Association (SIA) & OECD Digital Economy",
+      "evidenceUrl": "https://www.semiconductors.org/",
+      "evidenceUrls": [
+        "https://www.semiconductors.org/",
+        "https://www.oecd.org/en/topics/digital-economy.html"
+      ]
+    },
+    {
+      "title": "Đa cực hóa Thanh toán Quốc tế: USD/SWIFT vs Hệ thống mBridge, BRICS Pay & Thanh toán Bản tệ",
+      "geoCode": "WORLD",
+      "era": "Tương lai 10 năm",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Đồng USD vẫn giữ vị thế trụ cột thanh toán và dự trữ toàn cầu (~58% dự trữ ngoại hối), nhưng thanh toán song phương bằng bản tệ, dự án CBDC liên ngân hàng mBridge/Nexus và hành lang SPFS/CIPS đang tăng tốc mạnh mẽ.",
+      "fullNarrative": "Sau các cú sốc trừng phạt tài chính từ năm 2022, cấu trúc thanh toán xuyên biên giới toàn cầu chuyển dịch từ mô hình đơn cực dựa hoàn toàn vào ngân hàng đại lý USD/SWIFT sang cấu trúc đa tầng. Một mặt, đồng USD và hệ thống tài chính Phố Wall vẫn thống trị thị trường trái phiếu kho bạc, định giá hàng hóa toàn cầu và thanh khoản tổ chức (được gia cố thêm bởi Stablecoin chuẩn USD và quỹ RWA token hóa). Mặt khác, các nền kinh tế mới nổi và khối Á–Âu/Trung Đông/ASEAN tích cực mở rộng kênh thanh toán song phương bằng đồng nội tệ (như thương mại Nga–Trung–Ấn bằng CNY/RUB/INR, kết nối QR thanh toán bán lẻ ASEAN), đồng thời thử nghiệm hạ tầng CBDC bán buôn đa phương như Project mBridge (BIS, Trung Quốc, Thái Lan, UAE, Hồng Kông, Ả Rập Xê Út) và Project Nexus (BIS kết nối thanh toán tức thì Ấn Độ – ASEAN). Điều này giúp doanh nghiệp giảm chi phí chuyển đổi ngoại tệ 30–50% và rút ngắn thời gian thanh toán từ T+2 xuống vài giây.",
+      "keyDrivers": [
+        "Nhu cầu giảm rủi ro phụ thuộc vào một đồng tiền dự trữ duy nhất và hạ phí kiều hối/thương mại B2B.",
+        "Sự trưởng thành của công nghệ sổ cái phân tán (DLT) cho phép thanh toán nguyên tử tức thời (PvP/DvP) giữa các NHTW.",
+        "Thương mại hàng hóa năng lượng–nông sản Á–Âu và Trung Đông chuyển mạnh sang hợp đồng đa tiền tệ."
+      ],
+      "demandDrivers": "Doanh nghiệp xuất nhập khẩu và ngân hàng thương mại cần hệ thống ngân quỹ đa tiền tệ, kết nối API thanh toán tức thì khu vực và công cụ phòng vệ rủi ro tỷ giá FX.",
+      "capitalFlowMechanism": "Ngân hàng Thanh toán Quốc tế (BIS) và các NHTW đầu tư chuẩn hóa hạ tầng liên thông (interoperability), trong khi định chế tư nhân phát triển Stablecoin/tiền gửi token hóa được bảo chứng 100%.",
+      "policyContext": "Cân bằng giữa đổi mới thanh toán nhanh tức thì, tuân thủ AML/CFT toàn cầu và bảo toàn chủ quyền tiền tệ quốc gia.",
+      "globalTrendSummary": "Thanh toán xuyên biên giới 2026–2036 vận hành theo mạng lưới đa đường ray (multi-rail): SWIFT ISO 20022 nâng cấp song hành cùng kết nối thanh toán nhanh khu vực và CBDC bán buôn.",
+      "affectedSubIndustries": "SOVEREIGN_MONETARY, CRYPTO_WEB3, FINTECH, DIGITAL_BANKING",
+      "emergingOpportunities": "Phát triển phần mềm kết nối thanh toán QR/tức thì xuyên biên giới ASEAN, giải pháp quản trị rủi ro tỷ giá đa tiền tệ cho SME xuất khẩu.",
+      "evidenceSource": "BIS Innovation Hub (mBridge / Nexus) & IMF Currency Composition (COFER)",
+      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+      "evidenceUrls": [
+        "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+        "https://data.imf.org/?sk=e6a5f467-c14b-4aa8-9f6d-5a09ec4e62a4"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": "ELECTRONICS_ASSEMBLY",
+      "fromIndustryName": "Chuỗi cung ứng Tập trung Một cực Chi phí Thấp",
+      "toSectorCode": "ECONOMY",
+      "toSubIndustryCode": "GEOPOLITICAL_TRADE",
+      "toIndustryName": "Chuỗi cung ứng Đa cực China+1, Friend-shoring & Chuẩn Xuất xứ ROO",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 77.0,
+      "workforceShiftPct": 45.0,
+      "mechanism": "Thuế quan đối ứng và rủi ro địa chính trị buộc tập đoàn đa quốc gia phân tán nhà máy sang Việt Nam, Mexico, Ấn Độ, Ba Lan đi kèm yêu cầu truy xuất nguồn gốc nguyên liệu nghiêm ngặt.",
+      "evidenceTitle": "IMF Geoeconomics & UNCTAD World Investment Report",
+      "evidenceUrl": "https://www.imf.org/en/Topics/geoeconomics",
+      "futureActionAdvice": "Nâng tỷ lệ nội địa hóa linh kiện cấp 2–3 tại Việt Nam để tránh rủi ro điều tra chống chuyển tải.",
+      "modernAnalog": "Tái cấu trúc chuỗi sản xuất Đông Á thập niên 1985–2000 hậu Hiệp định Plaza."
+    },
+    {
+      "geoCode": "DE",
+      "fromYear": 2025,
+      "toYear": 2036,
+      "fromSectorCode": "INDUSTRY",
+      "fromSubIndustryCode": "PETROCHEM_METALS",
+      "fromIndustryName": "Luyện kim & Vật liệu Phát thải Cao Miễn phí Carbon",
+      "toSectorCode": "CONSTRUCTION",
+      "toSubIndustryCode": "GREEN_MATERIALS",
+      "toIndustryName": "Thép Xanh, Vật liệu Carbon Thấp & Tuân thủ EU CBAM",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 74.0,
+      "workforceShiftPct": 36.0,
+      "mechanism": "Cơ chế EU CBAM đánh thuế carbon tại biên giới từ 2026 khiến hàng hóa phát thải cao mất lợi thế giá, chuyển dòng vốn sang điện sạch DPPA và vật liệu xanh.",
+      "evidenceTitle": "European Commission CBAM",
+      "evidenceUrl": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+      "futureActionAdvice": "Triển khai hệ thống đo kiểm phát thải MRV và ký hợp đồng mua điện tái tạo trực tiếp cho nhà máy xuất khẩu.",
+      "modernAnalog": "Chuẩn hóa tiêu chuẩn an toàn công nghiệp châu Âu trở thành chuẩn mực xuất khẩu toàn cầu."
+    },
+    {
+      "geoCode": "US",
+      "fromYear": 2023,
+      "toYear": 2036,
+      "fromSectorCode": "SCIENCE",
+      "fromSubIndustryCode": "SEMICONDUCTOR",
+      "fromIndustryName": "Phụ thuộc Đúc Chip Toàn phần ở Nước ngoài",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "SEMICONDUCTOR",
+      "toIndustryName": "Tái nội địa hóa Fab Tiên tiến (CHIPS Act) & Đóng gói ATP tại Quốc gia Đối tác",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 81.0,
+      "workforceShiftPct": 39.0,
+      "mechanism": "Kiểm soát xuất khẩu chip AI và trợ cấp nhà nước hàng trăm tỷ USD hình thành hệ sinh thái Fab lưỡng cực, kéo theo chuỗi cung ứng vật liệu và ATP tại các nước đồng minh.",
+      "evidenceTitle": "Semiconductor Industry Association (SIA)",
+      "evidenceUrl": "https://www.semiconductors.org/",
+      "futureActionAdvice": "Đầu tư đào tạo kỹ sư thiết kế vi mạch và vật tư đóng gói bán dẫn tại Việt Nam–ASEAN.",
+      "modernAnalog": "Cuộc chạy đua hạ tầng viễn thông và hàng không vũ trụ thời Chiến tranh Lạnh."
+    },
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "ECONOMY",
+      "fromSubIndustryCode": "DIGITAL_BANKING",
+      "fromIndustryName": "Thanh toán Đại lý Ngân hàng T+2 Đơn tuyến",
+      "toSectorCode": "ECONOMY",
+      "toSubIndustryCode": "SOVEREIGN_MONETARY",
+      "toIndustryName": "Mạng lưới Thanh toán Đa đường ray (Nexus/mBridge/Bản tệ & Stablecoin)",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 68.0,
+      "workforceShiftPct": 31.0,
+      "mechanism": "Chi phí đại lý ngân hàng cao và nhu cầu thanh toán thương mại tức thì thúc đẩy kết nối liên thông giữa các hệ thống thanh toán nhanh nội địa và CBDC bán buôn.",
+      "evidenceTitle": "BIS Innovation Hub",
+      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+      "futureActionAdvice": "Tích hợp thanh toán QR xuyên biên giới và công cụ phòng vệ tỷ giá đa tiền tệ cho doanh nghiệp.",
+      "modernAnalog": "Chuyển đổi từ điện tín chuyển tiền sang mạng lưới thẻ và thanh toán số tức thì."
+    }
+  ],
+  "futureIndustries2036": [
+    {
+      "name": "Nền tảng Tuân thủ EU CBAM, MRV Carbon & Hộ chiếu Sản phẩm Số (DPP)",
+      "sectorCode": "ECONOMY",
+      "tenYearCagrPct": 26.8,
+      "globalScore": 90.0,
+      "roadmap1to3Y": "Xây dựng phần mềm tự động thu thập dữ liệu điện năng/nhiệt năng nhà máy phục vụ báo cáo CBAM.",
+      "roadmap3to10Y": "Tích hợp hộ chiếu sản phẩm số truy xuất carbon và xuất xứ ROO trên toàn bộ chuỗi cung ứng xuất khẩu.",
+      "replacesIndustry": "Báo cáo môi trường và xuất xứ thủ công bằng bảng tính rời rạc",
+      "evidenceUrl": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en"
+    },
+    {
+      "name": "Công nghiệp Phụ trợ Nội địa hóa Chuỗi giá trị (ROO Tier 2–3 Enablement)",
+      "sectorCode": "INDUSTRY",
+      "tenYearCagrPct": 22.5,
+      "globalScore": 88.0,
+      "roadmap1to3Y": "Đầu tư sản xuất khuôn mẫu chính xác, bo mạch PCB và bao bì kỹ thuật thay thế nhập khẩu.",
+      "roadmap3to10Y": "Làm chủ khâu vật liệu gốc và hợp kim chuyên dụng đạt chuẩn xuất xứ FTA cao nhất.",
+      "replacesIndustry": "Mô hình gia công lắp ráp thuần túy phụ thuộc 80% linh kiện nhập",
+      "evidenceUrl": "https://www.oecd.org/en/topics/policy-issues/trade-policy.html"
+    },
+    {
+      "name": "Hạ tầng Kết nối Thanh toán Nhanh Xuyên biên giới & Phòng vệ FX Doanh nghiệp",
+      "sectorCode": "ECONOMY",
+      "tenYearCagrPct": 20.4,
+      "globalScore": 85.0,
+      "roadmap1to3Y": "Mở rộng kết nối QR và thanh toán B2B bản tệ giữa Việt Nam, ASEAN, Nhật, Hàn, Trung Quốc.",
+      "roadmap3to10Y": "Chuẩn hóa thanh toán tức thì đa tiền tệ và token hóa chứng từ tài trợ thương mại.",
+      "replacesIndustry": "Chuyển tiền quốc tế chậm qua nhiều tầng ngân hàng trung gian phí cao",
+      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm"
+    },
+    {
+      "name": "Trung tâm Đóng gói Bán dẫn Trung lập & Thiết kế Chip Đông Nam Á",
+      "sectorCode": "SCIENCE",
+      "tenYearCagrPct": 24.1,
+      "globalScore": 91.0,
+      "roadmap1to3Y": "Phát triển lực lượng kỹ sư thiết kế IC, kiểm thử ATP và đóng gói chiplet tại Bắc Ninh–Đà Nẵng–TP.HCM.",
+      "roadmap3to10Y": "Tham gia chuỗi cung ứng vật liệu siêu sạch, substrate và thiết bị đo kiểm bán dẫn toàn cầu.",
+      "replacesIndustry": "Lắp ráp điện tử tiêu dùng đơn giản biên lợi nhuận dưới 8%",
+      "evidenceUrl": "https://www.semiconductors.org/"
+    }
+  ]
+}

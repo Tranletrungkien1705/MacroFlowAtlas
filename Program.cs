@@ -115,7 +115,11 @@ static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState see
             await MacroSeeder.SeedAsync(db);
             await GlobalCountriesExpansionSeeder.SeedAsync(db);
             await ProductCatalogSeeder.SeedAsync(db);
-            await KnowledgePackLoader.LoadPacksAsync(db);
+            var packDiag = await KnowledgePackLoader.LoadPacksWithDiagnosticsAsync(db, null, logger);
+            if (packDiag.FailedFiles.Count > 0)
+            {
+                logger.LogWarning("Có {Count} gói tri thức JSON nạp lỗi: {Files}", packDiag.FailedFiles.Count, string.Join(", ", packDiag.FailedFiles));
+            }
         }
         finally
         {
@@ -129,7 +133,11 @@ static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState see
         await MacroSeeder.SeedAsync(db);
         await GlobalCountriesExpansionSeeder.SeedAsync(db);
         await ProductCatalogSeeder.SeedAsync(db);
-        await KnowledgePackLoader.LoadPacksAsync(db);
+        var packDiag = await KnowledgePackLoader.LoadPacksWithDiagnosticsAsync(db, null, logger);
+        if (packDiag.FailedFiles.Count > 0)
+        {
+            logger.LogWarning("Có {Count} gói tri thức JSON nạp lỗi: {Files}", packDiag.FailedFiles.Count, string.Join(", ", packDiag.FailedFiles));
+        }
     }
 
     seedState.MarkReady();

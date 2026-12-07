@@ -13,7 +13,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
 {
     private static readonly string[] AllSectorCodes =
     {
-        "SERVICES", "ECONOMY", "INDUSTRY", "SCIENCE", "ENERGY", "CONSTRUCTION", "HEALTHCARE", "AGRICULTURE"
+        "SERVICES", "ECONOMY", "INDUSTRY", "SCIENCE", "TRANSPORT", "ENERGY", "CONSTRUCTION", "HEALTHCARE", "AGRICULTURE"
     };
 
     private static readonly Dictionary<string, (string Name, string Color)> SectorMeta = new(StringComparer.OrdinalIgnoreCase)
@@ -22,6 +22,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
         ["ECONOMY"] = ("Kinh tế & Tài chính", "#f59e0b"),
         ["INDUSTRY"] = ("Công nghiệp & Chế tạo", "#6366f1"),
         ["SCIENCE"] = ("Khoa học, AI & Bán dẫn", "#a855f7"),
+        ["TRANSPORT"] = ("Vận tải & Logistics", "#06b6d4"),
         ["ENERGY"] = ("Năng lượng & Chuyển đổi xanh", "#eab308"),
         ["CONSTRUCTION"] = ("Xây dựng & Hạ tầng", "#fb923c"),
         ["HEALTHCARE"] = ("Y tế & Dược sinh học", "#f43f5e"),
@@ -375,12 +376,12 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
         {
             if (metricMap.TryGetValue(sec, out var m))
             {
-                rawShares[sec] = metricSumGdp > 0 ? (m.GdpBillionUsd / metricSumGdp) * 100.0 : 12.5;
+                rawShares[sec] = metricSumGdp > 0 ? (m.GdpBillionUsd / metricSumGdp) * 100.0 : 11.1;
                 growths[sec] = Math.Clamp(m.GrowthRatePct, -2.0, 22.0);
             }
             else
             {
-                rawShares[sec] = 12.5;
+                rawShares[sec] = 11.1;
                 growths[sec] = 4.5;
             }
         }
@@ -422,6 +423,10 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
                     rawShares["SERVICES"] *= 1.14;
                     rawShares["INDUSTRY"] *= 1.12;
                     growths["CONSTRUCTION"] = Math.Round(Math.Max(growths["CONSTRUCTION"], 8.8), 2);
+                    break;
+                case "TRANSPORT":
+                    rawShares["SERVICES"] *= 1.15;
+                    growths["TRANSPORT"] = Math.Round(Math.Max(growths["TRANSPORT"], 9.4), 2);
                     break;
                 case "AGRICULTURE":
                     rawShares["SERVICES"] *= 1.08;
@@ -480,6 +485,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
         {
             "SCIENCE" => 2.2 + 0.25 * t,
             "ENERGY" => 1.8 + 0.22 * t,
+            "TRANSPORT" => 1.6 + 0.16 * t,
             "SERVICES" => 0.9 + 0.08 * t,
             "HEALTHCARE" => 1.2 + 0.14 * t,
             "ECONOMY" => 0.7 + 0.06 * t,
@@ -494,7 +500,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
             structuralTrend += 1.1;
         }
 
-        if (countryCode is "VN" or "IN" or "ID" or "MY" or "MX" && sectorCode is "INDUSTRY" or "CONSTRUCTION")
+        if (countryCode is "VN" or "IN" or "ID" or "MY" or "MX" && sectorCode is "INDUSTRY" or "CONSTRUCTION" or "TRANSPORT")
         {
             structuralTrend += 0.9;
         }
@@ -522,7 +528,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
         {
             double v = raw.TryGetValue(sec, out var val) && !double.IsNaN(val) && !double.IsInfinity(val)
                 ? Math.Max(0.1, val)
-                : 12.5;
+                : 11.1;
             double pct = Math.Round((v / sum) * 100.0, 2);
             res[sec] = pct;
             roundedSum += pct;
@@ -594,6 +600,10 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
                     $"Ngân hàng chi nhánh vật lý & cấp tín dụng thủ công tại {loc}",
                     $"Ngân hàng lõi đám mây, Open Banking Fintech & thẩm định dòng tiền bằng AI ({aiAutoPct}%)"
                 ),
+                "TRANSPORT" => (
+                    $"Vận tải truyền thống phân mảnh, tàu nhiên liệu hóa thạch & kho thủ công tại {loc}",
+                    $"Logistics đa phương thức 4PL, tàu methanol xanh, cảng tự động & quản trị vận tải bằng AI ({aiAutoPct}%)"
+                ),
                 _ => (
                     $"Sản xuất quy mô nhỏ phân mảnh & logistics thủ công tại {loc}",
                     $"KCN sinh thái chuẩn ESG, kho lạnh tự động & ERP chuỗi cung ứng số ({aiAutoPct}%)"
@@ -634,6 +644,7 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
             "ECONOMY" => "Thanh khoản liên ngân hàng số, ETF & Trái phiếu xanh",
             "ENERGY" => "Tín dụng dự án JETP, PPA điện sạch & Hợp đồng hydro",
             "CONSTRUCTION" => "Vốn PPP hạ tầng chiến lược & Trái phiếu đô thị",
+            "TRANSPORT" => "Vốn đội tàu xanh IMO, hạ tầng cảng tự động & chuỗi cung ứng 4PL xuyên biên giới",
             "HEALTHCARE" => "Vốn R&D dược sinh học & Bảo hiểm y tế số",
             _ => "FDI sản xuất chuỗi cung ứng cấp 1 & Tín dụng thương mại L/C"
         };
@@ -979,7 +990,8 @@ public sealed class YearlyStructuralShiftService : IYearlyStructuralShiftService
         if (norm.Contains("tai chinh") || norm.Contains("ngan hang")) return "ECONOMY";
         if (norm.Contains("ai") || norm.Contains("ban dan") || norm.Contains("phan mem") || norm.Contains("cnc")) return "SCIENCE";
         if (norm.Contains("nang luong") || norm.Contains("dien") || norm.Contains("khi")) return "ENERGY";
-        if (norm.Contains("san bay") || norm.Contains("cang") || norm.Contains("ha tang")) return "CONSTRUCTION";
+        if (norm.Contains("cang") || norm.Contains("logistics") || norm.Contains("hang hai") || norm.Contains("van tai") || norm.Contains("air cargo")) return "TRANSPORT";
+        if (norm.Contains("san bay") || norm.Contains("cao toc") || norm.Contains("ha tang")) return "CONSTRUCTION";
         if (norm.Contains("nong") || norm.Contains("thuy san")) return "AGRICULTURE";
         return "INDUSTRY";
     }

@@ -27,7 +27,15 @@ public class MacroFlowService : IMacroFlowService
         string? subIndustryCode = null,
         CancellationToken ct = default)
     {
-        var availableYears = await _db.SectorFlowEdges.AsNoTracking()
+        IQueryable<SectorFlowEdge> baseQuery = _db.SectorFlowEdges.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(sectorCode) &&
+            !sectorCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var sec = sectorCode.Trim().ToUpperInvariant();
+            baseQuery = baseQuery.Where(x => x.SectorCode == sec);
+        }
+
+        var availableYears = await baseQuery
             .Select(x => x.Year)
             .Distinct()
             .OrderBy(x => x)
@@ -42,15 +50,7 @@ public class MacroFlowService : IMacroFlowService
             ? year
             : availableYears.OrderBy(y => Math.Abs((long)y - year)).First();
 
-        var query = _db.SectorFlowEdges.AsNoTracking()
-            .Where(x => x.Year == targetYear);
-
-        if (!string.IsNullOrWhiteSpace(sectorCode) &&
-            !sectorCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
-        {
-            var sec = sectorCode.Trim().ToUpperInvariant();
-            query = query.Where(x => x.SectorCode == sec);
-        }
+        var query = baseQuery.Where(x => x.Year == targetYear);
 
         List<SectorFlowEdge> edges;
         if (!string.IsNullOrWhiteSpace(subIndustryCode) &&

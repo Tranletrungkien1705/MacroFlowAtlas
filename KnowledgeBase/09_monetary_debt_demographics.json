@@ -1,0 +1,273 @@
+{
+  "pillar": "Tiền tệ, Nợ công & Nhân khẩu học",
+  "pillarId": "09_monetary_debt_demographics",
+  "title": "Chính sách Tiền tệ Toàn cầu (Fed/ECB/BoJ/PBoC), Bẫy Nợ công >315 Nghìn tỷ USD, Giảm phát Bảng cân đối & Nhân khẩu học 2026–2036",
+  "generatedAt": "2026-12-07T09:10:00Z",
+  "dossiers": [
+    {
+      "title": "Cơ chế Truyền dẫn Chính sách Tiền tệ Toàn cầu (Fed, ECB, BoJ Thoát Lãi suất Âm, PBoC, NHNN) ➔ DXY, Vàng & Dòng vốn FII",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Thế giới bước ra khỏi kỷ nguyên tiền rẻ 0% hậu 2008: chênh lệch lãi suất giữa Fed, ECB, BoJ (kết thúc lãi suất âm), PBoC và NHNN chi phối trực tiếp chỉ số DXY, giá vàng, lợi suất trái phiếu và dòng vốn FII/FDI tại các thị trường mới nổi.",
+      "fullNarrative": "Chính sách tiền tệ của các ngân hàng trung ương chủ chốt là công tắc điều phối dòng vốn toàn cầu. Khi Cục Dự trữ Liên bang Mỹ (Fed) và Ngân hàng Trung ương Châu Âu (ECB) duy trì mặt bằng lãi suất thực dương cao hơn thập kỷ 2010–2021 để kiềm chế lạm phát dịch vụ và tài trợ thâm hụt tài khóa, đồng thời Ngân hàng Trung ương Nhật Bản (BoJ) chấm dứt kỷ nguyên lãi suất âm kéo dài và thu hẹp kiểm soát đường cong lợi suất (YCC), hiện tượng đảo chiều giao dịch chênh lệch lãi suất (Yen Carry Trade) tạo ra các đợt tái định giá mạnh trên thị trường chứng khoán, tỷ giá FX và vàng toàn cầu. Ở chiều ngược lại, Ngân hàng Nhân dân Trung Quốc (PBoC) nới lỏng thanh khoản có mục tiêu để chống giảm phát, tạo áp lực chênh lệch lãi suất lên các đồng tiền châu Á. Với Ngân hàng Nhà nước Việt Nam (NHNN), việc điều hành linh hoạt giữa giữ ổn định tỷ giá USD/VND, kiểm soát lạm phát và duy trì lãi suất cho vay hỗ trợ tăng trưởng GDP 6,5–7,5% đòi hỏi thị trường vốn nội địa phát triển thêm công cụ phòng vệ tỷ giá (FX Swap/Forward) và trái phiếu doanh nghiệp minh bạch.",
+      "keyDrivers": [
+        "Lãi suất trung tính toàn cầu (r*) tăng cao hơn do đầu tư AI/năng lượng xanh và thâm hụt ngân sách kéo dài.",
+        "BoJ nâng lãi suất làm dòng vốn đầu tư Nhật Bản có xu hướng hồi hương, tác động thanh khoản trái phiếu Mỹ/EU.",
+        "Các NHTW tăng mua dự trữ vàng để đa dạng hóa rủi ro tài sản ngoại hối."
+      ],
+      "demandDrivers": "Nhu cầu cực lớn đối với dịch vụ quản trị ngân quỹ doanh nghiệp, phòng vệ rủi ro tỷ giá đa tiền tệ, trái phiếu chính phủ/doanh nghiệp xếp hạng tín nhiệm và quản lý tài sản bảo toàn sức mua.",
+      "capitalFlowMechanism": "Khi lợi suất trái phiếu Kho bạc Mỹ 10 năm neo cao, dòng vốn gián tiếp FII có xu hướng chọn lọc khắt khe vào các quốc gia có thặng dư thương mại, dự trữ ngoại hối dày và tăng trưởng EPS thực chất như Việt Nam, Ấn Độ, Indonesia.",
+      "policyContext": "Điều hành phối hợp giữa chính sách tiền tệ linh hoạt và chính sách tài khóa mở rộng có trọng tâm vào hạ tầng công.",
+      "globalTrendSummary": "Kỷ nguyên 'lãi suất cao hơn trong thời gian dài hơn' (Higher-for-Longer so với thập kỷ 2010) sàng lọc các mô hình kinh doanh thâm dụng nợ ngắn hạn, ưu ái doanh nghiệp có dòng tiền tự do dương.",
+      "affectedSubIndustries": "SOVEREIGN_MONETARY, DIGITAL_BANKING, INSURANCE_REITS, FINTECH",
+      "emergingOpportunities": "Phát triển nền tảng tư vấn phòng vệ tỷ giá FX cho doanh nghiệp XNK, quỹ trái phiếu hạ tầng dài hạn và sản phẩm quản lý gia sản chuẩn mực.",
+      "evidenceSource": "IMF Global Financial Stability Report & BIS Annual Economic Report",
+      "evidenceUrl": "https://www.bis.org/publ/arpdf/ar2024e.htm",
+      "evidenceUrls": [
+        "https://www.bis.org/publ/arpdf/ar2024e.htm",
+        "https://www.imf.org/en/Publications/GFSR"
+      ]
+    },
+    {
+      "title": "Bẫy Nợ công Toàn cầu (>315 Nghìn tỷ USD), Giảm phát Bảng cân đối & Chu kỳ BĐS–Tín dụng",
+      "geoCode": "CN",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "ECONOMY",
+      "summary": "Tổng nợ toàn cầu vượt 315 nghìn tỷ USD (~333% GDP) cùng bài học giảm phát bảng cân đối (Balance-Sheet Recession) từ Nhật Bản 1990 và chu kỳ tái cấu trúc BĐS Trung Quốc buộc các quốc gia chuyển vốn từ BĐS đầu cơ sang sản xuất công nghệ cao.",
+      "fullNarrative": "Khi tổng nợ công và tư nhân toàn cầu vượt mốc 315 nghìn tỷ USD (IIF/IMF) trong bối cảnh lãi suất tái cấp vốn không còn ở mức 0%, chi phí trả lãi ngân sách tại Mỹ, châu Âu và nhiều nền kinh tế đang phát triển tăng nhanh hơn chi đầu tư hạ tầng. Kinh nghiệm lịch sử từ Nhật Bản giai đoạn 1990–2015 cho thấy khi bong bóng bất động sản vỡ trong điều kiện dân số già hóa, doanh nghiệp và hộ gia đình rơi vào trạng thái 'Giảm phát Bảng cân đối' (Balance-Sheet Recession): ưu tiên trả nợ hơn vay mới đầu tư dù lãi suất thấp, làm kinh tế trì trệ kéo dài. Trung Quốc giai đoạn 2021–2028 đang chủ động xử lý bài toán tương tự bằng cách để khu vực BĐS thương mại thu hẹp có kiểm soát và dồn tín dụng ngân hàng sang 'Lực lượng sản xuất chất lượng mới' (EV, pin, bán dẫn, AI). Với Việt Nam, chuyển dịch tín dụng ra khỏi BĐS đầu cơ sang BĐS Khu công nghiệp xanh, nhà ở xã hội và tài trợ chuỗi cung ứng B2B là chìa khóa tránh bẫy nợ xấu hệ thống.",
+      "keyDrivers": [
+        "Nợ công Mỹ vượt 120% GDP và chi phí trả lãi vượt ngân sách quốc phòng.",
+        "Chu kỳ xử lý dư cung bất động sản tại Trung Quốc và tái cấu trúc nợ chính quyền địa phương (LGFV).",
+        "Sự bùng nổ của Tín dụng Tư nhân (Private Credit >2 nghìn tỷ USD) thay thế một phần ngân hàng thương mại bị siết chuẩn Basel III."
+      ],
+      "demandDrivers": "Cầu mạnh về định giá tài sản minh bạch, tái cấu trúc nợ doanh nghiệp, chứng khoán hóa tài sản dòng tiền thực (REITs kho vận/KCN) và phần mềm quản trị rủi ro tín dụng AI.",
+      "capitalFlowMechanism": "Vốn ngân hàng rời khỏi dự án BĐS đầu cơ không tạo dòng tiền để chảy vào tín dụng xanh, quỹ REITs hạ tầng khu công nghiệp và tài trợ chuỗi cung ứng có hóa đơn điện tử.",
+      "policyContext": "Áp dụng chuẩn an toàn vốn Basel III/IV, quy hoạch phân khu đô thị gắn giao thông công cộng TOD và minh bạch dữ liệu đất đai.",
+      "globalTrendSummary": "Kinh tế thế giới chuyển từ tăng trưởng dựa trên đòn bẩy nợ BĐS sang tăng trưởng dựa trên năng suất nhân tố tổng hợp (TFP) và công nghệ.",
+      "affectedSubIndustries": "INSURANCE_REITS, SOVEREIGN_MONETARY, SUPPLY_CHAIN_FINANCE, SMART_URBAN",
+      "emergingOpportunities": "Phát triển mô hình quỹ REITs bất động sản công nghiệp/nhà ở cho thuê dòng tiền ổn định, dịch vụ thẩm định rủi ro tín dụng B2B bằng dữ liệu lớn.",
+      "evidenceSource": "IMF Fiscal Monitor & BIS Basel III Monitoring",
+      "evidenceUrl": "https://www.imf.org/en/Publications/FM",
+      "evidenceUrls": [
+        "https://www.imf.org/en/Publications/FM",
+        "https://www.bis.org/"
+      ]
+    },
+    {
+      "title": "Nhân khẩu học Toàn cầu & Cú sốc Già hóa Dân số tại Nhật Bản, Hàn Quốc, Trung Quốc, Châu Âu & Nga",
+      "geoCode": "JP",
+      "era": "Tương lai 10 năm",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "SERVICES",
+      "summary": "Tỷ suất sinh rơi xuống mức kỷ lục (<0,75 tại Hàn Quốc, ~1,0 tại Trung Quốc, ~1,2 tại Nhật Bản) thu hẹp lực lượng lao động Đông Á và Châu Âu hàng triệu người mỗi năm, buộc toàn bộ nền kinh tế phải robot hóa và bùng nổ Kinh tế Bạc.",
+      "fullNarrative": "Nhân khẩu học là biến số kinh tế vĩ mô chậm nhưng bất khả kháng nhất. Đến giai đoạn 2026–2036, Nhật Bản có hơn 30% dân số trên 65 tuổi; Hàn Quốc đối mặt tỷ suất sinh thấp nhất thế giới (~0,72 con/phụ nữ); lực lượng lao động trong độ tuổi 15–64 của Trung Quốc giảm 7–10 triệu người mỗi năm; còn Đức, Ý và Nga đều chứng kiến tình trạng thiếu hụt kỹ thuật viên và công nhân nhà máy trầm trọng. Hệ quả kép rất rõ ràng: (1) Lạm phát dịch vụ dai dẳng ở các ngành thâm dụng con người (y tế, chăm sóc, xây dựng, vận tải); (2) Cơn khát tự động hóa bắt buộc — mật độ robot công nghiệp tại Hàn Quốc, Singapore, Nhật Bản, Trung Quốc và Đức tăng theo cấp số nhân để bù đắp thiếu người; và (3) Kinh tế Bạc (Silver Economy) bao gồm dưỡng lão thông minh, thiết bị hỗ trợ vận động, y tế từ xa và quản lý hưu trí trở thành nhóm ngành tăng trưởng ổn định nhất không phụ thuộc chu kỳ.",
+      "keyDrivers": [
+        "Già hóa dân số nhanh tại Đông Á (JP, KR, CN, TW) và Châu Âu (DE, IT, ES) làm thu hẹp nguồn cung lao động trẻ.",
+        "Chi phí nhân công và bảo hiểm y tế tăng nhanh buộc doanh nghiệp thay thế tác vụ lặp lại bằng robot và Agentic AI.",
+        "Khối tài sản ròng lớn nhất lịch sử nằm trong tay thế hệ trên 60 tuổi thúc đẩy tiêu dùng chăm sóc sức khỏe và du lịch nghỉ dưỡng."
+      ],
+      "demandDrivers": "Thị trường chăm sóc người cao tuổi dài hạn (LTC) và công nghệ AgeTech toàn cầu vượt 2,1 nghìn tỷ USD vào năm 2035.",
+      "capitalFlowMechanism": "Các quỹ hưu trí quốc gia và bảo hiểm nhân thọ đầu tư mạnh vào trái phiếu dài hạn, cơ sở dưỡng lão kết hợp y tế và cổ phiếu doanh nghiệp tự động hóa/robotics.",
+      "policyContext": "Chính sách nâng tuổi nghỉ hưu lên 65–67, mở rộng thị thực thu hút lao động kỹ thuật và hỗ trợ tài chính sinh con tại hầu hết nước OECD.",
+      "globalTrendSummary": "Thế kỷ 21 không thiếu vốn hay hàng hóa mà thiếu lao động có kỹ năng; quốc gia nào kết hợp tốt robot hóa và chăm sóc sức khỏe kéo dài tuổi lao động khỏe mạnh sẽ giữ vững tăng trưởng.",
+      "affectedSubIndustries": "DEMOGRAPHICS_LABOR, ELDERLY_CARE, INDUSTRIAL_ROBOTICS, AI_AUTOMATION",
+      "emergingOpportunities": "Xuất khẩu phần mềm điều dưỡng/theo dõi sức khỏe từ xa AgeTech, đào tạo nhân lực điều dưỡng–kỹ thuật cho thị trường Nhật/Đức/Hàn và sản xuất linh kiện robot.",
+      "evidenceSource": "UN World Population Prospects & OECD Ageing Report",
+      "evidenceUrl": "https://population.un.org/wpp/",
+      "evidenceUrls": [
+        "https://population.un.org/wpp/",
+        "https://www.oecd.org/en/topics/ageing.html"
+      ]
+    },
+    {
+      "title": "Cửa sổ Dân số Vàng Việt Nam (2026–2036), Bẫy Thu nhập Trung bình vs Cơ hội Ấn Độ – Indonesia – Châu Phi",
+      "geoCode": "VN",
+      "era": "Hiện đại",
+      "yearStart": 2026,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2026–2036",
+      "sectorCode": "SERVICES",
+      "summary": "Việt Nam bước vào 10 năm cuối của 'Cửa sổ Dân số Vàng' (2026–2036) trước khi chuyển sang dân số già — khung thời gian quyết định để vượt Bẫy Thu nhập Trung bình, trong khi Ấn Độ, Indonesia và Châu Phi nắm lợi thế dân số trẻ 30 năm tới.",
+      "fullNarrative": "Theo Tổng cục Thống kê (GSO) và Liên Hợp Quốc, Việt Nam chỉ còn khoảng một thập kỷ vàng (2026–2036) khi tỷ lệ người trong độ tuổi lao động vẫn chiếm đa số trước khi tốc độ già hóa bứt tốc mạnh từ sau 2036. Nếu không tận dụng 10 năm này để nâng năng suất lao động thông qua chuyển đổi số, công nghiệp bán dẫn/AI, hạ tầng cảng–đường sắt và giáo dục đại học STEM, Việt Nam sẽ đối mặt nguy cơ 'chưa giàu đã già' (bẫy thu nhập trung bình). Ngược lại, trên bản đồ thế giới 2026–2050, Ấn Độ (1,44 tỷ dân, tuổi trung vị 28), Indonesia (279 triệu dân), Philippines và khu vực Châu Phi Hạ Sahara (Nigeria, Kenya, Ethiopia) đang sở hữu lực lượng lao động trẻ khổng lồ, tạo ra làn sóng tiêu dùng nội địa, thương mại điện tử và dịch vụ số bùng nổ tại Nam Á và Châu Phi.",
+      "keyDrivers": [
+        "Việt Nam cần tăng năng suất lao động >6,5%/năm để bứt phá ngưỡng GDP/người >12.000 USD vào 2036.",
+        "Ấn Độ và Indonesia trở thành hai thị trường tiêu dùng tầng lớp trung lưu tăng nhanh nhất châu Á.",
+        "Đô thị hóa và phổ cập smartphone/thanh toán số tại Châu Phi tạo tăng trưởng nhảy cóc Fintech."
+      ],
+      "demandDrivers": "Cầu bùng nổ về đào tạo lại kỹ năng (EdTech STEM/AI/Bán dẫn) tại Việt Nam và xuất khẩu dịch vụ phần mềm, bán lẻ, xe điện sang các thị trường dân số trẻ Ấn Độ–Indonesia–Châu Phi.",
+      "capitalFlowMechanism": "Vốn FDI tiêu dùng (modern retail, FMCG, EdTech) mở rộng mạnh vào Ấn Độ–Indonesia, trong khi vốn FDI công nghệ cao và tự động hóa tại Việt Nam tập trung vào nâng cao chất lượng kỹ sư.",
+      "policyContext": "Chiến lược phát triển nguồn nhân lực ngành bán dẫn Việt Nam (đào tạo 50.000 kỹ sư đến 2030) và cải cách giáo dục nghề nghiệp gắn doanh nghiệp.",
+      "globalTrendSummary": "Lợi thế nhân công giá rẻ đang rời khỏi Đông Á và Việt Nam để sang Nam Á/Châu Phi; con đường duy nhất của Việt Nam là nâng cấp lên nhân lực kỹ sư và dịch vụ tri thức.",
+      "affectedSubIndustries": "DEMOGRAPHICS_LABOR, EDTECH, MODERN_RETAIL_FMCG, AI_AUTOMATION",
+      "emergingOpportunities": "Xây dựng học viện đào tạo thực chiến AI/Bán dẫn/Tự động hóa tại Việt Nam và mở rộng xuất khẩu sản phẩm số, game, xe điện sang Indonesia–Ấn Độ.",
+      "evidenceSource": "World Bank Vietnam & UN Population Division",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam",
+      "evidenceUrls": [
+        "https://www.worldbank.org/en/country/vietnam",
+        "https://population.un.org/wpp/"
+      ]
+    },
+    {
+      "title": "Dòng Kiều hối Toàn cầu (>850 Tỷ USD/Năm) & Cuộc cạnh tranh Di cư Nhân lực AI, Bán dẫn và Y tế",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "SERVICES",
+      "summary": "Dòng kiều hối toàn cầu đạt quy mô vượt 850 tỷ USD/năm — lớn hơn cả tổng vốn FDI vào nhiều nước đang phát triển (Ấn Độ, Mexico, Philippines, Việt Nam) — đồng thời cuộc đua thu hút nhân lực AI/y tế xuyên biên giới ngày càng quyết liệt.",
+      "fullNarrative": "Dòng kiều hối (remittances) gửi về các nước thu nhập thấp và trung bình theo World Bank KNOMAD đạt hơn 685–860 tỷ USD trên toàn cầu mỗi năm, là nguồn ngoại tệ ổn định và chống chu kỳ tốt nhất giúp ổn định tỷ giá và sức mua tiêu dùng nội địa tại Ấn Độ (~125 tỷ USD), Mexico (~67 tỷ USD), Philippines (~40 tỷ USD), Ai Cập và Việt Nam (~16–19 tỷ USD). Bên cạnh lao động phổ thông truyền thống, thập kỷ 2026–2036 chứng kiến sự dịch chuyển cơ cấu sang 'di cư tri thức và làm việc từ xa xuyên biên giới': các quốc gia phát triển thiếu hụt kỹ sư AI, lập trình viên an ninh mạng, kỹ thuật viên cơ khí và điều dưỡng y tế buộc phải cạnh tranh bằng thị thực nhân tài (Digital Nomad / Tech Visa), đồng thời thuê ngoài kỹ sư từ xa (Remote Engineering Hubs) tại Việt Nam, Ấn Độ, Ba Lan và Mỹ Latinh. Sự kết hợp giữa kiều hối số chi phí thấp (qua Fintech/hệ thống thanh toán nhanh) và xuất khẩu chất xám tại chỗ đang tạo nguồn thu ngoại tệ biên lợi nhuận cao.",
+      "keyDrivers": [
+        "Chi phí chuyển tiền quốc tế giảm từ >6% xuống dưới 3% nhờ Fintech và kết nối thanh toán tức thì theo mục tiêu G20/SDG.",
+        "Thiếu hụt hơn 10 triệu nhân sự y tế (WHO) và hàng triệu kỹ sư AI/bán dẫn tại Bắc Mỹ, Tây Âu, Nhật Bản.",
+        "Sự phổ biến của mô hình trung tâm R&D từ xa (Global Capability Centers - GCC) tại Việt Nam và Ấn Độ."
+      ],
+      "demandDrivers": "Nhu cầu lớn đối với nền tảng chuyển tiền xuyên biên giới tức thì, quản lý tài sản cho cộng đồng kiều bào và dịch vụ tuyển dụng–đào tạo nhân lực chuẩn quốc tế.",
+      "capitalFlowMechanism": "Kiều hối chảy thẳng vào tài khoản ngân hàng/ví điện tử nội địa, kích thích tiêu dùng bán lẻ, giáo dục, y tế tư nhân và đầu tư bất động sản thực tại TP.HCM, Hà Nội, Manila, Bengaluru.",
+      "policyContext": "Hiệp định công nhận bằng cấp/chứng chỉ nghề song phương (MRA) giữa ASEAN–Nhật Bản–Đức và đơn giản hóa thủ tục chuyển kiều hối hợp pháp.",
+      "globalTrendSummary": "Xuất khẩu lao động chuyển dần từ 'xuất khẩu sức cơ bắp' sang 'xuất khẩu dịch vụ kỹ thuật số tại chỗ' và điều dưỡng/kỹ thuật viên trình độ cao.",
+      "affectedSubIndustries": "DEMOGRAPHICS_LABOR, FINTECH, EDTECH, HEALTHCARE",
+      "emergingOpportunities": "Cung ứng dịch vụ Global Capability Center (GCC) cho tập đoàn Nhật/Mỹ/EU tại Việt Nam và ứng dụng Fintech tích hợp kiều hối–đầu tư–bảo hiểm.",
+      "evidenceSource": "World Bank KNOMAD Migration and Remittances Brief",
+      "evidenceUrl": "https://www.knomad.org/",
+      "evidenceUrls": [
+        "https://www.knomad.org/",
+        "https://www.worldbank.org/en/topic/migrationremittancesdiasporaissues"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2022,
+      "toYear": 2036,
+      "fromSectorCode": "ECONOMY",
+      "fromSubIndustryCode": "SOVEREIGN_MONETARY",
+      "fromIndustryName": "Chu kỳ Tiền rẻ 0% & Đòn bẩy Nợ BĐS Đầu cơ",
+      "toSectorCode": "ECONOMY",
+      "toSubIndustryCode": "INSURANCE_REITS",
+      "toIndustryName": "Tài chính Lãi suất Bình thường hóa, Quỹ REITs Hạ tầng & Tín dụng Dòng tiền Thực",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 72.0,
+      "workforceShiftPct": 34.0,
+      "mechanism": "Mặt bằng lãi suất thực dương và nợ công toàn cầu >315 nghìn tỷ USD loại bỏ các dự án đòn bẩy cao không có dòng tiền, chuyển vốn sang hạ tầng KCN/Data Center và tài sản sinh lời thực.",
+      "evidenceTitle": "IMF Global Financial Stability Report",
+      "evidenceUrl": "https://www.imf.org/en/Publications/GFSR",
+      "futureActionAdvice": "Ưu tiên cấu trúc vốn bền vững, phòng vệ tỷ giá FX và đầu tư vào tài sản dòng tiền thực như kho vận/KCN.",
+      "modernAnalog": "Chuyển đổi thị trường vốn hậu giai đoạn lãi suất thấp thập niên 1950–1960."
+    },
+    {
+      "geoCode": "JP",
+      "fromYear": 2020,
+      "toYear": 2036,
+      "fromSectorCode": "SERVICES",
+      "fromSubIndustryCode": "DEMOGRAPHICS_LABOR",
+      "fromIndustryName": "Mô hình Dịch vụ Thâm dụng Lao động Trẻ Giá rẻ",
+      "toSectorCode": "HEALTHCARE",
+      "toSubIndustryCode": "ELDERLY_CARE",
+      "toIndustryName": "Kinh tế Bạc AgeTech, Robot Phục vụ & Tự động hóa Dịch vụ",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 79.0,
+      "workforceShiftPct": 47.0,
+      "mechanism": "Già hóa dân số nhanh tại Nhật Bản, Hàn Quốc và Châu Âu đẩy chi phí lao động lên cao, buộc ngành bán lẻ, y tế và nhà máy chuyển sang robot và AI.",
+      "evidenceTitle": "OECD Ageing & Employment Policies",
+      "evidenceUrl": "https://www.oecd.org/en/topics/ageing.html",
+      "futureActionAdvice": "Đầu tư vào giải pháp chăm sóc sức khỏe từ xa và phần mềm tự động hóa quy trình giảm phụ thuộc nhân công phổ thông.",
+      "modernAnalog": "Quá trình cơ giới hóa nông nghiệp khi lao động chuyển lên thành thị thế kỷ 20."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 2026,
+      "toYear": 2036,
+      "fromSectorCode": "SERVICES",
+      "fromSubIndustryCode": "DEMOGRAPHICS_LABOR",
+      "fromIndustryName": "Lợi thế Nhân công Phổ thông Cửa sổ Dân số Vàng",
+      "toSectorCode": "SERVICES",
+      "toSubIndustryCode": "EDTECH",
+      "toIndustryName": "Nhân lực Kỹ sư Bán dẫn/AI, GCC Toàn cầu & Dịch vụ Tri thức",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 75.0,
+      "workforceShiftPct": 51.0,
+      "mechanism": "Trong 10 năm cuối của cơ cấu dân số vàng (2026–2036), Việt Nam nâng cấp chất lượng lực lượng lao động để đón đầu việc làm giá trị cao trước khi bước vào giai đoạn già hóa.",
+      "evidenceTitle": "World Bank Vietnam Economic Update",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam",
+      "futureActionAdvice": "Đầu tư mạnh vào đào tạo STEM, tiếng Anh/Nhật kỹ thuật và thu hút Global Capability Centers (GCC).",
+      "modernAnalog": "Hành trình nâng cấp giáo dục kỹ thuật của Hàn Quốc và Đài Loan giai đoạn 1980–2000."
+    },
+    {
+      "geoCode": "CN",
+      "fromYear": 2021,
+      "toYear": 2035,
+      "fromSectorCode": "CONSTRUCTION",
+      "fromSubIndustryCode": "SMART_URBAN",
+      "fromIndustryName": "Xây dựng BĐS Nhà ở Đầu cơ Dư công suất",
+      "toSectorCode": "SCIENCE",
+      "toSubIndustryCode": "AI_AUTOMATION",
+      "toIndustryName": "Tín dụng Sản xuất Công nghệ cao, EV & Robotics Công nghiệp",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 76.5,
+      "workforceShiftPct": 43.0,
+      "mechanism": "Chuyển hướng tín dụng ra khỏi BĐS nhà ở dư thừa để tránh bẫy giảm phát bảng cân đối, tài trợ sản xuất chất lượng mới.",
+      "evidenceTitle": "IMF Article IV China",
+      "evidenceUrl": "https://www.imf.org/en/Countries/CHN",
+      "futureActionAdvice": "Theo dõi sự dịch chuyển tín dụng sang sản xuất xanh và hạ tầng số tại các nền kinh tế châu Á.",
+      "modernAnalog": "Bài học tái cân bằng kinh tế sau đỉnh chu kỳ xây dựng của Nhật Bản và Hàn Quốc."
+    }
+  ],
+  "futureIndustries2036": [
+    {
+      "name": "Quỹ REITs Hạ tầng Kho vận, KCN Sinh thái & Data Center Dòng tiền Thực",
+      "sectorCode": "ECONOMY",
+      "tenYearCagrPct": 16.5,
+      "globalScore": 86.0,
+      "roadmap1to3Y": "Chuẩn hóa danh mục bất động sản công nghiệp và kho lạnh có hợp đồng thuê dài hạn.",
+      "roadmap3to10Y": "Niêm yết chứng chỉ quỹ REITs đại chúng và kết nối dòng vốn hưu trí/bảo hiểm quốc tế.",
+      "replacesIndustry": "Đầu cơ đất nền và tín dụng BĐS ngắn hạn thanh khoản thấp",
+      "evidenceUrl": "https://www.imf.org/en/Publications/GFSR"
+    },
+    {
+      "name": "Công nghệ Kinh tế Bạc (AgeTech, Robot Điều dưỡng & Y tế Dự phòng AI)",
+      "sectorCode": "HEALTHCARE",
+      "tenYearCagrPct": 21.2,
+      "globalScore": 89.0,
+      "roadmap1to3Y": "Triển khai thiết bị theo dõi sinh tồn tại nhà và mô hình dưỡng lão ban ngày tại đô thị lớn.",
+      "roadmap3to10Y": "Tích hợp robot hỗ trợ vận động và AI cảnh báo sớm biến cố tim mạch/đột quỵ.",
+      "replacesIndustry": "Chăm sóc người cao tuổi tự phát trong gia đình thiếu chuyên môn y khoa",
+      "evidenceUrl": "https://www.oecd.org/en/topics/ageing.html"
+    },
+    {
+      "name": "Trung tâm Năng lực Toàn cầu (GCC) & Đào tạo Tái kỹ năng AI/Bán dẫn (EdTech Pro)",
+      "sectorCode": "SERVICES",
+      "tenYearCagrPct": 19.4,
+      "globalScore": 88.0,
+      "roadmap1to3Y": "Đào tạo thực chiến kỹ sư thiết kế chip, AI workflow và an ninh mạng cho doanh nghiệp FDI.",
+      "roadmap3to10Y": "Biến Việt Nam–ASEAN thành cứ điểm GCC R&D tài chính, phần mềm và kỹ thuật cho tập đoàn G20.",
+      "replacesIndustry": "Xuất khẩu lao động phổ thông và gia công nhập liệu lương thấp",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam"
+    },
+    {
+      "name": "Quản trị Ngân quỹ Đa tiền tệ & Bảo hiểm Tham số Rủi ro Khí hậu/FX",
+      "sectorCode": "ECONOMY",
+      "tenYearCagrPct": 15.8,
+      "globalScore": 84.0,
+      "roadmap1to3Y": "Cung cấp công cụ FX Swap và bảo hiểm thời tiết tự động cho doanh nghiệp xuất khẩu vừa và nhỏ.",
+      "roadmap3to10Y": "Tự động hóa cân đối dòng tiền đa tiền tệ bằng AI theo biến động lãi suất Fed/ECB/BoJ.",
+      "replacesIndustry": "Quản trị dòng tiền ngoại tệ thủ công dễ tổn thương trước sốc tỷ giá",
+      "evidenceUrl": "https://www.bis.org/"
+    }
+  ]
+}

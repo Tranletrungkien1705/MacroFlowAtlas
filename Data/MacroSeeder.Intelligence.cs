@@ -43,8 +43,10 @@ public static partial class MacroSeeder
         }
     }
 
-    private static List<SubIndustry> BuildSubIndustries() => new()
+    private static List<SubIndustry> BuildSubIndustries()
     {
+        var list = new List<SubIndustry>
+        {
         // ECONOMY (4)
         new() { Code = "FINTECH", SectorCode = "ECONOMY", Name = "Fintech & Thanh toán Số", Description = "Ví điện tử, ngân hàng mở (Open Banking), chấm điểm tín dụng AI.", CapitalIntensity = "Trung bình", PolicySensitivity = 76, AutomationRiskPct = 22, MaturityStage = "Growing", AvgMarginPct = 28, EntryBarrier = "Trung bình" },
         new() { Code = "CRYPTO_WEB3", SectorCode = "ECONOMY", Name = "Tài sản số, Tokenization & Web3", Description = "Hạ tầng tài sản số toàn cầu, Tokenization tài sản thực (RWA) và thanh toán xuyên biên giới.", CapitalIntensity = "Thấp", PolicySensitivity = 88, AutomationRiskPct = 25, MaturityStage = "Emerging", AvgMarginPct = 32, EntryBarrier = "Thấp" },
@@ -88,7 +90,11 @@ public static partial class MacroSeeder
         // AGRICULTURE (2)
         new() { Code = "AGRITECH_PRECISION", SectorCode = "AGRICULTURE", Name = "Nông nghiệp Chính xác & Drone", Description = "Cảm biến IoT đất, drone canh tác, truy xuất nguồn gốc carbon thấp.", CapitalIntensity = "Trung bình", PolicySensitivity = 64, AutomationRiskPct = 16, MaturityStage = "Emerging", AvgMarginPct = 26, EntryBarrier = "Trung bình" },
         new() { Code = "SEAFOOD_EXPORT", SectorCode = "AGRICULTURE", Name = "Thủy sản Chế biến Sâu Xuất khẩu", Description = "Nuôi trồng tuần hoàn chuẩn ASC/MSC và chế biến giá trị gia tăng.", CapitalIntensity = "Trung bình", PolicySensitivity = 60, AutomationRiskPct = 24, MaturityStage = "Growing", AvgMarginPct = 19, EntryBarrier = "Trung bình" }
-    };
+        };
+
+        list.AddRange(EconomicCompletenessSeeder.BuildAdditionalSubIndustries());
+        return list;
+    }
 
     private static List<SubIndustryMetric> BuildSubIndustryMetrics()
     {
@@ -138,7 +144,7 @@ public static partial class MacroSeeder
                         rec = "TRÁNH / CHUYỂN ĐỔI";
                         rationale = "Gia công lắp ráp đơn thuần bị cạnh tranh chi phí và tự động hóa thay thế toàn cầu; cần chuyển dịch lên Bán dẫn hoặc Cơ khí chính xác.";
                     }
-                    else if (isVn && s.Code is "INFRASTRUCTURE_HIGHWAY" or "INDUSTRIAL_PARKS" or "GREEN_MATERIALS" or "SMART_COLD_LOGISTICS" or "SEMICONDUCTOR" or "AI_AUTOMATION" or "SUPPLY_CHAIN_FINANCE" or "SOLAR_WIND")
+                    else if (isVn && s.Code is "INFRASTRUCTURE_HIGHWAY" or "INDUSTRIAL_PARKS" or "GREEN_MATERIALS" or "SMART_COLD_LOGISTICS" or "SEMICONDUCTOR" or "AI_AUTOMATION" or "SUPPLY_CHAIN_FINANCE" or "SOLAR_WIND" or "PORT_ICD_3PL" or "MARITIME_SHIPPING" or "RAIL_FREIGHT")
                     {
                         score = s.Code switch
                         {
@@ -159,7 +165,7 @@ public static partial class MacroSeeder
                         rec = "NÊN ĐẦU TƯ";
                         rationale = $"Cộng hưởng mạnh giữa xu thế toàn cầu và động lực hạ tầng/công nghiệp Việt Nam giai đoạn {yr}.";
                     }
-                    else if (s.Code is "AI_AUTOMATION" or "SEMICONDUCTOR" or "EV_BATTERY_STORAGE" or "CARBON_CREDITS" or "CLOUD_CYBER" or "BIOPHARMA")
+                    else if (s.Code is "AI_AUTOMATION" or "SEMICONDUCTOR" or "EV_BATTERY_STORAGE" or "CARBON_CREDITS" or "CLOUD_CYBER" or "BIOPHARMA" or "CRITICAL_MINERALS" or "AEROSPACE_DEFENSE" or "NUCLEAR_HYDROGEN" or "MARITIME_SHIPPING" or "AVIATION_AIRCARGO")
                     {
                         score = 86;
                         globalScore = 90;

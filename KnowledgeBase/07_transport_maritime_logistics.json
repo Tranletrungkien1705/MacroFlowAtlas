@@ -1,0 +1,273 @@
+{
+  "pillar": "Vận tải & Logistics Hàng hải",
+  "pillarId": "07_transport_maritime_logistics",
+  "title": "Hệ sinh thái Vận tải Biển Toàn cầu, Điểm nghẽn Hàng hải, Air Cargo, Đường sắt Liên vận & Cảng Tự động 2026–2036",
+  "generatedAt": "2026-12-07T09:00:00Z",
+  "dossiers": [
+    {
+      "title": "Vận tải Biển Toàn cầu, 4 Điểm nghẽn Hàng hải & Chuẩn Đội tàu Xanh IMO FuelEU Maritime",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "TRANSPORT",
+      "summary": "Hơn 80% khối lượng thương mại hàng hóa toàn cầu đi qua đường biển và 4 eo biển huyết mạch (Malacca, Suez/Biển Đỏ, Panama, Hormuz), nơi biến động địa chính trị làm đảo chiều chỉ số cước SCFI/BDI và thúc đẩy thay mới đội tàu chạy methanol/amoniac xanh.",
+      "fullNarrative": "Vận tải biển giữ vai trò mạch máu vật lý của kinh tế thế giới khi chuyên chở hơn 80% khối lượng và ~70% giá trị thương mại hàng hóa toàn cầu (UNCTAD). Tuy nhiên, mạng lưới hàng hải phụ thuộc cực độ vào 4 điểm nghẽn chiến lược: Eo biển Malacca (hơn 30% giao thương biển thế giới), Kênh đào Suez & Biển Đỏ (12–15% thương mại toàn cầu và 30% lưu lượng container Á–Âu), Kênh đào Panama (hạn hán mực nước Gatun làm tắc nghẽn tuyến Mỹ Đông–Đông Á) và Eo biển Hormuz (~20% dầu khí/LNG thế giới). Khi khủng hoảng Biển Đỏ buộc các hãng tàu đi vòng Mũi Hảo Vọng, hành trình Á–Âu kéo dài thêm 10–14 ngày, hấp thụ tới 8–10% công suất đội tàu container toàn cầu và đẩy chỉ số cước SCFI lẫn Baltic Dry Index (BDI) tăng vọt theo chu kỳ. Song song đó, quy định FuelEU Maritime của Liên minh Châu Âu (có hiệu lực từ 2025) và lộ trình Net-Zero 2050 của Tổ chức Hàng hải Quốc tế (IMO) đánh phí carbon trực tiếp lên tàu chạy dầu nặng HFO, kích hoạt siêu chu kỳ đóng mới tàu dual-fuel methanol xanh và amoniac xanh giai đoạn 2026–2036.",
+      "keyDrivers": [
+        "Xung đột địa chính trị tại Biển Đỏ–Suez và hạn chế mớn nước Panama tái định giá cước container SCFI & tàu rời BDI.",
+        "Quy định EU ETS mở rộng sang hàng hải và IMO FuelEU Maritime buộc giảm cường độ phát thải GHG -2% (2025) tới -80% (2050).",
+        "Dịch chuyển sản xuất China+1 làm gia tăng tuyến tàu mẹ trực tiếp từ Đông Nam Á (Cái Mép, Tuas, Laem Chabang) đi Mỹ/EU."
+      ],
+      "demandDrivers": "Nhu cầu vận tải hàng hóa liên lục địa tăng đều 3–4%/năm cùng xu hướng đa dạng hóa chuỗi cung ứng sang ASEAN và Ấn Độ; đội tàu toàn cầu cần thay thế hơn 35% công suất già cỗi bằng tàu sử dụng nhiên liệu sạch giai đoạn 2026–2036.",
+      "capitalFlowMechanism": "Vốn tín dụng xanh hàng hải (Poseidon Principles) và trái phiếu chuyển đổi của các tập đoàn đóng tàu Hàn Quốc, Trung Quốc, Nhật Bản chảy mạnh vào đội tàu dual-fuel methanol, trạm bunkering nhiên liệu sạch tại Singapore/Rotterdam và bảo hiểm hàng hải tham số.",
+      "policyContext": "IMO CII/EEXI, EU ETS Maritime (100% nghĩa vụ nộp hạn ngạch từ 2026) và FuelEU Maritime phạt nặng tàu không chuyển đổi nhiên liệu sạch khi cập cảng châu Âu.",
+      "globalTrendSummary": "Các liên minh hãng tàu tái cấu trúc mạng lưới hub-and-spoke sang tuyến tàu mẹ trực tiếp tại các siêu cảng tự động có dịch vụ tiếp nhiên liệu xanh.",
+      "affectedSubIndustries": "MARITIME_SHIPPING, PORT_ICD_3PL, NUCLEAR_HYDROGEN, INSURANCE_REITS",
+      "emergingOpportunities": "Phát triển dịch vụ tiếp nhiên liệu methanol xanh (green bunkering), đóng tàu ven biển phát thải thấp, phần mềm tối ưu hải trình bằng AI và cảng nước sâu tự động hóa.",
+      "evidenceSource": "UNCTAD Review of Maritime Transport & IMO GHG Strategy",
+      "evidenceUrl": "https://unctad.org/topic/transport-and-trade-logistics",
+      "evidenceUrls": [
+        "https://unctad.org/topic/transport-and-trade-logistics",
+        "https://www.imo.org/en/MediaCentre/HotTopics/Pages/Cutting-GHG-emissions.aspx"
+      ]
+    },
+    {
+      "title": "Vận tải Hàng không & Air Cargo Chuyên dụng cho Bán dẫn, AI Server và Dược phẩm Lạnh",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "TRANSPORT",
+      "summary": "Dù chỉ chiếm <1% khối lượng vận tải, hàng không Air Cargo chuyên chở ~35% giá trị thương mại toàn cầu nhờ làn sóng GPU AI, wafer bán dẫn, dược phẩm sinh học chuỗi lạnh và TMĐT xuyên biên giới.",
+      "fullNarrative": "Trong kỷ nguyên chip AI và thương mại điện tử giao nhanh, Air Cargo chuyển mình từ mảng phụ trợ khoang hành khách thành hạ tầng chiến lược tốc độ cao. Chip bán dẫn tiên tiến (<3nm), máy chủ AI NVIDIA, thiết bị quang khắc và dược phẩm sinh học (vắc-xin, thuốc GLP-1) yêu cầu thời gian vận chuyển tính bằng giờ, kiểm soát rung chấn và nhiệt độ nghiêm ngặt theo chuẩn IATA CEIV. Các siêu trung tâm hàng không hàng hóa như Hồng Kông (HKG), Memphis (MEM), Anchorage (ANC), Changi (SIN), Frankfurt (FRA), Dubai (DWC) và cụm Sân bay Quốc tế Long Thành tại Việt Nam đang đầu tư mạnh vào kho lạnh tự động, máy bay freighter thân rộng thế hệ mới (A350F, B777-8F) và mô hình vận tải Sea–Air kết hợp qua Dubai/Singapore để né rủi ro tắc nghẽn Biển Đỏ với chi phí tối ưu hơn 40% so với bay thẳng thuần túy.",
+      "keyDrivers": [
+        "Bùng nổ xuất khẩu chip AI, máy chủ Data Center và linh kiện điện tử công nghệ cao từ Đài Loan, Hàn Quốc, Việt Nam sang Mỹ/EU.",
+        "Thương mại điện tử xuyên biên giới (Temu, Shein, Amazon Global) tiêu thụ 30–40% tải trọng đường bay châu Á – Bắc Mỹ/Châu Âu.",
+        "Chuỗi lạnh dược phẩm sinh học và nông sản giá trị cao đòi hỏi hệ thống container chủ động kiểm soát nhiệt độ IoT."
+      ],
+      "demandDrivers": "Sản lượng Air Cargo toàn cầu tăng trưởng kép 4,5–6%/năm, riêng phân khúc hàng công nghệ cao bán dẫn và dược phẩm lạnh tăng 12–16%/năm giai đoạn 2026–2036.",
+      "capitalFlowMechanism": "Vốn thuê mua tàu bay chuyên dụng (freighter leasing), đầu tư hạ tầng MRO bảo dưỡng tàu bay và vốn PPP xây dựng nhà ga hàng hóa thông minh tại Long Thành, Changi T5 và U-Tapao.",
+      "policyContext": "Tiêu chuẩn nhiên liệu hàng không bền vững (SAF mandate tại EU/Singapore từ 2025–2030) và thủ tục thông quan điện tử e-AWB toàn cầu.",
+      "globalTrendSummary": "Các hãng bay chuyển đổi đội tàu chở hàng tiết kiệm 20–25% nhiên liệu và liên kết sâu với hãng tàu biển tạo hành lang Sea–Air xuyên lục địa.",
+      "affectedSubIndustries": "AVIATION_AIRCARGO, SEMICONDUCTOR, BIOPHARMA, CROSSBORDER_ECOM",
+      "emergingOpportunities": "Kho lạnh hàng không chuẩn IATA CEIV tại Long Thành/Nội Bài, dịch vụ gom hàng TMĐT xuyên biên giới và chuỗi cung ứng nhiên liệu hàng không bền vững SAF.",
+      "evidenceSource": "IATA Air Cargo Market Analysis & ICAO",
+      "evidenceUrl": "https://www.iata.org/en/programs/cargo/",
+      "evidenceUrls": [
+        "https://www.iata.org/en/programs/cargo/",
+        "https://www.icao.int/"
+      ]
+    },
+    {
+      "title": "Đường sắt Liên vận Á–Âu, Hành lang Trung–Lào–Thái & Đường sắt Tốc độ cao Bắc–Nam Việt Nam",
+      "geoCode": "VN",
+      "era": "Tương lai 10 năm",
+      "yearStart": 2025,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2025–2036",
+      "sectorCode": "TRANSPORT",
+      "summary": "Đường sắt khổ tiêu chuẩn 1.435mm đang tái định hình vận tải lục địa: từ tuyến Trung Quốc–Kazakhstan–Ba Lan, hành lang Bắc–Nam INSTC (Nga–Ấn Độ), trục Côn Minh–Viêng Chăn–Bangkok tới Lào Cai–Hà Nội–Hải Phòng và Bắc–Nam Việt Nam.",
+      "fullNarrative": "Trong bức tranh đa cực, vận tải đường sắt liên vận khổ tiêu chuẩn 1.435mm trỗi dậy như phương thức cân bằng tối ưu giữa chi phí (rẻ hơn 60–70% so với hàng không), tốc độ (nhanh gấp đôi đường biển truyền thống Á–Âu) và phát thải carbon (thấp hơn 75% so với xe tải đường bộ). Trên bình diện lục địa, tuyến China–Europe Railway Express qua cửa khẩu Małaszewicze (Ba Lan) và Hành lang Trung tâm (Middle Corridor) qua Kazakhstan kết nối nhà máy châu Á với châu Âu; trong khi Nga và Ấn Độ đẩy mạnh Hành lang Vận tải Bắc–Nam INSTC qua Biển Caspi. Tại Đông Nam Á, tuyến đường sắt Côn Minh–Viêng Chăn–Bangkok đã chứng minh sức mạnh xuất khẩu nông sản lạnh và linh kiện điện tử. Với Việt Nam, việc đầu tư tuyến khổ tiêu chuẩn Lào Cai–Hà Nội–Hải Phòng kết nối trực tiếp cảng Lạch Huyện với mạng lưới đường sắt Trung Quốc–Á Âu, song song siêu dự án Đường sắt Tốc độ cao Bắc–Nam (trục 1.541 km), sẽ giải tỏa điểm nghẽn chi phí logistics (~16,5% GDP xuống dưới 12% GDP).",
+      "keyDrivers": [
+        "Việt Nam triển khai tuyến đường sắt khổ tiêu chuẩn Lào Cai–Hà Nội–Hải Phòng và dự án đường sắt tốc độ cao Bắc–Nam.",
+        "Nhu cầu né rủi ro tắc nghẽn Biển Đỏ thúc đẩy vận tải đường sắt Á–Âu và hành lang INSTC.",
+        "Điện khí hóa đầu máy và phát thải Scope 3 buộc các tập đoàn đa quốc gia chuyển hàng hóa từ xe tải sang đường sắt."
+      ],
+      "demandDrivers": "Lưu lượng container đường sắt liên vận khu vực ASEAN–Trung Quốc và nội địa Việt Nam tăng tốc mạnh sau 2028 khi đồng bộ khổ ray 1.435mm tới cảng biển nước sâu.",
+      "capitalFlowMechanism": "Đầu tư công ngân sách trung ương, trái phiếu hạ tầng xanh, vốn ODA/AIIB và hợp tác chuyển giao công nghệ cơ khí đường sắt–tín hiệu ETCS.",
+      "policyContext": "Quy hoạch mạng lưới đường sắt quốc gia Việt Nam thời kỳ 2021–2030 tầm nhìn 2050 và hiệp định liên vận đường sắt xuyên Á.",
+      "globalTrendSummary": "Đường sắt không còn chỉ chở than/quặng rời mà trở thành xương sống vận tải container lạnh, linh kiện EV và hàng TMĐT liên lục địa.",
+      "affectedSubIndustries": "RAIL_FREIGHT, PORT_ICD_3PL, INFRASTRUCTURE_HIGHWAY, PRECISION_CNC",
+      "emergingOpportunities": "Cảng cạn ICD tích hợp đường sắt tại Yên Viên/Lào Cai/Dĩ An, gia công toa xe–ray–tín hiệu và dịch vụ logistics đa phương thức Bắc–Nam.",
+      "evidenceSource": "World Bank Transport & ITF-OECD Freight Outlook",
+      "evidenceUrl": "https://www.worldbank.org/en/topic/transport",
+      "evidenceUrls": [
+        "https://www.worldbank.org/en/topic/transport",
+        "https://www.itf-oecd.org/"
+      ]
+    },
+    {
+      "title": "Xe tải Điện/Tự hành, Kho Fulfillment Robot & Chuỗi cung ứng 3PL/4PL Chặng cuối",
+      "geoCode": "WORLD",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "TRANSPORT",
+      "summary": "Giao nhận chặng cuối (Last-mile) chiếm tới 40–53% tổng chi phí vận chuyển chuỗi cung ứng; điện hóa đội xe tải thương mại kết hợp kho robot AGV và AI định tuyến đang tạo bước nhảy năng suất cho ngành 3PL/4PL.",
+      "fullNarrative": "Khi người tiêu dùng và doanh nghiệp đòi hỏi giao hàng trong ngày (same-day) hoặc trong 2 giờ, khâu vận tải đường bộ và phân loại trung tâm (sortation hub) trở thành mặt trận công nghệ quyết định biên lợi nhuận. Trên thế giới, các tập đoàn logistics hàng đầu (DHL, UPS, Amazon, SF Express, Cainiao) chuyển đổi nhanh sang xe tải van điện và xe đầu kéo pin LFP/đổi pin nhanh (battery-swap) để cắt giảm 30–40% chi phí nhiên liệu-bảo dưỡng và đáp ứng chuẩn phát thải Scope 3 của khách hàng bán lẻ. Bên trong các trung tâm fulfillment, hàng trăm robot tự hành AGV/AMR phối hợp với hệ thống quản trị kho WMS tích hợp AI dự báo nhu cầu theo khu phố, nâng công suất xử lý đơn hàng lên gấp 4 lần trên cùng diện tích sàn. Tại hành lang USMCA (Monterrey–Laredo) hay các đô thị lớn châu Á (TP.HCM, Hà Nội, Bangkok, Jakarta), mô hình điều phối 4PL trên nền tảng dữ liệu thời gian thực đang thay thế các đội xe tải nhỏ lẻ chạy rỗng chiều về.",
+      "keyDrivers": [
+        "Chi phí pin LFP giảm dưới 80 USD/kWh giúp tổng chi phí sở hữu (TCO) xe tải điện đô thị rẻ hơn xe tải diesel.",
+        "Bùng nổ thương mại xã hội (social commerce) và giao hàng tạp hóa tươi sống trong 2 giờ.",
+        "Thiếu hụt tài xế đường dài tại Mỹ, EU, Nhật Bản thúc đẩy xe đầu kéo tự hành cấp độ 4 trên cao tốc."
+      ],
+      "demandDrivers": "Thị trường logistics 3PL/4PL và xe tải điện thương mại toàn cầu đạt tốc độ tăng trưởng 16–20%/năm giai đoạn 2026–2036.",
+      "capitalFlowMechanism": "Vốn đầu tư mạo hiểm ClimateTech, quỹ REITs bất động sản kho vận thông minh (smart warehousing) và tín dụng thuê tài chính đội xe điện xanh.",
+      "policyContext": "Vùng phát thải thấp (Low-Emission Zones) tại các siêu đô thị châu Âu, Trung Quốc và lộ trình chuyển đổi xanh giao thông đô thị tại Việt Nam.",
+      "globalTrendSummary": "Doanh nghiệp logistics truyền thống chỉ bán cước xe tải sẽ bị đào thải nếu không chuyển sang nền tảng 4PL số hóa, đội xe điện và kho tự động.",
+      "affectedSubIndustries": "ROAD_LASTMILE_EV, EV_BATTERY_STORAGE, SMART_COLD_LOGISTICS, MODERN_RETAIL_FMCG",
+      "emergingOpportunities": "Đầu tư trạm sạc/đổi pin công suất lớn tại các KCN và depot logistics, phần mềm TMS/WMS tối ưu tải rỗng bằng AI và dịch vụ fulfillment chuỗi lạnh.",
+      "evidenceSource": "International Transport Forum (ITF-OECD) & IEA Global EV Outlook",
+      "evidenceUrl": "https://www.itf-oecd.org/",
+      "evidenceUrls": [
+        "https://www.itf-oecd.org/",
+        "https://www.iea.org/topics/transport"
+      ]
+    },
+    {
+      "title": "Cảng Nước sâu Cái Mép–Lạch Huyện, Cảng Cạn ICD & Hải quan Số Nâng hạng Logistics Việt Nam",
+      "geoCode": "VN",
+      "era": "Hiện đại",
+      "yearStart": 2024,
+      "yearEnd": 2036,
+      "year": 2026,
+      "yearRange": "2024–2036",
+      "sectorCode": "TRANSPORT",
+      "summary": "Cụm cảng nước sâu Cái Mép–Thị Vải (Top 10 cảng hiệu quả nhất thế giới theo World Bank) và Lạch Huyện giúp hàng Việt Nam đi tàu mẹ trực tiếp sang Mỹ/EU mà không phải quá cảnh, tiết kiệm 150–300 USD/container.",
+      "fullNarrative": "Hạ tầng cảng nước sâu và cảng cạn (ICD) là đòn bẩy trực tiếp biến Việt Nam từ điểm gia công vệ tinh thành trung tâm trung chuyển và xuất khẩu độc lập của ASEAN. Cụm cảng Cái Mép–Thị Vải (Bà Rịa–Vũng Tàu) với độ sâu luồng -15,5m đã đón được siêu tàu mẹ trọng tải >200.000 DWT đi thẳng tới Bờ Tây/Bờ Đông Hoa Kỳ và Châu Âu, đồng thời lọt nhóm cảng container hiệu suất cao hàng đầu toàn cầu (World Bank CPPI). Ở phía Bắc, việc mở rộng các bến tiếp theo tại cảng nước sâu Lạch Huyện (Hải Phòng) kết hợp với tuyến cao tốc ven biển và đường sắt Lào Cai–Hà Nội–Hải Phòng tạo thành cửa ngõ trực tiếp cho tổ hợp điện tử Bắc Ninh–Thái Nguyên–Bắc Giang. Song song đó, quy hoạch cảng trung chuyển quốc tế Cần Giờ và hệ thống cảng cạn ICD thế hệ mới (Vĩnh Phúc ICD Logistics, Dĩ An, Quế Võ) tích hợp hải quan một cửa số giúp giảm mạnh thời gian thông quan và chi phí bến bãi, trực tiếp nâng sức cạnh tranh hàng xuất khẩu Việt Nam trên bản đồ LPI toàn cầu.",
+      "keyDrivers": [
+        "Hơn 35 tuyến tàu mẹ trực tiếp mỗi tuần từ Cái Mép đi Mỹ và EU giúp rút ngắn 5–7 ngày so với trung chuyển Singapore.",
+        "Kết nối cao tốc Biên Hòa–Vũng Tàu, Vành đai 3 TP.HCM và sà lan thủy nội địa gom hàng từ Bình Dương–Đồng Nai.",
+        "Số hóa vận hành cảng (e-Port, Smart Gate, hải quan tự động) giảm ùn tắc xe đầu kéo tại cổng cảng."
+      ],
+      "demandDrivers": "Sản lượng container qua cảng biển Việt Nam dự kiến vượt 35–42 triệu TEU giai đoạn 2030–2035 nhờ dòng vốn FDI bán dẫn, điện tử và hàng tiêu dùng xuất khẩu.",
+      "capitalFlowMechanism": "Vốn liên doanh giữa tổng công ty cảng nội địa và các tập đoàn khai thác cảng hàng đầu thế giới (APM Terminals, PSA, DP World, SSA Marine), kết hợp trái phiếu hạ tầng.",
+      "policyContext": "Quy hoạch tổng thể phát triển hệ thống cảng biển Việt Nam thời kỳ 2021–2030, tầm nhìn 2050 và cơ chế cảng xanh (Green Port).",
+      "globalTrendSummary": "Các cảng biển cạnh tranh không chỉ bằng mớn nước sâu mà bằng tốc độ giải phóng tàu, kết nối ICD hậu phương và khả năng cấp điện bờ/nhiên liệu sạch.",
+      "affectedSubIndustries": "PORT_ICD_3PL, MARITIME_SHIPPING, INDUSTRIAL_PARKS, SUPPLY_CHAIN_FINANCE",
+      "emergingOpportunities": "Đầu tư sà lan container công suất lớn nối KCN Đông Nam Bộ với Cái Mép, kho ngoại quan lạnh chuẩn quốc tế và nền tảng kết nối tài chính chuỗi cung ứng cảng biển.",
+      "evidenceSource": "World Bank Container Port Performance Index (CPPI) & LPI",
+      "evidenceUrl": "https://lpi.worldbank.org/",
+      "evidenceUrls": [
+        "https://lpi.worldbank.org/",
+        "https://www.worldbank.org/en/country/vietnam"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "TRANSPORT",
+      "fromSubIndustryCode": "MARITIME_SHIPPING",
+      "fromIndustryName": "Tàu Biển Chạy Dầu nặng HFO Phát thải Cao",
+      "toSectorCode": "TRANSPORT",
+      "toSubIndustryCode": "MARITIME_SHIPPING",
+      "toIndustryName": "Đội tàu Dual-Fuel Methanol Xanh & Amoniac Sạch Chuẩn IMO",
+      "substitutionType": "Chuyển đổi xanh",
+      "capitalShiftPct": 78.0,
+      "workforceShiftPct": 41.0,
+      "mechanism": "Thuế carbon hàng hải EU ETS và quy định FuelEU Maritime khiến chi phí vận hành tàu dầu nặng tăng mạnh sau 2027, đẩy toàn bộ đơn hàng đóng tàu mới sang nhiên liệu methanol/amoniac xanh.",
+      "evidenceTitle": "UNCTAD Review of Maritime Transport & IMO GHG Strategy",
+      "evidenceUrl": "https://unctad.org/topic/transport-and-trade-logistics",
+      "futureActionAdvice": "Đầu tư chuỗi cung ứng nhiên liệu xanh bunkering, thiết bị xử lý khí thải và cảng xanh đạt chuẩn tiếp nhận tàu thế hệ mới.",
+      "modernAnalog": "Bước ngoặt tương tự quá trình chuyển từ tàu hơi nước chạy than sang động cơ diesel đầu thế kỷ 20."
+    },
+    {
+      "geoCode": "VN",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "TRANSPORT",
+      "fromSubIndustryCode": "PORT_ICD_3PL",
+      "fromIndustryName": "Cảng Sông Trung chuyển Feeder & Logistics Thủ công",
+      "toSectorCode": "TRANSPORT",
+      "toSubIndustryCode": "PORT_ICD_3PL",
+      "toIndustryName": "Siêu cảng Nước sâu Tàu mẹ Trực tiếp (Cái Mép/Lạch Huyện) & 4PL Số hóa",
+      "substitutionType": "Định hướng chính sách",
+      "capitalShiftPct": 74.5,
+      "workforceShiftPct": 46.0,
+      "mechanism": "Đầu tư luồng nước sâu >15m, cao tốc kết nối và hải quan một cửa số chuyển hàng xuất khẩu Việt Nam từ tàu feeder trung chuyển sang đi thẳng tàu mẹ tới Mỹ và Châu Âu.",
+      "evidenceTitle": "World Bank Logistics Performance Index & Vietnam CPPI",
+      "evidenceUrl": "https://lpi.worldbank.org/",
+      "futureActionAdvice": "Gom quỹ đất kho ngoại quan ICD gần cao tốc nối thẳng Cái Mép và Lạch Huyện kết hợp vận tải sà lan thủy nội địa.",
+      "modernAnalog": "Quá trình Singapore và Busan vươn lên thành trung tâm trung chuyển hàng hải toàn cầu giai đoạn 1990–2015."
+    },
+    {
+      "geoCode": "WORLD",
+      "fromYear": 2025,
+      "toYear": 2036,
+      "fromSectorCode": "TRANSPORT",
+      "fromSubIndustryCode": "ROAD_LASTMILE_EV",
+      "fromIndustryName": "Đội xe Tải Diesel & Kho Phân loại Thủ công",
+      "toSectorCode": "TRANSPORT",
+      "toSubIndustryCode": "ROAD_LASTMILE_EV",
+      "toIndustryName": "Xe tải Điện Commercial EV, Kho Robot AGV & Đường sắt Liên vận 1.435mm",
+      "substitutionType": "Thay thế công nghệ",
+      "capitalShiftPct": 71.0,
+      "workforceShiftPct": 52.0,
+      "mechanism": "Giá pin LFP giảm sâu và AI điều phối tuyến giúp xe tải điện đô thị kết hợp đường sắt liên vận thay thế dần xe tải diesel đường dài phát thải cao.",
+      "evidenceTitle": "ITF-OECD Transport Outlook & IEA Global EV",
+      "evidenceUrl": "https://www.itf-oecd.org/",
+      "futureActionAdvice": "Chuyển đội xe giao nhận đô thị sang EV và tích hợp phần mềm TMS/WMS tối ưu ghép chuyến tự động.",
+      "modernAnalog": "Chuyển đổi tự động hóa toàn diện từ logistics giấy sang chuỗi cung ứng thời gian thực."
+    },
+    {
+      "geoCode": "TW",
+      "fromYear": 2024,
+      "toYear": 2036,
+      "fromSectorCode": "TRANSPORT",
+      "fromSubIndustryCode": "AVIATION_AIRCARGO",
+      "fromIndustryName": "Vận tải Hàng hóa Hầm bụng Hành khách Truyền thống",
+      "toSectorCode": "TRANSPORT",
+      "toSubIndustryCode": "AVIATION_AIRCARGO",
+      "toIndustryName": "Đội bay Freighter Chuyên dụng Air Cargo Chip AI & Chuỗi lạnh CEIV",
+      "substitutionType": "Chuyển dịch chuỗi cung ứng",
+      "capitalShiftPct": 69.5,
+      "workforceShiftPct": 35.0,
+      "mechanism": "Giá trị cực cao trên mỗi kg hàng hóa của GPU AI, wafer và thuốc sinh học khiến doanh nghiệp ưu tiên tuyệt đối tốc độ và an toàn chuỗi lạnh của freighter chuyên dụng.",
+      "evidenceTitle": "IATA Cargo Market Analysis",
+      "evidenceUrl": "https://www.iata.org/en/programs/cargo/",
+      "futureActionAdvice": "Xây dựng chuỗi kho lạnh sân bay đạt chuẩn IATA CEIV phục vụ cụm bán dẫn và dược phẩm.",
+      "modernAnalog": "Sự trỗi dậy của các siêu hub hàng không chuyên dụng như Memphis và Changi."
+    }
+  ],
+  "futureIndustries2036": [
+    {
+      "name": "Hạ tầng Tiếp nhiên liệu Hàng hải Xanh (Green Methanol / Ammonia Bunkering)",
+      "sectorCode": "TRANSPORT",
+      "tenYearCagrPct": 25.4,
+      "globalScore": 91.0,
+      "roadmap1to3Y": "Xây dựng bồn chứa methanol xanh và sà lan cấp nhiên liệu tại các cảng trung chuyển chính.",
+      "roadmap3to10Y": "Tích hợp chuỗi sản xuất methanol điện phân từ năng lượng tái tạo ngay tại khu kinh tế ven biển.",
+      "replacesIndustry": "Trạm cấp dầu hàng hải nặng HFO/MGO phát thải cao",
+      "evidenceUrl": "https://unctad.org/topic/transport-and-trade-logistics"
+    },
+    {
+      "name": "Điều phối Chuỗi cung ứng Tự trị AI 4PL & Hải quan Bản sao số (Digital Twin Port)",
+      "sectorCode": "TRANSPORT",
+      "tenYearCagrPct": 21.8,
+      "globalScore": 89.0,
+      "roadmap1to3Y": "Số hóa 100% vận đơn e-BL, kết nối dữ liệu GPS tàu/xe và cảnh báo tắc nghẽn điểm nghẽn hàng hải.",
+      "roadmap3to10Y": "Agentic AI tự động tái định tuyến Sea–Air–Rail khi có biến cố địa chính trị hoặc thời tiết cực đoan.",
+      "replacesIndustry": "Môi giới giao nhận truyền thống xử lý chứng từ giấy thủ công",
+      "evidenceUrl": "https://lpi.worldbank.org/"
+    },
+    {
+      "name": "Đội xe Tải Thương mại Điện hóa & Đường sắt Liên vận Xuyên biên giới 1.435mm",
+      "sectorCode": "TRANSPORT",
+      "tenYearCagrPct": 18.6,
+      "globalScore": 87.0,
+      "roadmap1to3Y": "Điện hóa đội xe giao hàng đô thị và đầu tư bãi ICD nối thẳng ga đường sắt khổ tiêu chuẩn.",
+      "roadmap3to10Y": "Vận hành đoàn tàu hàng tự động và xe đầu kéo tự hành trên trục cao tốc công nghiệp chuyên dụng.",
+      "replacesIndustry": "Đội xe tải diesel phân mảnh tỷ lệ chạy rỗng cao",
+      "evidenceUrl": "https://www.itf-oecd.org/"
+    },
+    {
+      "name": "Logistics Hàng không Chuyên dụng (AI Hardware & Pharma Cold Air Cargo)",
+      "sectorCode": "TRANSPORT",
+      "tenYearCagrPct": 16.4,
+      "globalScore": 86.0,
+      "roadmap1to3Y": "Đạt chứng nhận IATA CEIV cho kho hàng không tại Long Thành, Nội Bài và các cụm bán dẫn.",
+      "roadmap3to10Y": "Mở rộng mạng lưới vận tải kết hợp Sea–Air và drone giao nhận tầm trung phục vụ KCN.",
+      "replacesIndustry": "Vận chuyển hàng giá trị cao thiếu giám sát nhiệt độ và rung chấn theo thời gian thực",
+      "evidenceUrl": "https://www.iata.org/en/programs/cargo/"
+    }
+  ]
+}

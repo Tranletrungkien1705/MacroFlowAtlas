@@ -11,7 +11,8 @@ export const SECTOR_COLORS = {
   CONSTRUCTION: '#fb923c',
   INDUSTRY: '#6366f1',
   AGRICULTURE: '#22c55e',
-  ENERGY: '#eab308'
+  ENERGY: '#eab308',
+  TRANSPORT: '#06b6d4'
 };
 
 export const OUTBOUND_COLOR = '#f59e0b'; // Cam: Xuất khẩu / Dòng đi
@@ -25,7 +26,8 @@ const FLOW_TYPE_OPTIONS = [
   { code: 'FDI_CAPITAL', label: 'Vốn FDI & Đầu tư' },
   { code: 'INFRASTRUCTURE', label: 'Hạ tầng & KCN' },
   { code: 'TECH_AI', label: 'Chip & AI' },
-  { code: 'TRADE_GOODS', label: 'Thương mại' }
+  { code: 'TRADE_GOODS', label: 'Thương mại' },
+  { code: 'TRANSPORT_LOGISTICS', label: 'Vận tải & Logistics' }
 ];
 
 function FlowTypeIcon({ code }) {
@@ -60,6 +62,16 @@ function FlowTypeIcon({ code }) {
           <circle cx="7.5" cy="17.5" r="2.5" />
           <circle cx="16.5" cy="17.5" r="2.5" />
           <path d="M3 7v10h2" />
+        </svg>
+      );
+    case 'TRANSPORT_LOGISTICS':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0" />
+          <path d="M4 17l-1-5h18l-2 5" />
+          <path d="M7 12V7h7v5" />
+          <path d="M14 9h4v3" />
+          <path d="M10 7V4h3v3" />
         </svg>
       );
     default:
@@ -480,13 +492,13 @@ export default function WindyFlowCanvas({
       })
       .filter(Boolean);
 
-    // Vùng cấm đặt nhãn hành lang đè lên cụm thanh lọc HUD góc dưới trái (.windy-hud-stack cao ~126px từ bottom: 94px)
+    // Vùng cấm đặt nhãn hành lang đè lên cụm thanh lọc HUD góc dưới trái (.windy-hud-stack cao ~134px từ bottom: 94px)
     const hudLeft = safeLeft >= 300 ? 320 : 8;
     placed.push({
       x: hudLeft,
-      y: Math.max(minY, height - 224),
-      w: Math.min(585, Math.max(320, maxX - hudLeft)),
-      h: 138
+      y: Math.max(minY, height - 232),
+      w: Math.min(680, Math.max(360, maxX - hudLeft)),
+      h: 146
     });
 
     const badges = [];

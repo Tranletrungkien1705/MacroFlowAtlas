@@ -822,10 +822,10 @@ export default function IntelligenceDrawer({
                 </p>
               </div>
 
-              {/* Cơ cấu 8 Nhóm ngành (%) */}
+              {/* Cơ cấu nhóm ngành (%) */}
               <div className="card-box" data-testid="country-8-sectors-card">
                 <div className="card-title">
-                  <span>Cơ cấu 8 Nhóm ngành (%)</span>
+                  <span>Cơ cấu {countrySectors.length || sectors.length || 9} Nhóm ngành (%)</span>
                   <span style={{ color: '#38bdf8' }}>{countrySectors.length} nhóm ngành</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -858,10 +858,10 @@ export default function IntelligenceDrawer({
                 </div>
               </div>
 
-              {/* Chi tiết 28 Ngành con của quốc gia này */}
+              {/* Chi tiết Ngành con của quốc gia này */}
               <div className="card-box" data-testid="country-28-subindustries-card">
                 <div className="card-title">
-                  <span>Chi tiết {regionIndustries?.subIndustries?.length || 28} Ngành con</span>
+                  <span>Chi tiết {regionIndustries?.subIndustries?.length || subIndustries.length || 45} Ngành con</span>
                   <span style={{ color: '#4ade80' }}>{countrySubs.length} hiển thị</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
@@ -869,7 +869,7 @@ export default function IntelligenceDrawer({
                     data-testid="country-sub-search"
                     className="atlas-input"
                     style={{ fontSize: 11, padding: '4px 7px' }}
-                    placeholder="Lọc 28 ngành con..."
+                    placeholder={`Lọc ${regionIndustries?.subIndustries?.length || subIndustries.length || 45} ngành con...`}
                     value={subFilterQuery}
                     onChange={(e) => setSubFilterQuery(e.target.value)}
                   />
@@ -880,7 +880,7 @@ export default function IntelligenceDrawer({
                     value={subSectorFilter}
                     onChange={(e) => setSubSectorFilter(e.target.value)}
                   >
-                    <option value="ALL">Tất cả 8 ngành</option>
+                    <option value="ALL">Tất cả {sectors.length || 9} ngành</option>
                     {sectors.map((s) => (
                       <option key={`cs-${s.code}`} value={s.code}>{s.name}</option>
                     ))}
@@ -1372,7 +1372,7 @@ export default function IntelligenceDrawer({
 
               <div className="card-box">
                 <div className="card-title">
-                  <span>Tác động từ 7 nhóm ngành lên Dịch vụ</span>
+                  <span>Tác động từ {analysis?.crossSectorElasticity?.length || 8} nhóm ngành lên Dịch vụ</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(analysis?.crossSectorElasticity || []).map((item) => (
@@ -1576,7 +1576,7 @@ export default function IntelligenceDrawer({
                   </div>
 
                   <div className="card-box">
-                    <div className="card-title"><span>Thống lĩnh 8 Nhóm ngành (Index 0–1000)</span></div>
+                    <div className="card-title"><span>Thống lĩnh {sectors.length || 9} Nhóm ngành (Index 0–1000)</span></div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                       {sectors.map((sec) => {
                         const mA = (compareData.aMet || []).find((m) => m.sectorCode === sec.code)?.indexValue ?? 0;
@@ -1656,7 +1656,7 @@ export default function IntelligenceDrawer({
                       value={screenerSector}
                       onChange={(e) => setScreenerSector(e.target.value)}
                     >
-                      <option value="ALL">Tất cả 8 ngành</option>
+                      <option value="ALL">Tất cả {sectors.length || 9} ngành</option>
                       {sectors.map((s) => (
                         <option key={s.code} value={s.code}>{s.name}</option>
                       ))}
@@ -1927,7 +1927,7 @@ export default function IntelligenceDrawer({
                     value={knowledgeFilters.pillar}
                     onChange={(e) => onKnowledgeFiltersChange({ ...knowledgeFilters, pillar: e.target.value })}
                   >
-                    <option value="ALL">— 6 Trụ cột —</option>
+                    <option value="ALL">— {dossierResponse?.availablePillars?.length || 10} Trụ cột —</option>
                     {(dossierResponse?.availablePillars || []).map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
