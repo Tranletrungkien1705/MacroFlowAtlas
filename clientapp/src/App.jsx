@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import {
   analyzeFullTextKnowledge,
+  downloadMacroExport,
   fetchAdminSummary,
   fetchBreadcrumb,
   fetchFlows,
@@ -239,7 +240,26 @@ export default function App() {
   );
   const [activeTab, setActiveTab] = useState('lifecycle');
   const [busyAction, setBusyAction] = useState('');
+  const [exportingType, setExportingType] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+
+  const handleExportReport = async (type) => {
+    if (exportingType) return;
+    setExportingType(type);
+    try {
+      if (type === 'xlsx') {
+        await downloadMacroExport('macro.xlsx', 'macroflow-atlas-2026-2036.xlsx');
+        showToast('Đã xuất báo cáo Excel MacroFlow Atlas (.xlsx).');
+      } else {
+        await downloadMacroExport('macro.pdf', 'macroflow-atlas-report.pdf');
+        showToast('Đã tạo báo cáo PDF MacroFlow Atlas (.pdf).');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Lỗi khi xuất báo cáo.');
+    } finally {
+      setExportingType('');
+    }
+  };
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -1269,6 +1289,40 @@ export default function App() {
             title="Tra cứu 10.051 Xã/Phường VN & 46 Quốc gia (Live OSM 195 QG)"
           >
             10K+ Xã
+          </button>
+
+          <button
+            type="button"
+            data-testid="topbar-export-xlsx-btn"
+            className="pill-btn"
+            style={{
+              whiteSpace: 'nowrap',
+              background: 'rgba(15, 118, 110, 0.85)',
+              borderColor: 'rgba(45, 212, 191, 0.6)',
+              color: '#f0fdfa'
+            }}
+            disabled={!!exportingType}
+            onClick={() => handleExportReport('xlsx')}
+            title="Xuất Excel đa sheet (9 ngành, 45 tiểu ngành, 2026-2036, 46 quốc gia)"
+          >
+            {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+          </button>
+
+          <button
+            type="button"
+            data-testid="topbar-export-pdf-btn"
+            className="pill-btn"
+            style={{
+              whiteSpace: 'nowrap',
+              background: 'rgba(3, 105, 161, 0.85)',
+              borderColor: 'rgba(56, 189, 248, 0.6)',
+              color: '#f0f9ff'
+            }}
+            disabled={!!exportingType}
+            onClick={() => handleExportReport('pdf')}
+            title="In / Tải báo cáo PDF Dòng vốn Vĩ mô 2026–2036"
+          >
+            {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
           </button>
 
           <button

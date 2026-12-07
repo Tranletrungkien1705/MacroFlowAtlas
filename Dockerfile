@@ -19,6 +19,7 @@ RUN dotnet publish MacroFlowAtlas.csproj -c Release -o /app/publish --no-restore
 # Stage 3: Runtime nhẹ gọn
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV DOTNET_GCServer=0

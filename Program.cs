@@ -28,6 +28,7 @@ builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensio
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddScoped<IIndustryLifecycleService, IndustryLifecycleService>();
 builder.Services.AddScoped<IYearlyStructuralShiftService, YearlyStructuralShiftService>();
+builder.Services.AddScoped<IMacroExportService, MacroExportService>();
 builder.Services.AddSingleton<AdminAtlasService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();

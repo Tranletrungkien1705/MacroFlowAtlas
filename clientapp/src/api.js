@@ -266,3 +266,20 @@ export function fetchYearlyStructuralShift(
   });
   return requestJson(`/regions/${encodeURIComponent(code)}/yearly-shift?${params.toString()}`, options);
 }
+
+/** Tải file báo cáo nhị phân (Excel .xlsx / PDF .pdf) từ /api/v1/export. */
+export async function downloadMacroExport(endpoint, fallbackName) {
+  const resp = await fetch(`${BASE}/export/${endpoint}`, { credentials: 'same-origin' });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}: Không thể xuất báo cáo`);
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
