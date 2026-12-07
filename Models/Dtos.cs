@@ -758,6 +758,7 @@ public class RealtimeSnapshotDto
     public bool FxLive { get; set; }
     public bool CryptoLive { get; set; }
     public bool NewsLive { get; set; }
+    public bool Throttled { get; set; }
     public int ConnectedClients { get; set; }
     public int RefreshIntervalSeconds { get; set; } = 60;
     public List<RealtimeFxRateDto> FxRates { get; set; } = new();

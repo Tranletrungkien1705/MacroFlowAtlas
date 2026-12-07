@@ -1,3 +1,6 @@
+using System.Net;
+using System.Text;
+using System.Xml;
 using MacroFlowAtlas.Controllers;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Hubs;
@@ -538,6 +541,271 @@ public class MacroFlowAtlasTests
         Assert.Contains(snap.FxRates, x => x.Currency == "JPY" && x.RatePerUsd > 0);
         Assert.Equal(3, snap.CryptoWatch.Count);
         Assert.NotEmpty(snap.News);
+    }
+
+    [Fact]
+    public void IsSafeHttpsUrl_ShouldAcceptHttpsAndRejectHttpAndJavascript()
+    {
+        Assert.True(RealtimeMacroFeedService.IsSafeHttpsUrl("https://www.bbc.com/news/business-123"));
+        Assert.True(RealtimeMacroFeedService.IsSafeHttpsUrl("  https://api.worldbank.org/v2  "));
+        Assert.False(RealtimeMacroFeedService.IsSafeHttpsUrl("http://www.bbc.com/news/business-123"));
+        Assert.False(RealtimeMacroFeedService.IsSafeHttpsUrl("javascript:alert(1)"));
+        Assert.False(RealtimeMacroFeedService.IsSafeHttpsUrl("data:text/html,<script>alert(1)</script>"));
+        Assert.False(RealtimeMacroFeedService.IsSafeHttpsUrl(""));
+        Assert.False(RealtimeMacroFeedService.IsSafeHttpsUrl(null));
+    }
+
+    [Fact]
+    public async Task RealtimeFeed_ShouldRejectDtdXxeXmlAndOversizedPayloadsSafely()
+    {
+        const string xxeXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <!DOCTYPE rss [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;">]>
+            <rss version="2.0"><channel><item><title>&lol2;</title><link>https://evil.test</link></item></channel></rss>
+            """;
+
+        // 1. Parse trực tiếp phải chặn DTD/XXE bằng XmlException
+        Assert.Throws<XmlException>(() => RealtimeMacroFeedService.ParseRssItemsSafely(xxeXml));
+
+        // 2. RSS hợp lệ nhưng chứa link http:// / javascript: phải bị fallback sang https://
+        const string mixedLinkRss = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <rss version="2.0">
+              <channel>
+                <item>
+                  <title>Global Trade Rebounds</title>
+                  <link>http://insecure.bbc.co.uk/news</link>
+                  <pubDate>Mon, 07 Dec 2026 04:00:00 GMT</pubDate>
+                  <description>Trade volume grows.</description>
+                </item>
+                <item>
+                  <title>AI Capex Surges</title>
+                  <link>https://www.bbc.com/news/business-ai</link>
+                  <pubDate>Mon, 07 Dec 2026 04:05:00 GMT</pubDate>
+                  <description>Semiconductor demand rises.</description>
+                </item>
+              </channel>
+            </rss>
+            """;
+        var parsed = RealtimeMacroFeedService.ParseRssItemsSafely(mixedLinkRss);
+        Assert.Equal(2, parsed.Count);
+        Assert.Equal("https://www.bbc.com/news/business", parsed[0].Link);
+        Assert.Equal("https://www.bbc.com/news/business-ai", parsed[1].Link);
+
+        // 3. ReadBoundedUtf8Async phải chặn payload vượt ngưỡng byte
+        using var oversizedResp = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(Encoding.UTF8.GetBytes(new string('A', 2048)))
+        };
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RealtimeMacroFeedService.ReadBoundedUtf8Async(oversizedResp, maxBytes: 1024));
+
+        // 4. RefreshNowAsync gặp DTD/XXE từ RSS upstream phải fallback an toàn, không crash
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("frankfurter"))
+            {
+                return JsonResponse("{\"date\":\"2026-12-07\",\"rates\":{\"EUR\":0.91,\"JPY\":150.2}}");
+            }
+            if (url.Contains("coingecko"))
+            {
+                return JsonResponse("{\"bitcoin\":{\"usd\":92000,\"usd_24h_change\":1.5}}");
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(xxeXml, Encoding.UTF8, "application/xml")
+            };
+        });
+
+        var state = new RealtimeFeedState();
+        using var service = new RealtimeMacroFeedService(
+            new DelegateHttpClientFactory(handler),
+            new DummyHubContext(),
+            state,
+            NullLogger<RealtimeMacroFeedService>.Instance);
+
+        var snap = await service.RefreshNowAsync();
+        Assert.True(snap.FxLive);
+        Assert.True(snap.CryptoLive);
+        Assert.False(snap.NewsLive);
+        Assert.NotEmpty(snap.News);
+    }
+
+    [Fact]
+    public async Task RealtimeRefresh_ShouldEnforce15sCooldownAndDecoupleBroadcastFromCallerAbort()
+    {
+        var upstreamStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowUpstreamFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int upstreamCalls = 0;
+
+        var handler = new StubHttpMessageHandler(async (req, ct) =>
+        {
+            Interlocked.Increment(ref upstreamCalls);
+            upstreamStarted.TrySetResult();
+            await allowUpstreamFinish.Task.WaitAsync(ct);
+
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("frankfurter"))
+            {
+                return JsonResponse("{\"date\":\"2026-12-07\",\"rates\":{\"EUR\":0.93}}");
+            }
+            if (url.Contains("coingecko"))
+            {
+                return JsonResponse("{\"bitcoin\":{\"usd\":93000,\"usd_24h_change\":2.2}}");
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("<rss version=\"2.0\"><channel><item><title>Live Macro</title><link>https://www.bbc.com/news/business-1</link></item></channel></rss>", Encoding.UTF8, "application/xml")
+            };
+        });
+
+        var hub = new RecordingHubContext();
+        var state = new RealtimeFeedState();
+        using var service = new RealtimeMacroFeedService(
+            new DelegateHttpClientFactory(handler),
+            hub,
+            state,
+            NullLogger<RealtimeMacroFeedService>.Instance);
+        var ctrl = new RealtimeController(state, service);
+
+        // Caller #1 kích hoạt refresh rồi hủy HttpContext.RequestAborted giữa chừng
+        using var callerCts = new CancellationTokenSource();
+        var req1Task = ctrl.RefreshNow(callerCts.Token);
+        await upstreamStarted.Task;
+        callerCts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => req1Task);
+
+        // Cho phép upstream hoàn tất -> shared broadcast vẫn chạy xong dù caller #1 đã ngắt kết nối
+        allowUpstreamFinish.TrySetResult();
+        for (int i = 0; i < 40 && hub.BroadcastTokens.IsEmpty; i++)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.Single(hub.BroadcastTokens);
+        Assert.Equal(CancellationToken.None, hub.BroadcastTokens.First());
+        Assert.Equal(3, Volatile.Read(ref upstreamCalls)); // 3 feed calls (FX, Crypto, News)
+
+        // Caller #2 gọi ngay trong cửa sổ cooldown 15s -> trả về snapshot hiện tại với throttled: true, không gọi upstream thêm
+        var res2 = Assert.IsType<OkObjectResult>(await ctrl.RefreshNow(CancellationToken.None));
+        var snap2 = Assert.IsType<RealtimeSnapshotDto>(res2.Value);
+        Assert.True(snap2.Throttled);
+        Assert.True(snap2.FxLive);
+        Assert.Equal(3, Volatile.Read(ref upstreamCalls));
+    }
+
+    [Fact]
+    public async Task GlobalCountriesExpansionSeeder_ShouldUpgradePreExistingFlat3Point5SharePctRows()
+    {
+        await using var db = await CreateSeededContextAsync();
+
+        // Giả lập bảng SubIndustryMetrics trên Neon Postgres cũ trước v3: toàn bộ 336 dòng (VN, US, CN, DE, JP, SG x 28 ngành x 2026/2036) bị kẹt ở DEFAULT 3.5
+        var targetGeos = new[] { "VN", "US", "CN", "DE", "JP", "SG" };
+        var preExistingRows = await db.SubIndustryMetrics
+            .Where(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036))
+            .ToListAsync();
+
+        Assert.Equal(336, preExistingRows.Count);
+        foreach (var row in preExistingRows)
+        {
+            row.SharePct = 3.5;
+        }
+        await db.SaveChangesAsync();
+
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var upgradedRows = await db.SubIndustryMetrics.AsNoTracking()
+            .Where(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036))
+            .ToListAsync();
+
+        Assert.Equal(336, upgradedRows.Count);
+        foreach (var geo in targetGeos)
+        {
+            var geo2026 = upgradedRows.Where(x => x.GeoCode == geo && x.Year == 2026).ToList();
+            Assert.Equal(28, geo2026.Count);
+            Assert.Contains(geo2026, x => Math.Abs(x.SharePct - 3.5) > 0.2);
+            Assert.InRange(geo2026.Sum(x => x.SharePct), 99.0, 101.0);
+        }
+
+        // Chạy lại lần 2 phải idempotent
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+        Assert.Equal(336, await db.SubIndustryMetrics.AsNoTracking()
+            .CountAsync(x => targetGeos.Contains(x.GeoCode) && (x.Year == 2026 || x.Year == 2036)));
+    }
+
+    [Fact]
+    public void CorsOriginPolicy_ShouldAllowConfiguredOriginsAndRejectUnknownOrigins()
+    {
+        Assert.True(Program.IsAllowedCorsOrigin("https://macroflowatlas.onrender.com"));
+        Assert.True(Program.IsAllowedCorsOrigin("https://minisso.onrender.com"));
+        Assert.True(Program.IsAllowedCorsOrigin("https://vinacore-portal.pages.dev"));
+        Assert.True(Program.IsAllowedCorsOrigin("https://preview-abc.pages.dev"));
+        Assert.True(Program.IsAllowedCorsOrigin("http://localhost:5173"));
+        Assert.True(Program.IsAllowedCorsOrigin("http://127.0.0.1:8170"));
+        Assert.True(Program.IsAllowedCorsOrigin("https://custom.example.com", "https://custom.example.com"));
+
+        Assert.False(Program.IsAllowedCorsOrigin("http://macroflowatlas.onrender.com"));
+        Assert.False(Program.IsAllowedCorsOrigin("https://evil-attacker.com"));
+        Assert.False(Program.IsAllowedCorsOrigin(null));
+    }
+
+    private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent(json, Encoding.UTF8, "application/json")
+    };
+
+    private sealed class RecordingHubContext : IHubContext<MacroLiveHub>
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<CancellationToken> BroadcastTokens { get; } = new();
+        public IHubClients Clients => new RecordingHubClients(BroadcastTokens);
+        public IGroupManager Groups => throw new NotImplementedException();
+
+        private sealed class RecordingHubClients(System.Collections.Concurrent.ConcurrentQueue<CancellationToken> tokens) : IHubClients
+        {
+            public IClientProxy All => new RecordingClientProxy(tokens);
+            public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => All;
+            public IClientProxy Client(string connectionId) => All;
+            public IClientProxy Clients(IReadOnlyList<string> connectionIds) => All;
+            public IClientProxy Group(string groupName) => All;
+            public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => All;
+            public IClientProxy Groups(IReadOnlyList<string> groupNames) => All;
+            public IClientProxy User(string userId) => All;
+            public IClientProxy Users(IReadOnlyList<string> userIds) => All;
+        }
+
+        private sealed class RecordingClientProxy(System.Collections.Concurrent.ConcurrentQueue<CancellationToken> tokens) : IClientProxy
+        {
+            public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default)
+            {
+                tokens.Enqueue(cancellationToken);
+                return Task.CompletedTask;
+            }
+        }
+    }
+
+    private sealed class DelegateHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    }
+
+    private sealed class StubHttpMessageHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _fn;
+
+        public StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> syncFn)
+        {
+            _fn = (req, _) => Task.FromResult(syncFn(req));
+        }
+
+        public StubHttpMessageHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> asyncFn)
+        {
+            _fn = asyncFn;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => _fn(request, cancellationToken);
     }
 
     private sealed class DummyHubContext : IHubContext<MacroLiveHub>

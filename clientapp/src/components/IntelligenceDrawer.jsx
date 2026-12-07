@@ -157,13 +157,13 @@ function TransitionSankeySvg({ transitions }) {
   );
 }
 
-function safeHttpUrl(url) {
+function safeHttpsUrl(url) {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (!/^https:\/\//i.test(trimmed)) return null;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+    return parsed.protocol === 'https:' ? parsed.href : null;
   } catch {
     return null;
   }
@@ -715,8 +715,8 @@ export default function IntelligenceDrawer({
                           <span style={{ color: '#86efac' }}>{t.toIndustryName}</span>
                         </div>
                         <div style={{ fontSize: 10.5, color: '#cbd5e1', lineHeight: 1.4, marginBottom: 4 }}>{t.mechanism}</div>
-                        {safeHttpUrl(t.evidenceUrl) && (
-                          <a href={safeHttpUrl(t.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10.5, color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
+                        {safeHttpsUrl(t.evidenceUrl) && (
+                          <a href={safeHttpsUrl(t.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10.5, color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
                             {t.evidenceTitle} ↗
                           </a>
                         )}
@@ -887,7 +887,7 @@ export default function IntelligenceDrawer({
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                   {(realtimeSnapshot?.news || []).map((n, idx) => {
-                    const safeUrl = safeHttpUrl(n.link);
+                    const safeUrl = safeHttpsUrl(n.link);
                     return (
                       <div key={idx} style={{ padding: 8, borderRadius: 8, background: 'rgba(6,11,20,0.65)', border: '1px solid rgba(148,163,184,0.16)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, color: '#94a3b8', marginBottom: 3 }}>
@@ -999,9 +999,9 @@ export default function IntelligenceDrawer({
                   </div>
 
                   <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    {safeHttpUrl(activeProduct.evidenceUrl) ? (
+                    {safeHttpsUrl(activeProduct.evidenceUrl) ? (
                       <a
-                        href={safeHttpUrl(activeProduct.evidenceUrl)}
+                        href={safeHttpsUrl(activeProduct.evidenceUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontSize: 11, color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}
@@ -1583,8 +1583,8 @@ export default function IntelligenceDrawer({
                     <p style={{ fontSize: 11, color: '#cbd5e1', margin: '0 0 4px', lineHeight: 1.4 }}>{t.mechanism}</p>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5 }}>
                       <span style={{ color: '#94a3b8' }}>Vốn: <strong style={{ color: '#4ade80' }}>{t.capitalShiftPct}%</strong></span>
-                      {safeHttpUrl(t.evidenceUrl) ? (
-                        <a href={safeHttpUrl(t.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
+                      {safeHttpsUrl(t.evidenceUrl) ? (
+                        <a href={safeHttpsUrl(t.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
                           Bằng chứng ↗
                         </a>
                       ) : (
@@ -1694,8 +1694,8 @@ export default function IntelligenceDrawer({
                     <div style={{ fontSize: 10.5, color: '#86efac', marginBottom: 4 }}>
                       <strong>Cơ hội mới:</strong> {doc.emergingOpportunities}
                     </div>
-                    {safeHttpUrl(doc.evidenceUrl) ? (
-                      <a href={safeHttpUrl(doc.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, fontSize: 10.5, textDecoration: 'none' }}>
+                    {safeHttpsUrl(doc.evidenceUrl) ? (
+                      <a href={safeHttpsUrl(doc.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', fontWeight: 700, fontSize: 10.5, textDecoration: 'none' }}>
                         Nguồn: {doc.evidenceSource} ↗
                       </a>
                     ) : (

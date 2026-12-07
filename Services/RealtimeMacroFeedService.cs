@@ -1,6 +1,8 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Models;
@@ -29,7 +31,17 @@ public class RealtimeFeedState
 
     public int DecrementClients()
     {
-        int next = Math.Max(0, Interlocked.Decrement(ref _connectedClients));
+        int next;
+        while (true)
+        {
+            int current = Volatile.Read(ref _connectedClients);
+            int target = Math.Max(0, current - 1);
+            if (Interlocked.CompareExchange(ref _connectedClients, target, current) == current)
+            {
+                next = target;
+                break;
+            }
+        }
         lock (_sync)
         {
             _snapshot.ConnectedClients = next;
@@ -37,7 +49,7 @@ public class RealtimeFeedState
         return next;
     }
 
-    public RealtimeSnapshotDto GetSnapshot()
+    public RealtimeSnapshotDto GetSnapshot(bool throttled = false)
     {
         lock (_sync)
         {
@@ -49,7 +61,8 @@ public class RealtimeFeedState
                 FxLive = _snapshot.FxLive,
                 CryptoLive = _snapshot.CryptoLive,
                 NewsLive = _snapshot.NewsLive,
-                ConnectedClients = _connectedClients,
+                Throttled = throttled,
+                ConnectedClients = Volatile.Read(ref _connectedClients),
                 RefreshIntervalSeconds = _snapshot.RefreshIntervalSeconds,
                 FxRates = _snapshot.FxRates.Select(x => new RealtimeFxRateDto
                 {
@@ -81,7 +94,7 @@ public class RealtimeFeedState
     {
         lock (_sync)
         {
-            next.ConnectedClients = _connectedClients;
+            next.ConnectedClients = Volatile.Read(ref _connectedClients);
             _snapshot = next;
         }
     }
@@ -136,6 +149,9 @@ public class RealtimeFeedState
 /// </summary>
 public class RealtimeMacroFeedService : BackgroundService
 {
+    public const int MaxFeedResponseBytes = 1_048_576; // Giới hạn tối đa 1 MB mỗi phản hồi HTTP từ upstream
+    public static readonly TimeSpan ManualRefreshCooldown = TimeSpan.FromSeconds(15);
+
     private static readonly (string Code, string Label)[] TargetCurrencies =
     {
         ("EUR", "Euro"),
@@ -159,6 +175,9 @@ public class RealtimeMacroFeedService : BackgroundService
     private readonly RealtimeFeedState _state;
     private readonly ILogger<RealtimeMacroFeedService> _logger;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private readonly object _refreshSync = new();
+    private DateTime _lastRefreshUtc = DateTime.MinValue;
+    private Task? _inFlightRefreshTask;
 
     /// <summary>Khởi tạo RealtimeMacroFeedService.</summary>
     public RealtimeMacroFeedService(
@@ -185,7 +204,7 @@ public class RealtimeMacroFeedService : BackgroundService
             return;
         }
 
-        await SafeRefreshAndBroadcastAsync(stoppingToken);
+        await TriggerSharedRefreshAsync(stoppingToken);
 
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
         while (!stoppingToken.IsCancellationRequested)
@@ -196,7 +215,7 @@ public class RealtimeMacroFeedService : BackgroundService
                 {
                     break;
                 }
-                await SafeRefreshAndBroadcastAsync(stoppingToken);
+                await TriggerSharedRefreshAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -209,11 +228,53 @@ public class RealtimeMacroFeedService : BackgroundService
         }
     }
 
-    /// <summary>Kích hoạt làm mới dữ liệu trực tiếp ngay lập tức và phát tới toàn bộ SignalR clients.</summary>
+    /// <summary>
+    /// Kích hoạt làm mới dữ liệu trực tiếp với cooldown tối thiểu 15 giây (chống spam CoinGecko/SignalR)
+    /// và tách rời tác vụ fetch/broadcast khỏi CancellationToken của một HTTP client đơn lẻ.
+    /// </summary>
     public async Task<RealtimeSnapshotDto> RefreshNowAsync(CancellationToken ct = default)
     {
-        await SafeRefreshAndBroadcastAsync(ct);
-        return _state.GetSnapshot();
+        Task? sharedTask = null;
+        lock (_refreshSync)
+        {
+            if (_inFlightRefreshTask != null && !_inFlightRefreshTask.IsCompleted)
+            {
+                sharedTask = _inFlightRefreshTask;
+            }
+            else if (_lastRefreshUtc != DateTime.MinValue &&
+                     (DateTime.UtcNow - _lastRefreshUtc) < ManualRefreshCooldown)
+            {
+                return _state.GetSnapshot(throttled: true);
+            }
+            else
+            {
+                // Dùng CancellationToken.None để một browser đóng tab/hủy request KHÔNG làm hủy fetch & broadcast chung
+                sharedTask = SafeRefreshAndBroadcastAsync(CancellationToken.None);
+                _inFlightRefreshTask = sharedTask;
+            }
+        }
+
+        // Chỉ đợi theo token của HTTP caller; tác vụ dùng chung vẫn tiếp tục chạy tới khi hoàn tất
+        await sharedTask.WaitAsync(ct);
+        return _state.GetSnapshot(throttled: false);
+    }
+
+    private Task TriggerSharedRefreshAsync(CancellationToken stoppingToken)
+    {
+        Task sharedTask;
+        lock (_refreshSync)
+        {
+            if (_inFlightRefreshTask != null && !_inFlightRefreshTask.IsCompleted)
+            {
+                sharedTask = _inFlightRefreshTask;
+            }
+            else
+            {
+                sharedTask = SafeRefreshAndBroadcastAsync(stoppingToken);
+                _inFlightRefreshTask = sharedTask;
+            }
+        }
+        return sharedTask;
     }
 
     private async Task SafeRefreshAndBroadcastAsync(CancellationToken ct)
@@ -247,6 +308,7 @@ public class RealtimeMacroFeedService : BackgroundService
                 FxLive = fxRes.IsLive,
                 CryptoLive = cryptoRes.IsLive,
                 NewsLive = newsRes.IsLive,
+                Throttled = false,
                 RefreshIntervalSeconds = 60,
                 FxRates = fxRes.Rates,
                 CryptoWatch = cryptoRes.Assets,
@@ -254,6 +316,11 @@ public class RealtimeMacroFeedService : BackgroundService
             };
 
             _state.UpdateSnapshot(next);
+            lock (_refreshSync)
+            {
+                _lastRefreshUtc = DateTime.UtcNow;
+            }
+
             var broadcastSnap = _state.GetSnapshot();
 
             try
@@ -267,6 +334,10 @@ public class RealtimeMacroFeedService : BackgroundService
         }
         finally
         {
+            lock (_refreshSync)
+            {
+                _inFlightRefreshTask = null;
+            }
             _refreshLock.Release();
         }
     }
@@ -278,11 +349,14 @@ public class RealtimeMacroFeedService : BackgroundService
         try
         {
             var client = _httpFactory.CreateClient("RealtimeFeed");
-            using var resp = await client.GetAsync("https://api.frankfurter.app/latest?from=USD", ct);
+            using var resp = await client.GetAsync(
+                "https://api.frankfurter.app/latest?from=USD",
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
             resp.EnsureSuccessStatusCode();
 
-            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var jsonText = await ReadBoundedUtf8Async(resp, MaxFeedResponseBytes, ct);
+            using var doc = JsonDocument.Parse(jsonText);
             var root = doc.RootElement;
 
             string asOf = root.TryGetProperty("date", out var dEl)
@@ -317,7 +391,7 @@ public class RealtimeMacroFeedService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Tạm fallback tỷ giá FX (Frankfurter API không phản hồi).");
+            _logger.LogWarning(ex, "Tạm fallback tỷ giá FX (Frankfurter API không phản hồi hoặc vượt ngưỡng kích thước).");
             return (false, fallback.FxAsOfDate, fallback.FxRates);
         }
     }
@@ -331,11 +405,12 @@ public class RealtimeMacroFeedService : BackgroundService
             var client = _httpFactory.CreateClient("RealtimeFeed");
             using var resp = await client.GetAsync(
                 "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true",
+                HttpCompletionOption.ResponseHeadersRead,
                 ct);
             resp.EnsureSuccessStatusCode();
 
-            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var jsonText = await ReadBoundedUtf8Async(resp, MaxFeedResponseBytes, ct);
+            using var doc = JsonDocument.Parse(jsonText);
             var root = doc.RootElement;
 
             var specs = new[]
@@ -375,7 +450,7 @@ public class RealtimeMacroFeedService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Tạm fallback chỉ số Web3 Global Watch (CoinGecko API giới hạn tốc độ hoặc ngoại tuyến).");
+            _logger.LogWarning(ex, "Tạm fallback chỉ số Web3 Global Watch (CoinGecko API giới hạn tốc độ, ngoại tuyến hoặc vượt ngưỡng kích thước).");
             return (false, fallback.CryptoWatch);
         }
     }
@@ -387,32 +462,14 @@ public class RealtimeMacroFeedService : BackgroundService
         try
         {
             var client = _httpFactory.CreateClient("RealtimeFeed");
-            using var resp = await client.GetAsync("https://feeds.bbci.co.uk/news/business/rss.xml", ct);
+            using var resp = await client.GetAsync(
+                "https://feeds.bbci.co.uk/news/business/rss.xml",
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
             resp.EnsureSuccessStatusCode();
 
-            var xmlText = await resp.Content.ReadAsStringAsync(ct);
-            var xdoc = XDocument.Parse(xmlText);
-            var items = xdoc.Descendants("item")
-                .Select(item =>
-                {
-                    var title = CleanText(item.Element("title")?.Value);
-                    var rawLink = (item.Element("link")?.Value ?? string.Empty).Trim();
-                    var pubDate = (item.Element("pubDate")?.Value ?? string.Empty).Trim();
-                    var desc = CleanText(item.Element("description")?.Value);
-                    var safeLink = IsSafeHttpUrl(rawLink) ? rawLink : "https://www.bbc.com/news/business";
-
-                    return new RealtimeNewsItemDto
-                    {
-                        Title = title,
-                        Source = "BBC Business Live",
-                        Link = safeLink,
-                        PublishedAt = pubDate,
-                        Summary = desc.Length > 180 ? desc[..180] + "…" : desc
-                    };
-                })
-                .Where(x => !string.IsNullOrWhiteSpace(x.Title))
-                .Take(10)
-                .ToList();
+            var xmlText = await ReadBoundedUtf8Async(resp, MaxFeedResponseBytes, ct);
+            var items = ParseRssItemsSafely(xmlText);
 
             if (items.Count == 0)
             {
@@ -423,16 +480,92 @@ public class RealtimeMacroFeedService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Tạm fallback tin tức kinh tế RSS (BBC Business feed không khả dụng).");
+            _logger.LogWarning(ex, "Tạm fallback tin tức kinh tế RSS (BBC Business feed không khả dụng hoặc không hợp lệ).");
             return (false, fallback.News);
         }
     }
 
-    private static bool IsSafeHttpUrl(string? url)
+    /// <summary>
+    /// Đọc nội dung UTF-8 từ HttpResponseMessage với giới hạn dung lượng cứng (mặc định 1 MB) chống OOM.
+    /// </summary>
+    public static async Task<string> ReadBoundedUtf8Async(
+        HttpResponseMessage resp,
+        int maxBytes = MaxFeedResponseBytes,
+        CancellationToken ct = default)
+    {
+        if (resp.Content.Headers.ContentLength is long declaredLen && declaredLen > maxBytes)
+        {
+            throw new InvalidOperationException($"Phản hồi upstream vượt quá giới hạn {maxBytes} bytes ({declaredLen} bytes).");
+        }
+
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        using var ms = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        int totalRead = 0;
+
+        while (true)
+        {
+            int read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct);
+            if (read == 0) break;
+
+            totalRead += read;
+            if (totalRead > maxBytes)
+            {
+                throw new InvalidOperationException($"Luồng dữ liệu upstream vượt quá giới hạn {maxBytes} bytes.");
+            }
+
+            ms.Write(buffer, 0, read);
+        }
+
+        return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
+    }
+
+    /// <summary>
+    /// Phân tích XML RSS an toàn: cấm hoàn toàn DTD/XXE và giới hạn ký tự thực thể/tài liệu.
+    /// </summary>
+    public static List<RealtimeNewsItemDto> ParseRssItemsSafely(string xmlText)
+    {
+        var xmlSettings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersFromEntities = 1024,
+            MaxCharactersInDocument = 1_500_000
+        };
+
+        using var stringReader = new StringReader(xmlText);
+        using var reader = XmlReader.Create(stringReader, xmlSettings);
+        var xdoc = XDocument.Load(reader);
+
+        return xdoc.Descendants("item")
+            .Select(item =>
+            {
+                var title = CleanText(item.Element("title")?.Value);
+                var rawLink = (item.Element("link")?.Value ?? string.Empty).Trim();
+                var pubDate = (item.Element("pubDate")?.Value ?? string.Empty).Trim();
+                var desc = CleanText(item.Element("description")?.Value);
+                var safeLink = IsSafeHttpsUrl(rawLink) ? rawLink : "https://www.bbc.com/news/business";
+
+                return new RealtimeNewsItemDto
+                {
+                    Title = title,
+                    Source = "BBC Business Live",
+                    Link = safeLink,
+                    PublishedAt = pubDate,
+                    Summary = desc.Length > 180 ? desc[..180] + "…" : desc
+                };
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x.Title))
+            .Take(10)
+            .ToList();
+    }
+
+    /// <summary>Chỉ cho phép URL tuyệt đối sử dụng giao thức HTTPS an toàn.</summary>
+    public static bool IsSafeHttpsUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return false;
         return Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) &&
-               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+               string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string CleanText(string? raw)
@@ -440,5 +573,12 @@ public class RealtimeMacroFeedService : BackgroundService
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         var decoded = WebUtility.HtmlDecode(raw);
         return HtmlTagRegex.Replace(decoded, string.Empty).Trim();
+    }
+
+    /// <summary>Giải phóng semaphore khi dừng dịch vụ.</summary>
+    public override void Dispose()
+    {
+        _refreshLock.Dispose();
+        base.Dispose();
     }
 }

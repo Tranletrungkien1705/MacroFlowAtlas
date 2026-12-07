@@ -701,7 +701,11 @@ export default function App() {
     try {
       const snap = await refreshRealtimeSnapshot();
       setRealtimeSnapshot(snap);
-      showToast('Đã cập nhật tỷ giá FX, Web3 Watch & Tin kinh tế Live!');
+      showToast(
+        snap?.throttled
+          ? 'Dữ liệu Live vừa được cập nhật (cooldown 15s — dùng snapshot mới nhất).'
+          : 'Đã cập nhật tỷ giá FX, Web3 Watch & Tin kinh tế Live!'
+      );
     } catch (err) {
       showToast(`Lỗi làm mới Live: ${err.message}`);
     } finally {

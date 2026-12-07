@@ -59,9 +59,14 @@ builder.Services.AddHttpClient("RealtimeFeed", client =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+var extraCorsOrigins = Environment.GetEnvironmentVariable("CORS_ORIGINS")
+                       ?? Environment.GetEnvironmentVariable("ALLOWED_ORIGINS");
 builder.Services.AddCors(opt =>
 {
-    opt.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    opt.AddDefaultPolicy(policy => policy
+        .SetIsOriginAllowed(origin => Program.IsAllowedCorsOrigin(origin, extraCorsOrigins))
+        .AllowAnyMethod()
+        .AllowAnyHeader());
 });
 
 var app = builder.Build();
@@ -164,4 +169,49 @@ app.MapFallbackToFile("index.html");
 app.Run();
 
 /// <summary>Điểm khởi chạy ứng dụng MacroFlow Atlas.</summary>
-public partial class Program { }
+public partial class Program
+{
+    private static readonly HashSet<string> AllowedCorsHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "macroflowatlas.onrender.com",
+        "minisso.onrender.com",
+        "vinacore-portal.pages.dev"
+    };
+
+    /// <summary>Kiểm tra origin hợp lệ cho CORS (allowlist tên miền chính thức, *.pages.dev, localhost/127.0.0.1 và CORS_ORIGINS).</summary>
+    public static bool IsAllowedCorsOrigin(string? origin, string? extraOriginsCsv = null)
+    {
+        if (string.IsNullOrWhiteSpace(origin)) return false;
+        if (!Uri.TryCreate(origin.Trim(), UriKind.Absolute, out var uri)) return false;
+
+        if (!string.IsNullOrWhiteSpace(extraOriginsCsv))
+        {
+            var normalized = $"{uri.Scheme}://{uri.Authority}".TrimEnd('/');
+            foreach (var rawEntry in extraOriginsCsv.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var candidate = rawEntry.TrimEnd('/');
+                if (string.Equals(candidate, normalized, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(candidate, uri.Host, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        if ((uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+             uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)) &&
+            (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+             uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return AllowedCorsHosts.Contains(uri.Host) ||
+               uri.Host.EndsWith(".pages.dev", StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -336,7 +336,7 @@ public static class GlobalCountriesExpansionSeeder
                     var key = $"{geoCode}|{sub.Code}|{yr}";
                     if (existingLookup.TryGetValue(key, out var ex))
                     {
-                        if (ex.SharePct <= 0.01)
+                        if (ex.SharePct <= 0.01 || Math.Abs(ex.SharePct - 3.5) < 0.001 || Math.Abs(ex.SharePct - sharePct) > 0.001)
                         {
                             ex.SharePct = sharePct;
                             hasUpdates = true;

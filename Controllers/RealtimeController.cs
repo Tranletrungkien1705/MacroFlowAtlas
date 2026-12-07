@@ -27,7 +27,7 @@ public class RealtimeController : ControllerBase
         return Ok(_state.GetSnapshot());
     }
 
-    /// <summary>Kích hoạt làm mới dữ liệu trực tiếp ngay lập tức và phát qua SignalR.</summary>
+    /// <summary>Kích hoạt làm mới dữ liệu trực tiếp ngay lập tức (có cooldown 15 giây) và phát qua SignalR.</summary>
     [HttpPost("refresh")]
     public async Task<IActionResult> RefreshNow(CancellationToken ct)
     {

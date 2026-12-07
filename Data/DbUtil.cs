@@ -130,7 +130,7 @@ public static class DbUtil
                 ("SectorFlowEdges", "SubIndustryCode", "ALTER TABLE \"SectorFlowEdges\" ADD COLUMN \"SubIndustryCode\" TEXT NULL;"),
                 ("SubIndustryMetrics", "GlobalTrajectoryScore", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"GlobalTrajectoryScore\" REAL NOT NULL DEFAULT 75;"),
                 ("SubIndustryMetrics", "LocalMaturityNote", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"LocalMaturityNote\" TEXT NOT NULL DEFAULT '';"),
-                ("SubIndustryMetrics", "SharePct", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"SharePct\" REAL NOT NULL DEFAULT 3.5;"),
+                ("SubIndustryMetrics", "SharePct", "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN \"SharePct\" REAL NOT NULL DEFAULT 0;"),
                 ("IndustryTransitions", "ModernAnalog", "ALTER TABLE \"IndustryTransitions\" ADD COLUMN \"ModernAnalog\" TEXT NOT NULL DEFAULT '';"),
                 ("ScanJobLogs", "Trigger", "ALTER TABLE \"ScanJobLogs\" ADD COLUMN \"Trigger\" TEXT NOT NULL DEFAULT 'Manual';")
             };
@@ -182,7 +182,7 @@ public static class DbUtil
             await db.Database.ExecuteSqlRawAsync(
                 "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN IF NOT EXISTS \"LocalMaturityNote\" character varying(320) NOT NULL DEFAULT '';");
             await db.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN IF NOT EXISTS \"SharePct\" double precision NOT NULL DEFAULT 3.5;");
+                "ALTER TABLE \"SubIndustryMetrics\" ADD COLUMN IF NOT EXISTS \"SharePct\" double precision NOT NULL DEFAULT 0;");
             await db.Database.ExecuteSqlRawAsync(
                 "ALTER TABLE \"IndustryTransitions\" ADD COLUMN IF NOT EXISTS \"ModernAnalog\" character varying(600) NOT NULL DEFAULT '';");
             await db.Database.ExecuteSqlRawAsync(
