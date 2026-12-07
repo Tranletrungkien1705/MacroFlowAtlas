@@ -195,6 +195,8 @@ export default function WindyFlowCanvas({
   summaryMapRef.current = lifecycleSummaryMap;
   const darkRef = useRef(isDarkBasemap);
   darkRef.current = isDarkBasemap;
+  const safeInsetsRef = useRef({ left: leftSafePx, right: rightSafePx });
+  safeInsetsRef.current = { left: leftSafePx, right: rightSafePx };
 
   const nodeMap = useMemo(() => {
     const m = new Map();
@@ -210,6 +212,7 @@ export default function WindyFlowCanvas({
   const [corridorBadges, setCorridorBadges] = useState([]);
   const [hoveredEdgeInfo, setHoveredEdgeInfo] = useState(null);
   const hoveredEdgeIdRef = useRef(null);
+  const lastHoverPosRef = useRef({ x: -9999, y: -9999 });
 
   const displayFlows = useMemo(() => {
     const list = [...(flows || [])].sort(
@@ -243,8 +246,9 @@ export default function WindyFlowCanvas({
     const sel = (selectedGeoRef.current || 'WORLD').toUpperCase();
     const isFocusCountry = sel !== 'WORLD' && !sel.startsWith('REG-');
 
-    const minX = Math.min(width * 0.42, leftSafePx);
-    const maxX = Math.max(minX + 160, width - rightSafePx);
+    const { left: safeLeft, right: safeRight } = safeInsetsRef.current;
+    const minX = Math.min(width * 0.42, safeLeft);
+    const maxX = Math.max(minX + 160, width - safeRight);
     const minY = 98;
     const maxY = Math.max(180, height - 132);
 
@@ -331,7 +335,14 @@ export default function WindyFlowCanvas({
     }
 
     setCorridorBadges(badges);
-  }, [map, leftSafePx, rightSafePx]);
+  }, [map]);
+
+  const computeBadgesRef = useRef(computeBadges);
+  computeBadgesRef.current = computeBadges;
+
+  useEffect(() => {
+    computeBadges();
+  }, [leftSafePx, rightSafePx, computeBadges]);
 
   useEffect(() => {
     computeBadges();
@@ -636,7 +647,7 @@ export default function WindyFlowCanvas({
 
       rebuildVectorField();
       drawHeatmap();
-      computeBadges();
+      computeBadgesRef.current?.();
     };
 
     const drawGridFallback = (width, height) => {
@@ -827,20 +838,21 @@ export default function WindyFlowCanvas({
             continue;
           }
 
-          // Vầng sáng bao quanh hành lang
+          // Vầng sáng bao quanh hành lang (thay shadowBlur bằng 2 lớp stroke alpha thấp — 0 GPU stall)
           ctx.beginPath();
           ctx.moveTo(pStart.x, pStart.y);
           ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
           ctx.strokeStyle = color;
-          ctx.shadowColor = color;
-          ctx.shadowBlur = isHovered ? 16 : isHighlighted ? 12 : 6;
-          ctx.globalAlpha = isHovered ? 0.56 : isHighlighted ? 0.34 : 0.2;
-          ctx.lineWidth = baseWidth + (isHovered ? 4.5 : 2.6);
           ctx.lineCap = 'round';
+          ctx.globalAlpha = isHovered ? 0.22 : isHighlighted ? 0.14 : 0.08;
+          ctx.lineWidth = baseWidth + (isHovered ? 10.5 : isHighlighted ? 7.5 : 5.0);
+          ctx.stroke();
+
+          ctx.globalAlpha = isHovered ? 0.44 : isHighlighted ? 0.28 : 0.16;
+          ctx.lineWidth = baseWidth + (isHovered ? 4.5 : 2.6);
           ctx.stroke();
 
           // Ruy-băng lõi sắc nét
-          ctx.shadowBlur = 0;
           const coreGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
           coreGrad.addColorStop(0, `${color}aa`);
           coreGrad.addColorStop(0.55, color);
@@ -900,7 +912,7 @@ export default function WindyFlowCanvas({
     const onMapSettle = () => {
       rebuildVectorField();
       drawHeatmap();
-      computeBadges();
+      computeBadgesRef.current?.();
     };
 
     const onMouseMove = (ev) => {
@@ -922,24 +934,32 @@ export default function WindyFlowCanvas({
       }
 
       if (best) {
-        hoveredEdgeIdRef.current = best.edge.id;
-        setHoveredEdgeInfo({
-          edge: best.edge,
-          x: pt.x,
-          y: pt.y,
-          color: best.color,
-          isOutbound: best.isOutbound,
-          isInbound: best.isInbound
-        });
+        const moved = Math.hypot(pt.x - lastHoverPosRef.current.x, pt.y - lastHoverPosRef.current.y);
+        if (hoveredEdgeIdRef.current !== best.edge.id || moved > 8) {
+          hoveredEdgeIdRef.current = best.edge.id;
+          lastHoverPosRef.current = { x: pt.x, y: pt.y };
+          setHoveredEdgeInfo({
+            edge: best.edge,
+            x: pt.x,
+            y: pt.y,
+            color: best.color,
+            isOutbound: best.isOutbound,
+            isInbound: best.isInbound
+          });
+        }
       } else if (hoveredEdgeIdRef.current !== null) {
         hoveredEdgeIdRef.current = null;
+        lastHoverPosRef.current = { x: -9999, y: -9999 };
         setHoveredEdgeInfo(null);
       }
     };
 
     const onMouseOut = () => {
-      hoveredEdgeIdRef.current = null;
-      setHoveredEdgeInfo(null);
+      if (hoveredEdgeIdRef.current !== null) {
+        hoveredEdgeIdRef.current = null;
+        lastHoverPosRef.current = { x: -9999, y: -9999 };
+        setHoveredEdgeInfo(null);
+      }
     };
 
     resize();
@@ -971,8 +991,20 @@ export default function WindyFlowCanvas({
       map.off('moveend zoomend', onMapSettle);
       map.off('mousemove', onMouseMove);
       map.off('mouseout', onMouseOut);
+      if (trailCanvasRef.current) {
+        trailCanvasRef.current.width = 0;
+        trailCanvasRef.current.height = 0;
+        trailCanvasRef.current = null;
+      }
+      if (offHeatCanvasRef.current) {
+        offHeatCanvasRef.current.width = 0;
+        offHeatCanvasRef.current.height = 0;
+        offHeatCanvasRef.current = null;
+      }
+      vectorFieldRef.current = null;
+      hitCurvesRef.current = [];
     };
-  }, [map, computeBadges]);
+  }, [map]);
 
   const hoverSrcNode = hoveredEdgeInfo ? nodeMap.get(hoveredEdgeInfo.edge.sourceGeoCode?.toUpperCase()) : null;
   const hoverTgtNode = hoveredEdgeInfo ? nodeMap.get(hoveredEdgeInfo.edge.targetGeoCode?.toUpperCase()) : null;

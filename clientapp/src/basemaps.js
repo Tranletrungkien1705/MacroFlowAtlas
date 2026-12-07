@@ -176,28 +176,59 @@ const LEGACY_BASEMAP_ALIAS = {
   light: 'esri-light'
 };
 
-export function getAvailableBasemaps(effectiveMapTilerKey) {
-  const hasKey = Boolean((effectiveMapTilerKey || '').trim());
-  if (hasKey) {
+export function getAvailableBasemaps(hasMapTilerOrKey) {
+  const hasMapTiler =
+    typeof hasMapTilerOrKey === 'boolean'
+      ? hasMapTilerOrKey
+      : Boolean((hasMapTilerOrKey || '').trim());
+  if (hasMapTiler) {
     return MAPTILER_STYLES;
   }
   return FREE_BASEMAPS;
 }
 
-export function resolveBasemapLayers(basemapId, customProvider, customApiKey, serverMapTilerKey = '') {
+export function resolveBasemapLayers(
+  basemapId,
+  customProvider,
+  customApiKey,
+  hasServerMapTiler = false,
+  tileProxyPrefix = '/api/v1/map/tiles'
+) {
   const normalizedId = LEGACY_BASEMAP_ALIAS[basemapId] || basemapId;
-  const activeKey = (serverMapTilerKey || '').trim() ||
-    ((customProvider === 'maptiler_dark' || customProvider === 'maptiler_hybrid') ? (customApiKey || '').trim() : '');
+  const serverActive = typeof hasServerMapTiler === 'boolean'
+    ? hasServerMapTiler
+    : Boolean((hasServerMapTiler || '').trim());
+  const cleanPrefix = (tileProxyPrefix || '/api/v1/map/tiles').replace(/\/+$/, '');
+  const personalMapTilerKey =
+    (customProvider === 'maptiler_dark' || customProvider === 'maptiler_hybrid')
+      ? (customApiKey || '').trim()
+      : '';
 
   const mtStyle = MAPTILER_STYLES.find((s) => s.id === normalizedId);
   if (mtStyle) {
-    if (activeKey) {
+    if (serverActive) {
       return {
         isDark: mtStyle.isDark,
         isRetinaHd: true,
         layers: [
           {
-            url: `https://api.maptiler.com/maps/${mtStyle.styleSlug}/256/{z}/{x}/{y}@2x.png?key=${encodeURIComponent(activeKey)}`,
+            url: `${cleanPrefix}/${mtStyle.styleSlug}/{z}/{x}/{y}`,
+            options: {
+              attribution: '&copy; MapTiler &copy; OpenStreetMap contributors | MacroFlow Atlas v4',
+              maxZoom: 18,
+              tileSize: 256
+            }
+          }
+        ]
+      };
+    }
+    if (personalMapTilerKey) {
+      return {
+        isDark: mtStyle.isDark,
+        isRetinaHd: true,
+        layers: [
+          {
+            url: `https://api.maptiler.com/maps/${mtStyle.styleSlug}/256/{z}/{x}/{y}@2x.png?key=${encodeURIComponent(personalMapTilerKey)}`,
             options: {
               attribution: '&copy; MapTiler &copy; OpenStreetMap contributors | MacroFlow Atlas v4',
               maxZoom: 19,
@@ -207,7 +238,7 @@ export function resolveBasemapLayers(basemapId, customProvider, customApiKey, se
         ]
       };
     }
-    // Fallback an toàn nếu không có key
+    // Fallback an toàn nếu không có key máy chủ hay key cá nhân
     const fb = mtStyle.isDark ? FREE_BASEMAPS[0] : FREE_BASEMAPS[3];
     return { isDark: fb.isDark, isRetinaHd: false, layers: fb.layers };
   }

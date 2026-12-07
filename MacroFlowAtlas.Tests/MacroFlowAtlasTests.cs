@@ -1,11 +1,14 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Xml;
 using MacroFlowAtlas.Controllers;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -743,11 +746,12 @@ public class MacroFlowAtlasTests
         Assert.True(Program.IsAllowedCorsOrigin("https://macroflowatlas.onrender.com"));
         Assert.True(Program.IsAllowedCorsOrigin("https://minisso.onrender.com"));
         Assert.True(Program.IsAllowedCorsOrigin("https://vinacore-portal.pages.dev"));
-        Assert.True(Program.IsAllowedCorsOrigin("https://preview-abc.pages.dev"));
         Assert.True(Program.IsAllowedCorsOrigin("http://localhost:5173"));
         Assert.True(Program.IsAllowedCorsOrigin("http://127.0.0.1:8170"));
         Assert.True(Program.IsAllowedCorsOrigin("https://custom.example.com", "https://custom.example.com"));
 
+        Assert.False(Program.IsAllowedCorsOrigin("https://evil.pages.dev"));
+        Assert.False(Program.IsAllowedCorsOrigin("https://preview-abc.pages.dev"));
         Assert.False(Program.IsAllowedCorsOrigin("http://macroflowatlas.onrender.com"));
         Assert.False(Program.IsAllowedCorsOrigin("https://evil-attacker.com"));
         Assert.False(Program.IsAllowedCorsOrigin(null));
@@ -797,7 +801,7 @@ public class MacroFlowAtlasTests
     }
 
     [Fact]
-    public async Task MapConfigEndpoint_ShouldReadEnvWithoutHardcodingKey()
+    public async Task MapConfigEndpoint_ShouldNeverExposeRawKeyAndIncludeProxyPrefix()
     {
         await using var db = await CreateSeededContextAsync();
         var geoSvc = new GeoHierarchyService(db);
@@ -806,6 +810,15 @@ public class MacroFlowAtlasTests
         var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
         var ctrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db);
 
+        var cacheAttr = typeof(GeoController)
+            .GetMethod(nameof(GeoController.GetMapConfig))?
+            .GetCustomAttributes(typeof(ResponseCacheAttribute), false)
+            .OfType<ResponseCacheAttribute>()
+            .FirstOrDefault();
+        Assert.NotNull(cacheAttr);
+        Assert.True(cacheAttr!.NoStore);
+        Assert.Equal(ResponseCacheLocation.None, cacheAttr.Location);
+
         var prev = Environment.GetEnvironmentVariable("MAPTILER_API_KEY");
         try
         {
@@ -813,19 +826,111 @@ public class MacroFlowAtlasTests
             var noKeyRes = Assert.IsType<OkObjectResult>(ctrl.GetMapConfig());
             var noKeyDto = Assert.IsType<MapConfigDto>(noKeyRes.Value);
             Assert.False(noKeyDto.HasMapTiler);
-            Assert.Equal(string.Empty, noKeyDto.MapTilerKey);
             Assert.Equal("esri-dark", noKeyDto.DefaultStyle);
+            Assert.Equal("/api/v1/map/tiles", noKeyDto.TileProxyPrefix);
 
             Environment.SetEnvironmentVariable("MAPTILER_API_KEY", "dummy-test-key");
             var withKeyRes = Assert.IsType<OkObjectResult>(ctrl.GetMapConfig());
             var withKeyDto = Assert.IsType<MapConfigDto>(withKeyRes.Value);
             Assert.True(withKeyDto.HasMapTiler);
-            Assert.Equal("dummy-test-key", withKeyDto.MapTilerKey);
             Assert.Equal("maptiler-dataviz-dark", withKeyDto.DefaultStyle);
+            Assert.Equal("/api/v1/map/tiles", withKeyDto.TileProxyPrefix);
+
+            var serialized = JsonSerializer.Serialize(withKeyDto, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            Assert.DoesNotContain("mapTilerKey", serialized, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("dummy-test-key", serialized, StringComparison.Ordinal);
         }
         finally
         {
             Environment.SetEnvironmentVariable("MAPTILER_API_KEY", prev);
+        }
+    }
+
+    [Fact]
+    public async Task MapTileProxyEndpoint_ShouldValidateStyleAndCoordsAndProxyTileBytes()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+        var flowSvc = new MacroFlowService(db);
+        var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
+
+        Uri? capturedUri = null;
+        var pngBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            capturedUri = req.RequestUri;
+            var resp = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(pngBytes)
+            };
+            resp.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            return resp;
+        });
+
+        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db, new DelegateHttpClientFactory(handler))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
+        };
+
+        var prev = Environment.GetEnvironmentVariable("MAPTILER_API_KEY");
+        try
+        {
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", "secret-maptiler-xyz");
+
+            // Invalid style / zoom / coordinates must return 400
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("evil-style", 2, 1, 1));
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("dataviz-dark", -1, 0, 0));
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("dataviz-dark", 19, 0, 0));
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("dataviz-dark", 2, -1, 0));
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("dataviz-dark", 2, 4, 1));
+            Assert.IsType<BadRequestObjectResult>(await ctrl.GetMapTile("dataviz-dark", 2, 1, 4));
+            Assert.Null(capturedUri);
+
+            // Missing server key must return 404
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", null);
+            Assert.IsType<NotFoundObjectResult>(await ctrl.GetMapTile("dataviz-dark", 2, 1, 1));
+
+            // Valid tile request proxies PNG bytes and sets Cache-Control
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", "secret-maptiler-xyz");
+            var okRes = Assert.IsType<FileContentResult>(await ctrl.GetMapTile("dataviz-dark", 2, 1, 3));
+            Assert.Equal("image/png", okRes.ContentType);
+            Assert.Equal(pngBytes, okRes.FileContents);
+            Assert.Equal("public, max-age=86400", ctrl.Response.Headers["Cache-Control"].ToString());
+            Assert.NotNull(capturedUri);
+            Assert.Equal("https://api.maptiler.com/maps/dataviz-dark/256/2/1/3@2x.png?key=secret-maptiler-xyz", capturedUri!.ToString());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", prev);
+        }
+    }
+
+    [Fact]
+    public async Task HealthEndpoint_ShouldExposeSeedReadyFromDatabaseSeedState()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var seedState = new DatabaseSeedState();
+        var ctrl = new HealthController(db, NullLogger<HealthController>.Instance, seedState);
+
+        var initRes = Assert.IsType<OkObjectResult>(await ctrl.GetHealth(CancellationToken.None));
+        var initJson = JsonSerializer.Serialize(initRes.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using (var doc = JsonDocument.Parse(initJson))
+        {
+            Assert.False(doc.RootElement.GetProperty("seedReady").GetBoolean());
+            Assert.Equal("initializing", doc.RootElement.GetProperty("status").GetString());
+        }
+
+        seedState.MarkReady();
+        var readyRes = Assert.IsType<OkObjectResult>(await ctrl.GetHealth(CancellationToken.None));
+        var readyJson = JsonSerializer.Serialize(readyRes.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using (var doc = JsonDocument.Parse(readyJson))
+        {
+            Assert.True(doc.RootElement.GetProperty("seedReady").GetBoolean());
+            Assert.Equal("healthy", doc.RootElement.GetProperty("status").GetString());
         }
     }
 

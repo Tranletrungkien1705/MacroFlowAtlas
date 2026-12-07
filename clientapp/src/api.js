@@ -20,37 +20,37 @@ async function requestJson(url, options = {}) {
 }
 
 /** Lấy danh sách nút địa lý theo cấp hành chính hoặc mã cha. */
-export function fetchGeoNodes({ level = null, parentCode = null } = {}) {
+export function fetchGeoNodes({ level = null, parentCode = null } = {}, options = {}) {
   const q = new URLSearchParams();
   if (level !== null && level !== undefined) q.set('level', String(level));
   if (parentCode) q.set('parentCode', parentCode);
-  return requestJson(`/geo/nodes?${q.toString()}`);
+  return requestJson(`/geo/nodes?${q.toString()}`, options);
 }
 
 /** Lấy chuỗi breadcrumb phân cấp từ Thế giới tới địa bàn hiện tại. */
-export function fetchBreadcrumb(geoCode) {
-  return requestJson(`/geo/${encodeURIComponent(geoCode)}/breadcrumb`);
+export function fetchBreadcrumb(geoCode, options = {}) {
+  return requestJson(`/geo/${encodeURIComponent(geoCode)}/breadcrumb`, options);
 }
 
 /** Lấy danh mục 8 nhóm ngành cấp 1. */
-export function fetchSectors() {
-  return requestJson('/geo/sectors');
+export function fetchSectors(options = {}) {
+  return requestJson('/geo/sectors', options);
 }
 
 /** Lấy danh mục 28+ phân ngành cụ thể cấp 2. */
-export function fetchSubIndustries(sectorCode = null) {
+export function fetchSubIndustries(sectorCode = null, options = {}) {
   const q = new URLSearchParams();
   if (sectorCode && sectorCode !== 'ALL') q.set('sectorCode', sectorCode);
-  return requestJson(`/geo/subindustries?${q.toString()}`);
+  return requestJson(`/geo/subindustries?${q.toString()}`, options);
 }
 
 /** Lấy danh sách cạnh luồng dòng chảy từ DB server để vẽ bản đồ Windy. */
-export function fetchFlows({ year, sector = 'ALL', level = null, parentCode = null, subIndustry = null }) {
+export function fetchFlows({ year, sector = 'ALL', level = null, parentCode = null, subIndustry = null }, options = {}) {
   const q = new URLSearchParams({ year: String(year), sector: sector || 'ALL' });
   if (level !== null && level !== undefined) q.set('level', String(level));
   if (parentCode) q.set('parentCode', parentCode);
   if (subIndustry && subIndustry !== 'ALL') q.set('subIndustry', subIndustry);
-  return requestJson(`/flows?${q.toString()}`);
+  return requestJson(`/flows?${q.toString()}`, options);
 }
 
 /** Lưu mới hoặc cập nhật luồng dòng chảy trực tiếp xuống DB server. */
@@ -62,22 +62,22 @@ export function upsertFlowBatch(edges) {
 }
 
 /** Lấy danh sách sự kiện lịch sử và cột mốc tương lai. */
-export function fetchMacroEvents({ year, geoCode } = {}) {
+export function fetchMacroEvents({ year, geoCode } = {}, options = {}) {
   const q = new URLSearchParams();
   if (year !== undefined) q.set('year', String(year));
   if (geoCode) q.set('geoCode', geoCode);
-  return requestJson(`/flows/events?${q.toString()}`);
+  return requestJson(`/flows/events?${q.toString()}`, options);
 }
 
 /** Lấy báo cáo phân tích tác động 7 ngành lên Ngành Dịch vụ. */
-export function fetchServiceAnalysis(geoCode, year) {
-  return requestJson(`/analysis/services/${encodeURIComponent(geoCode)}?year=${year}`);
+export function fetchServiceAnalysis(geoCode, year, options = {}) {
+  return requestJson(`/analysis/services/${encodeURIComponent(geoCode)}?year=${year}`, options);
 }
 
 /** Lấy chuỗi lịch sử & dự báo 10 năm (2027-2036) với dải P10/P50/P90. */
-export function fetchForecastSeries(geoCode, sector = 'SERVICES', scenario = 'baseline') {
+export function fetchForecastSeries(geoCode, sector = 'SERVICES', scenario = 'baseline', options = {}) {
   const q = new URLSearchParams({ sector, scenario });
-  return requestJson(`/forecast/${encodeURIComponent(geoCode)}?${q.toString()}`);
+  return requestJson(`/forecast/${encodeURIComponent(geoCode)}?${q.toString()}`, options);
 }
 
 /** Kích hoạt tính toán lại và lưu dự báo 10 năm xuống DB server. */
@@ -89,28 +89,28 @@ export function recomputeForecast(geoCode, scenario = 'baseline') {
 }
 
 /** Lấy khuyến nghị đầu tư và đánh giá hiệu ứng lấn át chính sách cho phân ngành cụ thể. */
-export function fetchInvestmentAdvice(geoCode, year, scenario = 'baseline') {
+export function fetchInvestmentAdvice(geoCode, year, scenario = 'baseline', options = {}) {
   const q = new URLSearchParams({ geoCode, year: String(year), scenario });
-  return requestJson(`/advisor/investment?${q.toString()}`);
+  return requestJson(`/advisor/investment?${q.toString()}`, options);
 }
 
 /** Lấy danh sách chuyển đổi thay thế ngành theo nhiều địa bàn và khoảng thời gian. */
-export function fetchTransitions({ geoCodes = [], fromYear = null, toYear = null } = {}) {
+export function fetchTransitions({ geoCodes = [], fromYear = null, toYear = null } = {}, options = {}) {
   const q = new URLSearchParams();
   if (geoCodes.length > 0) q.set('geoCodes', geoCodes.join(','));
   if (fromYear !== null && fromYear !== undefined && fromYear !== '') q.set('fromYear', String(fromYear));
   if (toYear !== null && toYear !== undefined && toYear !== '') q.set('toYear', String(toYear));
-  return requestJson(`/transitions?${q.toString()}`);
+  return requestJson(`/transitions?${q.toString()}`, options);
 }
 
 /** Lấy danh sách hồ sơ tri thức toàn văn theo trụ cột, địa bàn, thời kỳ và tìm kiếm ngữ nghĩa. */
-export function fetchKnowledgeDossiers({ pillar = 'ALL', geoCode = 'ALL', era = 'ALL', q = '' } = {}) {
+export function fetchKnowledgeDossiers({ pillar = 'ALL', geoCode = 'ALL', era = 'ALL', q = '' } = {}, options = {}) {
   const params = new URLSearchParams();
   if (pillar && pillar !== 'ALL') params.set('pillar', pillar);
   if (geoCode && geoCode !== 'ALL') params.set('geoCode', geoCode);
   if (era && era !== 'ALL') params.set('era', era);
   if (q) params.set('q', q);
-  return requestJson(`/knowledge/dossiers?${params.toString()}`);
+  return requestJson(`/knowledge/dossiers?${params.toString()}`, options);
 }
 
 /** Lấy danh sách tín hiệu ngành mới nổi. */
@@ -140,24 +140,24 @@ export function syncWorldBankScanner(payload = {}) {
 }
 
 /** Lấy nhật ký lịch sử các phiên quét tri thức. */
-export function fetchScannerLogs() {
-  return requestJson('/scanner/logs?take=20');
+export function fetchScannerLogs(options = {}) {
+  return requestJson('/scanner/logs?take=20', options);
 }
 
 /** Lấy trạng thái bộ quét dữ liệu World Bank Open Data API tự động. */
-export function fetchScannerStatus() {
-  return requestJson('/scanner/status');
+export function fetchScannerStatus(options = {}) {
+  return requestJson('/scanner/status', options);
 }
 
 /** Lấy danh mục sản phẩm kinh tế chiến lược (64+ sản phẩm across 8 ngành & các thời kỳ). */
-export function fetchProducts({ sectorCode = 'ALL', regionCode = '', era = 'ALL', q = '', verdict = 'ALL' } = {}) {
+export function fetchProducts({ sectorCode = 'ALL', regionCode = '', era = 'ALL', q = '', verdict = 'ALL' } = {}, options = {}) {
   const params = new URLSearchParams();
   if (sectorCode && sectorCode !== 'ALL') params.set('sectorCode', sectorCode);
   if (regionCode && regionCode !== 'ALL') params.set('regionCode', regionCode);
   if (era && era !== 'ALL') params.set('era', era);
   if (q && q.trim()) params.set('q', q.trim());
   if (verdict && verdict !== 'ALL') params.set('verdict', verdict);
-  return requestJson(`/products?${params.toString()}`);
+  return requestJson(`/products?${params.toString()}`, options);
 }
 
 /** Lấy chi tiết một sản phẩm theo mã định danh Code. */
@@ -166,13 +166,13 @@ export function fetchProductByCode(code) {
 }
 
 /** Lấy hồ sơ chi tiết địa bàn gồm sản phẩm chủ lực (topProducts) và chỉ số ngành. */
-export function fetchRegionDetail(geoCode, year = 2026) {
-  return requestJson(`/regions/${encodeURIComponent(geoCode)}/detail?year=${year}`);
+export function fetchRegionDetail(geoCode, year = 2026, options = {}) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/detail?year=${year}`, options);
 }
 
 /** Lấy hồ sơ 8 nhóm ngành, 28 phân ngành, chuyển đổi & dòng chảy xuất/nhập riêng của địa bàn. */
-export function fetchRegionIndustries(geoCode, year = 2026) {
-  return requestJson(`/regions/${encodeURIComponent(geoCode)}/industries?year=${year}`);
+export function fetchRegionIndustries(geoCode, year = 2026, options = {}) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/industries?year=${year}`, options);
 }
 
 /** Lấy snapshot dữ liệu thời gian thực (FX, Web3 Global Watch, Tin tức Kinh tế). */
@@ -186,8 +186,8 @@ export function refreshRealtimeSnapshot() {
 }
 
 /** Lấy thông số tổng quan hệ thống (/api/v1/health). */
-export function fetchHealth() {
-  return requestJson('/health');
+export function fetchHealth(options = {}) {
+  return requestJson('/health', options);
 }
 
 /** Lấy bộ chỉ số của 8 nhóm ngành tại một địa bàn và năm xác định. */
@@ -195,17 +195,17 @@ export function fetchSectorMetrics(geoCode, year = 2026) {
   return requestJson(`/flows/metrics?geoCode=${encodeURIComponent(geoCode)}&year=${year}`);
 }
 
-/** Lấy cấu hình MapTiler HD từ biến môi trường máy chủ (không hardcode key). */
-export function fetchMapConfig() {
-  return requestJson('/map/config');
+/** Lấy cấu hình MapTiler HD từ máy chủ (không lộ khóa API). */
+export function fetchMapConfig(options = {}) {
+  return requestJson('/map/config', options);
 }
 
 /** Lấy hồ sơ Chu kỳ Ngành 4 Giai đoạn, Tỷ lệ chuyển đổi (%) & Dữ liệu Sankey cho 1 địa bàn. */
-export function fetchRegionLifecycle(geoCode, year = 2026) {
-  return requestJson(`/regions/${encodeURIComponent(geoCode)}/lifecycle?year=${year}`);
+export function fetchRegionLifecycle(geoCode, year = 2026, options = {}) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/lifecycle?year=${year}`, options);
 }
 
 /** Lấy tóm tắt Chu kỳ & Tỷ lệ chuyển đổi của Toàn cầu và toàn bộ 46+ quốc gia. */
-export function fetchLifecycleSummary(year = 2026) {
-  return requestJson(`/regions/lifecycle-summary?year=${year}`);
+export function fetchLifecycleSummary(year = 2026, options = {}) {
+  return requestJson(`/regions/lifecycle-summary?year=${year}`, options);
 }

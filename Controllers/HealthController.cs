@@ -68,6 +68,7 @@ public class HealthController : ControllerBase
                 seedReady = false,
                 provider,
                 geoNodes = 0,
+                countries = 0,
                 vietnamWards = 0,
                 flowEdges = 0,
                 annualMetrics = 0,

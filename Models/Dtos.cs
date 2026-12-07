@@ -767,13 +767,13 @@ public class RealtimeSnapshotDto
 }
 
 /// <summary>
-/// Cấu hình bản đồ nền phía máy chủ (đọc MAPTILER_API_KEY từ biến môi trường, không lưu cứng khóa).
+/// Cấu hình bản đồ nền phía máy chủ (chỉ trả cờ trạng thái và đường dẫn proxy, tuyệt đối không lộ khóa API ra trình duyệt).
 /// </summary>
 public class MapConfigDto
 {
     public bool HasMapTiler { get; set; }
-    public string MapTilerKey { get; set; } = string.Empty;
     public string DefaultStyle { get; set; } = "esri-dark";
+    public string TileProxyPrefix { get; set; } = "/api/v1/map/tiles";
 }
 
 /// <summary>

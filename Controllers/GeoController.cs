@@ -13,11 +13,23 @@ namespace MacroFlowAtlas.Controllers;
 [Route("api/v1/geo")]
 public class GeoController : ControllerBase
 {
+    private const int MaxMapTileBytes = 1024 * 1024;
+
+    private static readonly HashSet<string> AllowedMapTilerStyles = new(StringComparer.Ordinal)
+    {
+        "dataviz-dark",
+        "hybrid",
+        "ocean",
+        "streets-v2-dark",
+        "backdrop"
+    };
+
     private readonly IGeoHierarchyService _geoService;
     private readonly IProductCatalogService _productService;
     private readonly IMacroFlowService _flowService;
     private readonly IIndustryLifecycleService _lifecycleService;
     private readonly AppDbContext _db;
+    private readonly IHttpClientFactory? _httpClientFactory;
 
     /// <summary>Khởi tạo GeoController.</summary>
     public GeoController(
@@ -25,19 +37,22 @@ public class GeoController : ControllerBase
         IProductCatalogService productService,
         IMacroFlowService flowService,
         IIndustryLifecycleService lifecycleService,
-        AppDbContext db)
+        AppDbContext db,
+        IHttpClientFactory? httpClientFactory = null)
     {
         _geoService = geoService;
         _productService = productService;
         _flowService = flowService;
         _lifecycleService = lifecycleService;
         _db = db;
+        _httpClientFactory = httpClientFactory;
     }
 
     /// <summary>
-    /// Trả cấu hình bản đồ nền từ biến môi trường MAPTILER_API_KEY (tuyệt đối không lưu cứng key trong mã nguồn).
+    /// Trả trạng thái cấu hình bản đồ nền từ máy chủ (tuyệt đối không trả MAPTILER_API_KEY thô ra trình duyệt).
     /// </summary>
     [HttpGet("/api/v1/map/config")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult GetMapConfig()
     {
         var key = Environment.GetEnvironmentVariable("MAPTILER_API_KEY")?.Trim() ?? string.Empty;
@@ -45,9 +60,97 @@ public class GeoController : ControllerBase
         return Ok(new MapConfigDto
         {
             HasMapTiler = hasKey,
-            MapTilerKey = hasKey ? key : string.Empty,
-            DefaultStyle = hasKey ? "maptiler-dataviz-dark" : "esri-dark"
+            DefaultStyle = hasKey ? "maptiler-dataviz-dark" : "esri-dark",
+            TileProxyPrefix = "/api/v1/map/tiles"
         });
+    }
+
+    /// <summary>
+    /// Proxy raster tile @2x MapTiler qua máy chủ để giữ bí mật MAPTILER_API_KEY.
+    /// </summary>
+    [HttpGet("/api/v1/map/tiles/{style}/{z:int}/{x:int}/{y:int}")]
+    public async Task<IActionResult> GetMapTile(string style, int z, int x, int y, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(style) || !AllowedMapTilerStyles.Contains(style))
+        {
+            return BadRequest(new { message = "Style bản đồ không nằm trong danh sách cho phép." });
+        }
+
+        if (z < 0 || z > 18)
+        {
+            return BadRequest(new { message = "Mức zoom phải nằm trong khoảng 0..18." });
+        }
+
+        var maxCoord = 1 << z;
+        if (x < 0 || y < 0 || x >= maxCoord || y >= maxCoord)
+        {
+            return BadRequest(new { message = "Tọa độ tile (x, y) vượt quá phạm vi của mức zoom." });
+        }
+
+        var key = Environment.GetEnvironmentVariable("MAPTILER_API_KEY")?.Trim();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return NotFound(new { message = "Máy chủ chưa cấu hình MAPTILER_API_KEY." });
+        }
+
+        if (_httpClientFactory == null)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Tile proxy HTTP client chưa sẵn sàng." });
+        }
+
+        var upstreamUrl = $"https://api.maptiler.com/maps/{style}/256/{z}/{x}/{y}@2x.png?key={Uri.EscapeDataString(key)}";
+        var client = _httpClientFactory.CreateClient("MapTilerTiles");
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+        try
+        {
+            using var resp = await client.GetAsync(upstreamUrl, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return StatusCode((int)resp.StatusCode);
+            }
+
+            if (resp.Content.Headers.ContentLength is > MaxMapTileBytes)
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, new { message = "Kích thước tile vượt quá giới hạn 1 MB." });
+            }
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(timeoutCts.Token);
+            using var ms = new MemoryStream();
+            var buffer = new byte[16384];
+            int totalBytes = 0;
+            int bytesRead;
+            while ((bytesRead = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), timeoutCts.Token)) > 0)
+            {
+                totalBytes += bytesRead;
+                if (totalBytes > MaxMapTileBytes)
+                {
+                    return StatusCode(StatusCodes.Status502BadGateway, new { message = "Kích thước tile vượt quá giới hạn 1 MB." });
+                }
+                ms.Write(buffer, 0, bytesRead);
+            }
+
+            var contentType = resp.Content.Headers.ContentType?.MediaType;
+            if (string.IsNullOrWhiteSpace(contentType) || !contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            {
+                contentType = "image/png";
+            }
+
+            if (Response != null)
+            {
+                Response.Headers["Cache-Control"] = "public, max-age=86400";
+            }
+            return File(ms.ToArray(), contentType);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status504GatewayTimeout, new { message = "Hết thời gian chờ phản hồi tile từ MapTiler." });
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { message = "Không thể kết nối tới máy chủ tile MapTiler." });
+        }
     }
 
     /// <summary>Lấy danh sách nút địa lý theo cấp hành chính, địa bàn cha hoặc vùng nhìn bản đồ.</summary>

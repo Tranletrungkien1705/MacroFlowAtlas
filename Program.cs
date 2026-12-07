@@ -57,6 +57,12 @@ builder.Services.AddHttpClient("RealtimeFeed", client =>
     client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/3.0");
 });
 
+builder.Services.AddHttpClient("MapTilerTiles", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/4.0");
+});
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -179,7 +185,7 @@ public partial class Program
         "vinacore-portal.pages.dev"
     };
 
-    /// <summary>Kiểm tra origin hợp lệ cho CORS (allowlist tên miền chính thức, *.pages.dev, localhost/127.0.0.1 và CORS_ORIGINS).</summary>
+    /// <summary>Kiểm tra origin hợp lệ cho CORS (allowlist tên miền chính thức, localhost/127.0.0.1 và CORS_ORIGINS).</summary>
     public static bool IsAllowedCorsOrigin(string? origin, string? extraOriginsCsv = null)
     {
         if (string.IsNullOrWhiteSpace(origin)) return false;
@@ -212,7 +218,6 @@ public partial class Program
             return false;
         }
 
-        return AllowedCorsHosts.Contains(uri.Host) ||
-               uri.Host.EndsWith(".pages.dev", StringComparison.OrdinalIgnoreCase);
+        return AllowedCorsHosts.Contains(uri.Host);
     }
 }

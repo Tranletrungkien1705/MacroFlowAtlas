@@ -137,6 +137,10 @@ function sanitizeHexColor(color) {
     : '#38bdf8';
 }
 
+function isAbortError(err) {
+  return err?.name === 'AbortError';
+}
+
 /**
  * Thành phần gốc MacroFlow Atlas v2:
  * - Bản đồ Vệ tinh Trái Đất mặc định + Bộ chuyển đổi đa lớp bản đồ miễn phí + API Key Free
@@ -150,12 +154,18 @@ export default function App() {
   const tileGroupRef = useRef(null);
   const markerLayerRef = useRef(null);
   const toastTimerRef = useRef(null);
+  const modalLifecycleAbortRef = useRef(null);
 
   const [mapReady, setMapReady] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(2);
 
-  // Basemap state v4: ưu tiên MapTiler HD khi máy chủ cấu hình MAPTILER_API_KEY, fallback Esri 0-key
-  const [serverMapConfig, setServerMapConfig] = useState({ hasMapTiler: false, mapTilerKey: '', defaultStyle: 'esri-dark' });
+  // Basemap state v4: ưu tiên MapTiler HD qua proxy máy chủ khi có MAPTILER_API_KEY, fallback Esri 0-key
+  const [serverMapConfig, setServerMapConfig] = useState({
+    hasMapTiler: false,
+    defaultStyle: 'esri-dark',
+    tileProxyPrefix: '/api/v1/map/tiles'
+  });
+  const [seedReady, setSeedReady] = useState(false);
   const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, ''));
   const [customProvider, setCustomProvider] = useState(() => readStorage(STORAGE_CUSTOM_PROVIDER, 'openfreemap'));
   const [customApiKey, setCustomApiKey] = useState(() => readStorage(STORAGE_CUSTOM_KEY, ''));
@@ -277,6 +287,7 @@ export default function App() {
 
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      modalLifecycleAbortRef.current?.abort();
       if (window.__macroflowMap === map) {
         delete window.__macroflowMap;
       }
@@ -286,10 +297,11 @@ export default function App() {
     };
   }, []);
 
-  // 1b. Tải cấu hình MapTiler HD từ máy chủ & cập nhật lớp bản đồ nền
+  // 1b. Tải cấu hình MapTiler HD từ máy chủ & cập nhật lớp bản đồ nền (không lộ khóa API)
   useEffect(() => {
     let cancelled = false;
-    fetchMapConfig()
+    const controller = new AbortController();
+    fetchMapConfig({ signal: controller.signal })
       .then((cfg) => {
         if (cancelled || !cfg) return;
         setServerMapConfig(cfg);
@@ -298,33 +310,41 @@ export default function App() {
           setBasemapId(cfg.defaultStyle || (cfg.hasMapTiler ? 'maptiler-dataviz-dark' : 'esri-dark'));
         }
       })
-      .catch(() => {
-        if (!cancelled && !readStorage(STORAGE_BASEMAP_ID, '')) {
+      .catch((err) => {
+        if (cancelled || isAbortError(err)) return;
+        if (!readStorage(STORAGE_BASEMAP_ID, '')) {
           setBasemapId('esri-dark');
         }
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
-  const effectiveMapTilerKey = useMemo(() => {
-    if (serverMapConfig?.mapTilerKey) return serverMapConfig.mapTilerKey;
-    if (customProvider === 'maptiler_dark' || customProvider === 'maptiler_hybrid') {
-      return customApiKey || '';
-    }
-    return '';
-  }, [serverMapConfig, customProvider, customApiKey]);
+  const hasCustomMapTiler = useMemo(() => {
+    return (customProvider === 'maptiler_dark' || customProvider === 'maptiler_hybrid') &&
+      Boolean((customApiKey || '').trim());
+  }, [customProvider, customApiKey]);
+
+  const hasAnyMapTiler = Boolean(serverMapConfig?.hasMapTiler) || hasCustomMapTiler;
 
   const availableBasemaps = useMemo(
-    () => getAvailableBasemaps(effectiveMapTilerKey),
-    [effectiveMapTilerKey]
+    () => getAvailableBasemaps(hasAnyMapTiler),
+    [hasAnyMapTiler]
   );
 
-  const effectiveBasemapId = basemapId || (effectiveMapTilerKey ? 'maptiler-dataviz-dark' : 'esri-dark');
+  const effectiveBasemapId = basemapId || (hasAnyMapTiler ? 'maptiler-dataviz-dark' : 'esri-dark');
 
   const resolvedBasemap = useMemo(
-    () => resolveBasemapLayers(effectiveBasemapId, customProvider, customApiKey, serverMapConfig?.mapTilerKey || ''),
+    () =>
+      resolveBasemapLayers(
+        effectiveBasemapId,
+        customProvider,
+        customApiKey,
+        Boolean(serverMapConfig?.hasMapTiler),
+        serverMapConfig?.tileProxyPrefix || '/api/v1/map/tiles'
+      ),
     [effectiveBasemapId, customProvider, customApiKey, serverMapConfig]
   );
 
@@ -345,102 +365,156 @@ export default function App() {
   }, [basemapId, resolvedBasemap]);
 
   // 2. Tải dữ liệu khởi tạo (GeoNodes, Sectors, SubIndustries, Products, Health, Scanner)
-  // Nếu Neon PostgreSQL đang seed nền (dữ liệu rỗng hoặc health=initializing), tự thử lại 1 lần sau 2.5s
+  // Nếu Neon PostgreSQL đang seed nền (!seedReady), poll /api/v1/health mỗi 2s (tối đa 15 lần) rồi kích hoạt nạp lại đồng bộ
   useEffect(() => {
     let cancelled = false;
-    let retryTimer = null;
+    let pollTimer = null;
+    let activeController = new AbortController();
 
-    const loadInitial = (allowRetry) => {
+    const loadInitial = (signal) =>
       Promise.all([
-        fetchGeoNodes(),
-        fetchSectors(),
-        fetchSubIndustries(),
-        fetchProducts(),
-        fetchScannerLogs(),
-        fetchScannerStatus().catch(() => null),
-        fetchHealth().catch(() => null)
-      ])
-        .then(([nodesData, sectorsData, subsData, prodData, logsData, statusData, healthData]) => {
-          if (cancelled) return;
-          setAllNodes(nodesData);
-          setSectors(sectorsData);
-          setSubIndustries(subsData);
-          setAllProducts(prodData?.items || []);
-          setProductsCatalog(prodData);
-          setScannerLogs(logsData);
-          if (statusData) setScannerStatus(statusData);
-          if (healthData) setHealthStats(healthData);
+        fetchGeoNodes({}, { signal }),
+        fetchSectors({ signal }),
+        fetchSubIndustries(null, { signal }),
+        fetchProducts({}, { signal }),
+        fetchScannerLogs({ signal }),
+        fetchScannerStatus({ signal }).catch((err) => (isAbortError(err) ? Promise.reject(err) : null)),
+        fetchHealth({ signal }).catch((err) => (isAbortError(err) ? Promise.reject(err) : null))
+      ]).then(([nodesData, sectorsData, subsData, prodData, logsData, statusData, healthData]) => {
+        if (cancelled) return null;
+        setAllNodes(nodesData);
+        setSectors(sectorsData);
+        setSubIndustries(subsData);
+        setAllProducts(prodData?.items || []);
+        setProductsCatalog(prodData);
+        setScannerLogs(logsData);
+        if (statusData) setScannerStatus(statusData);
+        if (healthData) setHealthStats(healthData);
+        return healthData;
+      });
 
-          const stillSeeding =
-            !nodesData?.length ||
-            !(prodData?.items?.length) ||
-            healthData?.status === 'initializing';
-
-          if (allowRetry && stillSeeding) {
-            retryTimer = setTimeout(() => {
-              if (!cancelled) loadInitial(false);
-            }, 2500);
-          }
-        })
-        .catch((err) => {
+    const scheduleHealthPoll = (attempt) => {
+      if (cancelled || attempt >= 15) return;
+      pollTimer = setTimeout(async () => {
+        if (cancelled) return;
+        const pollCtrl = new AbortController();
+        activeController = pollCtrl;
+        try {
+          const health = await fetchHealth({ signal: pollCtrl.signal });
           if (cancelled) return;
-          if (allowRetry) {
-            retryTimer = setTimeout(() => {
-              if (!cancelled) loadInitial(false);
-            }, 2500);
-          } else {
-            showToast(`Lỗi khởi tạo dữ liệu: ${err.message}`);
+          if (health) setHealthStats(health);
+          if (health?.seedReady) {
+            const reloadCtrl = new AbortController();
+            activeController = reloadCtrl;
+            await loadInitial(reloadCtrl.signal).catch((err) => {
+              if (!cancelled && !isAbortError(err)) {
+                showToast(`Lỗi nạp dữ liệu sau khi khởi tạo DB: ${err.message}`);
+              }
+            });
+            if (!cancelled) setSeedReady(true);
+            return;
           }
-        });
+        } catch (err) {
+          if (cancelled || isAbortError(err)) return;
+        }
+        scheduleHealthPoll(attempt + 1);
+      }, 2000);
     };
 
-    loadInitial(true);
+    loadInitial(activeController.signal)
+      .then((healthData) => {
+        if (cancelled) return;
+        if (healthData?.seedReady) {
+          setSeedReady(true);
+        } else {
+          scheduleHealthPoll(0);
+        }
+      })
+      .catch((err) => {
+        if (cancelled || isAbortError(err)) return;
+        scheduleHealthPoll(0);
+      });
 
     return () => {
       cancelled = true;
-      if (retryTimer) clearTimeout(retryTimer);
+      if (pollTimer) clearTimeout(pollTimer);
+      activeController.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 2b. Lọc danh mục sản phẩm theo ngành, từ khóa và khuyến nghị
   useEffect(() => {
-    fetchProducts({
-      sectorCode: activeSector,
-      q: productFilters.q,
-      verdict: productFilters.verdict
-    })
-      .then((res) => setProductsCatalog(res))
-      .catch((err) => showToast(`Lỗi lọc sản phẩm: ${err.message}`));
+    let cancelled = false;
+    const controller = new AbortController();
+    fetchProducts(
+      {
+        sectorCode: activeSector,
+        q: productFilters.q,
+        verdict: productFilters.verdict
+      },
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        if (!cancelled) setProductsCatalog(res);
+      })
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) showToast(`Lỗi lọc sản phẩm: ${err.message}`);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [activeSector, productFilters]);
 
   // 3. Tải breadcrumb, nút con, chi tiết sản phẩm, hồ sơ 8 ngành + 28 phân ngành & Chu kỳ chuyển đổi 4 giai đoạn
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const opts = { signal: controller.signal };
     Promise.all([
-      fetchBreadcrumb(selectedGeoCode).catch(() => []),
-      fetchGeoNodes({ parentCode: selectedGeoCode }).catch(() => []),
-      fetchRegionDetail(selectedGeoCode, year).catch(() => null),
-      fetchRegionIndustries(selectedGeoCode, year).catch(() => null),
-      fetchRegionLifecycle(selectedGeoCode, year).catch(() => null)
-    ]).then(([crumb, children, detail, indData, lifeData]) => {
-      setBreadcrumb(crumb);
-      setChildNodes(children);
-      setRegionDetail(detail);
-      setRegionIndustries(indData);
-      setRegionLifecycle(lifeData);
-    });
-  }, [selectedGeoCode, year]);
+      fetchBreadcrumb(selectedGeoCode, opts).catch((err) => (isAbortError(err) ? Promise.reject(err) : [])),
+      fetchGeoNodes({ parentCode: selectedGeoCode }, opts).catch((err) => (isAbortError(err) ? Promise.reject(err) : [])),
+      fetchRegionDetail(selectedGeoCode, year, opts).catch((err) => (isAbortError(err) ? Promise.reject(err) : null)),
+      fetchRegionIndustries(selectedGeoCode, year, opts).catch((err) => (isAbortError(err) ? Promise.reject(err) : null)),
+      fetchRegionLifecycle(selectedGeoCode, year, opts).catch((err) => (isAbortError(err) ? Promise.reject(err) : null))
+    ])
+      .then(([crumb, children, detail, indData, lifeData]) => {
+        if (cancelled) return;
+        setBreadcrumb(crumb);
+        setChildNodes(children);
+        setRegionDetail(detail);
+        setRegionIndustries(indData);
+        setRegionLifecycle(lifeData);
+      })
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) {
+          // Bỏ qua lỗi cục bộ khi DB đang khởi tạo
+        }
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [selectedGeoCode, year, seedReady]);
 
   // 3a. Tải bảng tóm tắt Chu kỳ & Tỷ lệ chuyển đổi 46+ quốc gia cho nhãn bản đồ & Ma trận
   useEffect(() => {
-    fetchLifecycleSummary(year)
+    let cancelled = false;
+    const controller = new AbortController();
+    fetchLifecycleSummary(year, { signal: controller.signal })
       .then((rows) => {
-        if (Array.isArray(rows)) setLifecycleSummaries(rows);
+        if (!cancelled && Array.isArray(rows)) setLifecycleSummaries(rows);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (cancelled || isAbortError(err)) return;
         // Giữ nguyên danh sách trước đó nếu mạng tạm thời gián đoạn
       });
-  }, [year]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [year, seedReady]);
 
   // 3b. Kết nối SignalR Real-time Hub (/hubs/macro-live) + fallback snapshot tức thì
   useEffect(() => {
@@ -498,69 +572,99 @@ export default function App() {
   // 4. Tải luồng dòng chảy từ DB server (kèm featuredProducts)
   const displayLevel = resolveLevelFromZoom(zoomLevel);
 
-  const reloadFlows = async () => {
+  const reloadFlows = async (signal) => {
     try {
       const parentHint =
         displayLevel >= 3 && selectedGeoCode.startsWith('VN') ? selectedGeoCode : null;
-      const data = await fetchFlows({
-        year,
-        sector: activeSector,
-        level: displayLevel,
-        parentCode: parentHint,
-        subIndustry: activeSubIndustry
-      });
-      setFlows(data);
+      const data = await fetchFlows(
+        {
+          year,
+          sector: activeSector,
+          level: displayLevel,
+          parentCode: parentHint,
+          subIndustry: activeSubIndustry
+        },
+        signal ? { signal } : {}
+      );
+      if (!signal?.aborted) setFlows(data);
     } catch (err) {
-      showToast(`Lỗi tải luồng: ${err.message}`);
+      if (!isAbortError(err)) showToast(`Lỗi tải luồng: ${err.message}`);
     }
   };
 
   useEffect(() => {
-    reloadFlows();
+    const controller = new AbortController();
+    reloadFlows(controller.signal);
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, activeSector, activeSubIndustry, displayLevel, selectedGeoCode]);
+  }, [year, activeSector, activeSubIndustry, displayLevel, selectedGeoCode, seedReady]);
 
   // 5. Tải phân tích Dịch vụ, Dự báo 10 năm, Cố vấn Đầu tư & Sự kiện lịch sử
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const opts = { signal: controller.signal };
     const forecastSector = activeSector === 'ALL' ? 'SERVICES' : activeSector;
     Promise.all([
-      fetchServiceAnalysis(selectedGeoCode, year),
-      fetchForecastSeries(selectedGeoCode, forecastSector, scenario),
-      fetchInvestmentAdvice(selectedGeoCode, year, scenario),
-      fetchMacroEvents({ year, geoCode: selectedGeoCode })
+      fetchServiceAnalysis(selectedGeoCode, year, opts),
+      fetchForecastSeries(selectedGeoCode, forecastSector, scenario, opts),
+      fetchInvestmentAdvice(selectedGeoCode, year, scenario, opts),
+      fetchMacroEvents({ year, geoCode: selectedGeoCode }, opts)
     ])
       .then(([svcData, fcData, advData, evData]) => {
+        if (cancelled) return;
         setAnalysis(svcData);
         setForecast(fcData);
         setInvestmentAdvice(advData);
         setEvents(evData);
       })
-      .catch((err) => showToast(`Lỗi phân tích: ${err.message}`));
-  }, [selectedGeoCode, year, activeSector, scenario]);
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) showToast(`Lỗi phân tích: ${err.message}`);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [selectedGeoCode, year, activeSector, scenario, seedReady]);
 
   // 6. Tải chuyển đổi ngành
   useEffect(() => {
-    fetchTransitions(transitionFilters)
-      .then(setTransitions)
-      .catch((err) => showToast(`Lỗi tải chuyển đổi ngành: ${err.message}`));
+    let cancelled = false;
+    const controller = new AbortController();
+    fetchTransitions(transitionFilters, { signal: controller.signal })
+      .then((res) => {
+        if (!cancelled) setTransitions(res);
+      })
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) showToast(`Lỗi tải chuyển đổi ngành: ${err.message}`);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [transitionFilters]);
 
   // 7. Tải kho hồ sơ tri thức
-  const reloadDossiers = async () => {
+  const reloadDossiers = async (signal) => {
     try {
-      const data = await fetchKnowledgeDossiers({
-        pillar: knowledgeFilters.pillar,
-        geoCode: 'ALL',
-        q: knowledgeFilters.query
-      });
-      setDossierResponse(data);
+      const data = await fetchKnowledgeDossiers(
+        {
+          pillar: knowledgeFilters.pillar,
+          geoCode: 'ALL',
+          q: knowledgeFilters.query
+        },
+        signal ? { signal } : {}
+      );
+      if (!signal?.aborted) setDossierResponse(data);
     } catch (err) {
-      showToast(`Lỗi tải kho tri thức: ${err.message}`);
+      if (!isAbortError(err)) showToast(`Lỗi tải kho tri thức: ${err.message}`);
     }
   };
 
   useEffect(() => {
-    reloadDossiers();
+    const controller = new AbortController();
+    reloadDossiers(controller.signal);
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [knowledgeFilters]);
 
@@ -899,11 +1003,18 @@ export default function App() {
   };
 
   const handleInspectGeoInModal = async (code) => {
+    modalLifecycleAbortRef.current?.abort();
+    const controller = new AbortController();
+    modalLifecycleAbortRef.current = controller;
     try {
-      const data = await fetchRegionLifecycle(code, year);
-      if (data) setMatrixModalLifecycle(data);
+      const data = await fetchRegionLifecycle(code, year, { signal: controller.signal });
+      if (!controller.signal.aborted && data) {
+        setMatrixModalLifecycle(data);
+      }
     } catch (err) {
-      showToast(`Lỗi tải Sankey ${code}: ${err.message}`);
+      if (!isAbortError(err)) {
+        showToast(`Lỗi tải Sankey ${code}: ${err.message}`);
+      }
     }
   };
 
