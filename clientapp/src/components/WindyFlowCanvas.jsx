@@ -15,7 +15,87 @@ export const SECTOR_COLORS = {
 };
 
 export const OUTBOUND_COLOR = '#f59e0b'; // Cam: Xuất khẩu / Dòng đi
-export const INBOUND_COLOR = '#10b981';  // Xanh ngọc: Nhập khẩu / Vốn vào
+export const INBOUND_COLOR = '#10b981';  // Xanh ngọc: Nhập khẩu / Vốn FDI vào
+export const DOMESTIC_COLOR = '#38bdf8'; // Xanh da trời: Kết nối nội địa
+
+const GLOBAL_HUB_ORDER = ['US', 'CN', 'DE', 'GB', 'JP', 'KR', 'SG', 'RU', 'AE', 'IN', 'VN', 'BR', 'AU'];
+
+const FLOW_TYPE_OPTIONS = [
+  { code: 'ALL', label: 'Tất cả' },
+  { code: 'FDI_CAPITAL', label: 'Vốn FDI & Đầu tư' },
+  { code: 'INFRASTRUCTURE', label: 'Hạ tầng & KCN' },
+  { code: 'TECH_AI', label: 'Chip & AI' },
+  { code: 'TRADE_GOODS', label: 'Thương mại' }
+];
+
+function FlowTypeIcon({ code }) {
+  switch (code) {
+    case 'FDI_CAPITAL':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 1.5 2.5 2 2.5 2s2.5.5 2.5 2a2.5 2.5 0 0 1-5 0" />
+          <path d="M12 6v12" />
+        </svg>
+      );
+    case 'INFRASTRUCTURE':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 20h18" />
+          <path d="M6 20V8l6-4 6 4v12" />
+          <path d="M10 20v-5h4v5" />
+        </svg>
+      );
+    case 'TECH_AI':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="10" rx="2" />
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+        </svg>
+      );
+    case 'TRADE_GOODS':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 7h13l5 5v5h-3" />
+          <circle cx="7.5" cy="17.5" r="2.5" />
+          <circle cx="16.5" cy="17.5" r="2.5" />
+          <path d="M3 7v10h2" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+        </svg>
+      );
+  }
+}
+
+function isGeoMatch(code, sel) {
+  if (!code || !sel) return false;
+  const c = code.toUpperCase();
+  const s = sel.toUpperCase();
+  return c === s || c.startsWith(`${s}-`);
+}
+
+function classifyEdgeDirection(edge, sel) {
+  if (!sel || sel === 'WORLD' || sel.startsWith('REG-')) {
+    return { matches: false, isOutbound: false, isInbound: false, isDomestic: false };
+  }
+  const srcMatch = isGeoMatch(edge.sourceGeoCode, sel);
+  const tgtMatch = isGeoMatch(edge.targetGeoCode, sel);
+  if (srcMatch && tgtMatch) {
+    return { matches: true, isOutbound: false, isInbound: false, isDomestic: true };
+  }
+  if (srcMatch) {
+    return { matches: true, isOutbound: true, isInbound: false, isDomestic: false };
+  }
+  if (tgtMatch) {
+    return { matches: true, isOutbound: false, isInbound: true, isDomestic: false };
+  }
+  return { matches: false, isOutbound: false, isInbound: false, isDomestic: false };
+}
 
 const WIND_COUNT = 1400;
 const FIELD_COLS = 48;
@@ -150,6 +230,8 @@ export default function WindyFlowCanvas({
   map,
   flows,
   activeSector,
+  flowTypeFilter = 'ALL',
+  onFlowTypeChange,
   selectedGeoCode,
   selectedProduct,
   allNodes = [],
@@ -220,14 +302,75 @@ export default function WindyFlowCanvas({
     );
     const sel = (selectedGeoCode || 'WORLD').toUpperCase();
     if (sel === 'WORLD' || sel.startsWith('REG-')) {
-      return list.slice(0, 32);
+      const picked = [];
+      const seenIds = new Set();
+
+      // Đảm bảo đa cực cân bằng trên góc nhìn Toàn cầu: tối đa 4 luồng xuất mạnh nhất mỗi đầu mối lớn (Mỹ, Trung Quốc, Đức, VN...)
+      for (const hub of GLOBAL_HUB_ORDER) {
+        let countForHub = 0;
+        for (const edge of list) {
+          if (countForHub >= 4 || picked.length >= 48) break;
+          if (seenIds.has(edge.id)) continue;
+          if (edge.sourceGeoCode?.toUpperCase() === hub) {
+            picked.push(edge);
+            seenIds.add(edge.id);
+            countForHub += 1;
+          }
+        }
+      }
+
+      for (const edge of list) {
+        if (picked.length >= 48) break;
+        if (!seenIds.has(edge.id)) {
+          picked.push(edge);
+          seenIds.add(edge.id);
+        }
+      }
+
+      return picked;
     }
 
-    const connected = list.filter(
-      (e) => e.sourceGeoCode?.toUpperCase() === sel || e.targetGeoCode?.toUpperCase() === sel
-    );
+    const connectedAll = list.filter((e) => classifyEdgeDirection(e, sel).matches);
+    const maxFocusEdges = 64;
+    let connected = connectedAll;
+    if (connectedAll.length > maxFocusEdges) {
+      const outEdges = [];
+      const inEdges = [];
+      const domEdges = [];
+      for (const edge of connectedAll) {
+        const dir = classifyEdgeDirection(edge, sel);
+        if (dir.isDomestic) domEdges.push(edge);
+        else if (dir.isOutbound) outEdges.push(edge);
+        else if (dir.isInbound) inEdges.push(edge);
+      }
+
+      // Ưu tiên phủ ít nhất 1 luồng FDI ngoại đầu bảng cho MỌI tỉnh/đích con khác nhau (tránh bỏ sót các tỉnh FDI như VN-VT, VN-LA, VN-DN, VN-CT, VN-KH)
+      const balanced = [];
+      const seen = new Set();
+      const coveredTargets = new Set();
+      for (const edge of inEdges) {
+        const tgtKey = (edge.targetGeoCode || '').toUpperCase();
+        if (tgtKey && !coveredTargets.has(tgtKey) && balanced.length < maxFocusEdges) {
+          balanced.push(edge);
+          seen.add(edge.id);
+          coveredTargets.add(tgtKey);
+        }
+      }
+
+      const maxLen = Math.max(outEdges.length, inEdges.length, domEdges.length);
+      for (let i = 0; i < maxLen && balanced.length < maxFocusEdges; i++) {
+        for (const bucket of [inEdges, outEdges, domEdges]) {
+          if (i < bucket.length && balanced.length < maxFocusEdges && !seen.has(bucket[i].id)) {
+            balanced.push(bucket[i]);
+            seen.add(bucket[i].id);
+          }
+        }
+      }
+      connected = balanced;
+    }
+
     const connectedIds = new Set(connected.map((e) => e.id));
-    const background = list.filter((e) => !connectedIds.has(e.id)).slice(0, 22);
+    const background = list.filter((e) => !connectedIds.has(e.id)).slice(0, 18);
     return [...background, ...connected];
   }, [flows, selectedGeoCode]);
 
@@ -250,29 +393,86 @@ export default function WindyFlowCanvas({
     const minX = Math.min(width * 0.42, safeLeft);
     const maxX = Math.max(minX + 160, width - safeRight);
     const minY = 98;
-    const maxY = Math.max(180, height - 132);
+    const maxY = Math.max(180, height - 138);
 
     const candidates = isFocusCountry
-      ? currentFlows.filter(
-          (e) => e.sourceGeoCode?.toUpperCase() === sel || e.targetGeoCode?.toUpperCase() === sel
-        )
+      ? currentFlows.filter((e) => classifyEdgeDirection(e, sel).matches)
       : currentFlows;
 
-    const ranked = [...candidates].sort(
+    const sortedCandidates = [...candidates].sort(
       (a, b) => (b.volumeBillionUsd || 0) - (a.volumeBillionUsd || 0)
     );
 
+    // Đan xen các nhóm hướng (Xuất đi / Vào FDI / Nội địa) và khử trùng theo cặp nguồn->đích để nhãn rõ ràng, cân bằng
+    let ranked = sortedCandidates;
+    if (isFocusCountry && sortedCandidates.length > 1) {
+      const inboundBucket = [];
+      const outboundBucket = [];
+      const domesticBucket = [];
+      for (const edge of sortedCandidates) {
+        const dir = classifyEdgeDirection(edge, sel);
+        if (dir.isInbound) inboundBucket.push(edge);
+        else if (dir.isOutbound) outboundBucket.push(edge);
+        else if (dir.isDomestic) domesticBucket.push(edge);
+      }
+      const interleaved = [];
+      const isVietnamFocus = sel === 'VN' || sel.startsWith('VN-');
+      const orderedBuckets = isVietnamFocus
+        ? [inboundBucket, domesticBucket, outboundBucket]
+        : [outboundBucket, inboundBucket, domesticBucket];
+      const maxLen = Math.max(inboundBucket.length, outboundBucket.length, domesticBucket.length);
+      for (let i = 0; i < maxLen; i++) {
+        for (const bucket of orderedBuckets) {
+          if (i < bucket.length) interleaved.push(bucket[i]);
+        }
+      }
+      ranked = interleaved;
+    } else if (!isFocusCountry && sortedCandidates.length > 1) {
+      const hubBuckets = GLOBAL_HUB_ORDER.map((hub) =>
+        sortedCandidates.filter((e) => e.sourceGeoCode?.toUpperCase() === hub)
+      );
+      const interleaved = [];
+      const seen = new Set();
+      const maxLen = Math.max(0, ...hubBuckets.map((b) => b.length));
+      for (let i = 0; i < maxLen; i++) {
+        for (const bucket of hubBuckets) {
+          if (i < bucket.length && !seen.has(bucket[i].id)) {
+            interleaved.push(bucket[i]);
+            seen.add(bucket[i].id);
+          }
+        }
+      }
+      for (const edge of sortedCandidates) {
+        if (!seen.has(edge.id)) interleaved.push(edge);
+      }
+      ranked = interleaved;
+    }
+
+    const curZoom = map.getZoom();
     const placed = (markersRef.current || [])
       .map((m) => {
         if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) return null;
         const pt = map.latLngToContainerPoint([m.lat, m.lng]);
-        return { x: pt.x - 56, y: pt.y - 16, w: 148, h: 30 };
+        const isBigLabel = curZoom >= 4.5 || m.code?.toUpperCase() === sel;
+        return isBigLabel
+          ? { x: pt.x - 24, y: pt.y - 12, w: 112, h: 24 }
+          : { x: pt.x - 14, y: pt.y - 10, w: 32, h: 20 };
       })
       .filter(Boolean);
 
+    // Vùng cấm đặt nhãn hành lang đè lên cụm thanh lọc HUD góc dưới trái (.windy-hud-stack cao ~126px từ bottom: 94px)
+    const hudLeft = safeLeft >= 300 ? 320 : 8;
+    placed.push({
+      x: hudLeft,
+      y: Math.max(minY, height - 224),
+      w: Math.min(585, Math.max(320, maxX - hudLeft)),
+      h: 138
+    });
+
     const badges = [];
-    const maxBadges = isFocusCountry ? 6 : 4;
-    const COLLISION_PAD = isFocusCountry ? 8 : 26;
+    const seenPairs = new Set();
+    const maxBadges = isFocusCountry ? 9 : 6;
+    const COLLISION_PAD = isFocusCountry ? 6 : 8;
     const nMap = nodeMapRef.current;
 
     for (let i = 0; i < ranked.length && badges.length < maxBadges; i++) {
@@ -281,13 +481,18 @@ export default function WindyFlowCanvas({
           !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
         continue;
       }
+      const pairKey = `${(edge.sourceGeoCode || '').toUpperCase()}->${(edge.targetGeoCode || '').toUpperCase()}`;
+      if (seenPairs.has(pairKey)) continue;
+
       const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
       const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
       const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
-      if (dist < 64) continue;
+      if (dist < 56) continue;
 
       const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || i);
-      const candidateTs = isFocusCountry ? [0.55, 0.42, 0.68, 0.30, 0.78] : [0.5, 0.38];
+      const candidateTs = isFocusCountry
+        ? [0.52, 0.38, 0.66, 0.28, 0.76, 0.22, 0.82]
+        : [0.5, 0.36, 0.64, 0.25, 0.75];
 
       const srcNode = nMap.get(edge.sourceGeoCode?.toUpperCase());
       const tgtNode = nMap.get(edge.targetGeoCode?.toUpperCase());
@@ -296,10 +501,9 @@ export default function WindyFlowCanvas({
       const volText = formatBillionUsd(edge.volumeBillionUsd);
       const label = `${srcName} ➔ ${tgtName} · ${volText}`;
 
-      const isOutbound = isFocusCountry && edge.sourceGeoCode?.toUpperCase() === sel;
-      const isInbound = isFocusCountry && edge.targetGeoCode?.toUpperCase() === sel;
+      const dir = classifyEdgeDirection(edge, sel);
       const color = isFocusCountry
-        ? (isOutbound ? OUTBOUND_COLOR : isInbound ? INBOUND_COLOR : '#38bdf8')
+        ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : dir.isDomestic ? DOMESTIC_COLOR : '#38bdf8')
         : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
 
       const estW = Math.min(240, Math.max(122, label.length * 6.4 + 28));
@@ -319,12 +523,13 @@ export default function WindyFlowCanvas({
         }
 
         placed.push(box);
+        seenPairs.add(pairKey);
         badges.push({
           id: edge.id,
           x: mid.x,
           y: mid.y,
           color,
-          directionType: isOutbound ? 'outbound' : isInbound ? 'inbound' : 'global',
+          directionType: dir.isOutbound ? 'outbound' : dir.isInbound ? 'inbound' : dir.isDomestic ? 'domestic' : 'global',
           label,
           volume: edge.volumeBillionUsd,
           edge,
@@ -345,10 +550,13 @@ export default function WindyFlowCanvas({
   }, [leftSafePx, rightSafePx, computeBadges]);
 
   useEffect(() => {
+    hoveredEdgeIdRef.current = null;
+    lastHoverPosRef.current = { x: -9999, y: -9999 };
+    setHoveredEdgeInfo(null);
     computeBadges();
     drawHeatmapRef.current?.();
     rebuildFieldRef.current?.();
-  }, [displayFlows, activeSector, selectedGeoCode, selectedProduct, visibleMarkers, showCorridors, showHeatmap, showWindy, lifecycleSummaryMap, computeBadges]);
+  }, [displayFlows, activeSector, flowTypeFilter, selectedGeoCode, selectedProduct, visibleMarkers, showCorridors, showHeatmap, showWindy, lifecycleSummaryMap, computeBadges]);
 
   useEffect(() => {
     if (!map || !canvasRef.current || !heatCanvasRef.current) return;
@@ -398,6 +606,9 @@ export default function WindyFlowCanvas({
       const selGeo = (selectedGeoRef.current || 'WORLD').toUpperCase();
       const isFocusCountry = selGeo !== 'WORLD' && !selGeo.startsWith('REG-');
 
+      const hasAnyMatchingFlow =
+        isFocusCountry && currentFlows.some((e) => classifyEdgeDirection(e, selGeo).matches);
+
       // Thu thập các điểm tiếp tuyến dọc theo đường cong Bezier của mỗi luồng
       const samples = [];
       for (let i = 0; i < currentFlows.length; i++) {
@@ -411,17 +622,16 @@ export default function WindyFlowCanvas({
         const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
         if (dist < 10) continue;
 
-        const isOutbound = isFocusCountry && edge.sourceGeoCode?.toUpperCase() === selGeo;
-        const isInbound = isFocusCountry && edge.targetGeoCode?.toUpperCase() === selGeo;
-        const matchesGeo = isOutbound || isInbound;
+        const dir = classifyEdgeDirection(edge, selGeo);
+        const matchesGeo = dir.matches;
 
-        // Khi Focus 1 quốc gia, ưu tiên cực mạnh luồng Xuất (cam) và Nhập (xanh ngọc) của quốc gia đó
-        if (isFocusCountry && !matchesGeo && currentFlows.some((e) => e.sourceGeoCode?.toUpperCase() === selGeo || e.targetGeoCode?.toUpperCase() === selGeo)) {
+        // Khi Focus 1 quốc gia, ưu tiên cực mạnh luồng Xuất (cam), Nhập FDI (xanh ngọc) và Nội địa (xanh dương)
+        if (hasAnyMatchingFlow && !matchesGeo) {
           continue;
         }
 
         const colorHex = isFocusCountry && matchesGeo
-          ? (isOutbound ? OUTBOUND_COLOR : INBOUND_COLOR)
+          ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
           : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
         const rgb = hexToRgb(colorHex);
 
@@ -766,8 +976,8 @@ export default function WindyFlowCanvas({
 
       if (showCorridorsRef.current) {
         const sortedForPaint = [...currentFlows].sort((a, b) => {
-          const aConn = a.sourceGeoCode?.toUpperCase() === selGeo || a.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
-          const bConn = b.sourceGeoCode?.toUpperCase() === selGeo || b.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
+          const aConn = classifyEdgeDirection(a, selGeo).matches ? 1 : 0;
+          const bConn = classifyEdgeDirection(b, selGeo).matches ? 1 : 0;
           return aConn - bConn;
         });
 
@@ -791,9 +1001,11 @@ export default function WindyFlowCanvas({
             continue;
           }
 
-          const isOutbound = edge.sourceGeoCode?.toUpperCase() === selGeo;
-          const isInbound = edge.targetGeoCode?.toUpperCase() === selGeo;
-          const matchesGeo = isOutbound || isInbound;
+          const dir = classifyEdgeDirection(edge, selGeo);
+          const isOutbound = dir.isOutbound;
+          const isInbound = dir.isInbound;
+          const isDomestic = dir.isDomestic;
+          const matchesGeo = dir.matches;
           const matchesProd = selProd
             ? (edge.sectorCode === selProd.sectorCode &&
                 (selRegions.includes(edge.sourceGeoCode?.toUpperCase()) ||
@@ -806,7 +1018,7 @@ export default function WindyFlowCanvas({
           const isHighlighted = (isFocusCountry && matchesGeo) || matchesProd || isHovered;
 
           const color = isFocusCountry && matchesGeo
-            ? (isOutbound ? OUTBOUND_COLOR : INBOUND_COLOR)
+            ? (isOutbound ? OUTBOUND_COLOR : isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
             : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
 
           const volRatio = Math.sqrt(Math.max(1, Number(edge.volumeBillionUsd || 10)) / maxVol);
@@ -821,7 +1033,7 @@ export default function WindyFlowCanvas({
             for (let s = 1; s <= 9; s++) {
               pts.push(evalQuad(pStart, ctrl, pEnd, s / 10));
             }
-            newHitCurves.push({ edge, pts, color, isOutbound, isInbound });
+            newHitCurves.push({ edge, pts, color, isOutbound, isInbound, isDomestic });
           }
 
           ctx.save();
@@ -902,6 +1114,11 @@ export default function WindyFlowCanvas({
     rebuildFieldRef.current = rebuildVectorField;
 
     const onMapMove = () => {
+      if (hoveredEdgeIdRef.current !== null) {
+        hoveredEdgeIdRef.current = null;
+        lastHoverPosRef.current = { x: -9999, y: -9999 };
+        setHoveredEdgeInfo(null);
+      }
       if (tCtx && trailCanvas) {
         tCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
       }
@@ -944,7 +1161,8 @@ export default function WindyFlowCanvas({
             y: pt.y,
             color: best.color,
             isOutbound: best.isOutbound,
-            isInbound: best.isInbound
+            isInbound: best.isInbound,
+            isDomestic: best.isDomestic
           });
         }
       } else if (hoveredEdgeIdRef.current !== null) {
@@ -1083,12 +1301,30 @@ export default function WindyFlowCanvas({
                 border: `1px solid ${hoveredEdgeInfo.color}77`
               }}
             >
-              {hoveredEdgeInfo.isOutbound ? '🟠 Xuất khẩu / Đi' : hoveredEdgeInfo.isInbound ? '🟢 Nhập khẩu / Vào' : hoveredEdgeInfo.edge.sectorCode}
+              {hoveredEdgeInfo.isOutbound
+                ? 'Xuất khẩu / Đi'
+                : hoveredEdgeInfo.isInbound
+                  ? 'Vốn FDI / Nhập vào'
+                  : hoveredEdgeInfo.isDomestic
+                    ? 'Nội địa liên tỉnh'
+                    : hoveredEdgeInfo.edge.sectorCode}
             </span>
           </div>
-          <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 4 }}>
-            <strong>Ngành:</strong> {hoveredEdgeInfo.edge.sectorCode}
-            {hoverProd ? <> · <strong>SP chính:</strong> {hoverProd.nameVi}</> : null}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 11, color: '#cbd5e1', marginBottom: 4 }}>
+            {hoveredEdgeInfo.edge.flowTypeLabelVi && (
+              <span
+                className="badge-tag"
+                style={{
+                  background: 'rgba(56, 189, 248, 0.14)',
+                  color: '#7dd3fc',
+                  border: '1px solid rgba(56, 189, 248, 0.35)'
+                }}
+              >
+                {hoveredEdgeInfo.edge.flowTypeLabelVi}
+              </span>
+            )}
+            <span><strong>Ngành:</strong> {hoveredEdgeInfo.edge.sectorCode}</span>
+            {hoverProd ? <span>· <strong>SP chính:</strong> {hoverProd.nameVi}</span> : null}
           </div>
           <div style={{ display: 'flex', gap: 12, fontSize: 11, marginBottom: 4 }}>
             <span>Quy mô: <strong style={{ color: '#fbbf24' }}>{formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)}</strong></span>
@@ -1100,11 +1336,27 @@ export default function WindyFlowCanvas({
         </div>
       )}
 
-      {/* HUD Lớp bản đồ Windy + Chú giải góc dưới trái */}
+      {/* HUD Lớp bản đồ Windy + Bộ lọc Bản chất Dòng chảy + Chú giải góc dưới trái */}
       <div
         className="windy-hud-stack"
         style={{ left: `${leftDockOpen ? 330 : 14}px` }}
       >
+        <div className="windy-flowtype-filter glass-panel" data-testid="windy-flowtype-filter">
+          {FLOW_TYPE_OPTIONS.map((opt) => (
+            <button
+              key={opt.code}
+              type="button"
+              data-testid={`flowtype-pill-${opt.code}`}
+              className={`hud-flowtype-pill ${flowTypeFilter === opt.code ? 'active' : ''}`}
+              onClick={() => onFlowTypeChange && onFlowTypeChange(opt.code)}
+              title={`Lọc bản chất dòng chảy: ${opt.label}`}
+            >
+              <FlowTypeIcon code={opt.code} />
+              <span>{opt.label}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="windy-layer-toggles glass-panel" data-testid="windy-layer-toggles">
           <button
             type="button"
@@ -1145,9 +1397,11 @@ export default function WindyFlowCanvas({
         </div>
 
         <div className="flow-map-legend glass-panel" data-testid="flow-map-legend">
-          <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>🟠 Dòng đi / Xuất khẩu</span>
+          <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>Dòng đi / Xuất</span>
           <span style={{ color: '#64748b' }}>·</span>
-          <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>🟢 Dòng vào / Nhập khẩu</span>
+          <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>Vốn FDI / Nhập vào</span>
+          <span style={{ color: '#64748b' }}>·</span>
+          <span style={{ color: DOMESTIC_COLOR, fontWeight: 700 }}>Nội địa</span>
           <span style={{ color: '#64748b' }}>·</span>
           <span style={{ color: '#cbd5e1' }}>1.400 hạt Windy · Độ dày = $B</span>
         </div>

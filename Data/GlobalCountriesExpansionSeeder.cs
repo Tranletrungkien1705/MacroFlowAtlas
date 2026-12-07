@@ -50,6 +50,7 @@ public static class GlobalCountriesExpansionSeeder
         var nodeMap = nodes.ToDictionary(x => x.Code, StringComparer.OrdinalIgnoreCase);
 
         await EnsureSectorAnnualMetricsAsync(db, nodeMap, ct);
+        await EnsureVietnamProvinceMetricsAsync(db, nodeMap, ct);
         await EnsureSubIndustryMetricsAsync(db, nodeMap, ct);
         await EnsureIndustryTransitionsAsync(db, ct);
         await EnsureGlobalFlowEdgesAsync(db, nodeMap, ct);
@@ -125,6 +126,39 @@ public static class GlobalCountriesExpansionSeeder
                 Summary = spec.Summary
             });
             existingCodes.Add(spec.Code);
+        }
+
+        // Bổ sung 6 tỉnh/thành phố công nghiệp - FDI trọng điểm của Việt Nam (Level = 2, ParentCode = "VN")
+        var vnProvinces = new (string Code, string NameVi, string NameEn, double Lat, double Lng, long Pop, double Area, string Summary)[]
+        {
+            ("VN-TN", "Thái Nguyên", "Thai Nguyen", 21.5942, 105.8482, 1_340_000, 3527, "Tổ hợp sản xuất điện thoại và linh kiện Samsung SEVT, công nghiệp chế tạo và luyện kim phía Bắc."),
+            ("VN-BG", "Bắc Giang", "Bac Giang", 21.2731, 106.1946, 1_920_000, 3896, "Thủ phủ lắp ráp máy chủ AI, hệ sinh thái Foxconn, Luxshare, JA Solar và khu công nghiệp công nghệ cao."),
+            ("VN-QN", "Quảng Ninh", "Quang Ninh", 20.9599, 107.0425, 1_380_000, 6178, "Khu kinh tế ven biển Quảng Yên - Vân Đồn, cảng Cái Lân, cụm điện mặt trời JinkoSolar và du lịch vịnh Hạ Long."),
+            ("VN-DNA", "Đồng Nai", "Dong Nai", 10.9574, 106.8427, 3_310_000, 5864, "Cảng Hàng không Quốc tế Long Thành, cụm KCN Amata - Nhơn Trạch - Long Đức và công nghiệp phụ trợ Nhật-Hàn-Mỹ."),
+            ("VN-VT", "Bà Rịa – Vũng Tàu", "Ba Ria - Vung Tau", 10.4114, 107.1362, 1_190_000, 1981, "Cảng nước sâu Cái Mép - Thị Vải kết nối tàu mẹ trực tiếp đi Mỹ/EU, Tổ hợp Hóa dầu Long Sơn và trung tâm điện gió ngoài khơi."),
+            ("VN-LA", "Long An", "Long An", 10.5359, 106.4137, 1_750_000, 4495, "Cửa ngõ công nghiệp xanh kết nối TP.HCM với ĐBSCL, cảng quốc tế Long An, kho lạnh và chế biến thực phẩm xuất khẩu.")
+        };
+
+        foreach (var pv in vnProvinces)
+        {
+            if (existingCodes.Contains(pv.Code)) continue;
+            toAdd.Add(new GeoNode
+            {
+                Code = pv.Code,
+                Name = pv.NameVi,
+                NameEn = pv.NameEn,
+                Level = 2,
+                ParentCode = "VN",
+                Lat = pv.Lat,
+                Lng = pv.Lng,
+                ZoomMin = 5,
+                ZoomMax = 10,
+                Population = pv.Pop,
+                AreaKm2 = pv.Area,
+                CurrencyCode = "VND",
+                Summary = pv.Summary
+            });
+            existingCodes.Add(pv.Code);
         }
 
         if (toAdd.Count > 0)
@@ -244,6 +278,71 @@ public static class GlobalCountriesExpansionSeeder
         if (hasUpdates)
         {
             await db.SaveChangesAsync(ct);
+        }
+
+        if (toInsert.Count > 0)
+        {
+            await BatchInsertAsync(db, toInsert, 800, ct);
+        }
+    }
+
+    private static async Task EnsureVietnamProvinceMetricsAsync(
+        AppDbContext db,
+        Dictionary<string, GeoNode> nodeMap,
+        CancellationToken ct)
+    {
+        var provinceShares = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["VN-TN"] = 0.032,
+            ["VN-BG"] = 0.030,
+            ["VN-QN"] = 0.036,
+            ["VN-DNA"] = 0.052,
+            ["VN-VT"] = 0.044,
+            ["VN-LA"] = 0.026
+        };
+
+        var targetCodes = provinceShares.Keys.Where(nodeMap.ContainsKey).ToList();
+        if (targetCodes.Count == 0) return;
+
+        var existingKeys = (await db.SectorAnnualMetrics.AsNoTracking()
+            .Where(x => targetCodes.Contains(x.GeoCode))
+            .Select(x => new { x.GeoCode, x.SectorCode, x.Year })
+            .ToListAsync(ct))
+            .Select(x => $"{x.GeoCode}|{x.SectorCode}|{x.Year}")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var vnMetrics = await db.SectorAnnualMetrics.AsNoTracking()
+            .Where(x => x.GeoCode == "VN")
+            .ToListAsync(ct);
+
+        if (vnMetrics.Count == 0) return;
+
+        var toInsert = new List<SectorAnnualMetric>();
+        foreach (var geoCode in targetCodes)
+        {
+            double ratio = provinceShares[geoCode];
+            foreach (var m in vnMetrics)
+            {
+                var key = $"{geoCode}|{m.SectorCode}|{m.Year}";
+                if (existingKeys.Contains(key)) continue;
+
+                toInsert.Add(new SectorAnnualMetric
+                {
+                    GeoCode = geoCode,
+                    SectorCode = m.SectorCode,
+                    Year = m.Year,
+                    IndexValue = m.IndexValue,
+                    GdpBillionUsd = Math.Round(Math.Max(0.05, m.GdpBillionUsd * ratio), 2),
+                    GrowthRatePct = Math.Round(m.GrowthRatePct + 0.8, 2),
+                    EmploymentSharePct = m.EmploymentSharePct,
+                    ServiceImpactScore = m.ServiceImpactScore,
+                    IsForecast = m.IsForecast,
+                    ConfidenceLow = m.ConfidenceLow,
+                    ConfidenceHigh = m.ConfidenceHigh,
+                    SourceNote = "Tổng cục Thống kê Việt Nam / Quy hoạch Tỉnh 2026–2036"
+                });
+                existingKeys.Add(key);
+            }
         }
 
         if (toInsert.Count > 0)
@@ -1562,16 +1661,137 @@ public static class GlobalCountriesExpansionSeeder
         new("NL", "FR", "SERVICES", "SMART_COLD_LOGISTICS", 68.0, 4.9, "Hà Lan ➔ Pháp (Hóa chất, Nông sản & Logistics)", "Chuỗi thương mại Tây Âu."),
         new("PL", "GB", "SERVICES", "CLOUD_CYBER", 26.0, 8.4, "Ba Lan ➔ Vương quốc Anh (Phần mềm, Thực phẩm & Linh kiện)", "Hành lang dịch vụ số và lao động kỹ thuật."),
         new("SE", "US", "SCIENCE", "AI_AUTOMATION", 24.0, 8.9, "Thụy Điển ➔ Hoa Kỳ (Viễn thông 5G, Dược phẩm & Phần mềm)", "Đổi mới sáng tạo Bắc Âu vươn ra toàn cầu."),
-        new("NO", "NL", "ENERGY", "SOLAR_WIND", 28.0, 5.9, "Na Uy ➔ Hà Lan (Khí đốt, Dầu thô & Cá hồi)", "Cung cấp năng lượng và hải sản cho vùng Benelux.")
+        new("NO", "NL", "ENERGY", "SOLAR_WIND", 28.0, 5.9, "Na Uy ➔ Hà Lan (Khí đốt, Dầu thô & Cá hồi)", "Cung cấp năng lượng và hải sản cho vùng Benelux."),
+
+        // ==================== v4.1: VỐN FDI, HẠ TẦNG & ĐẦU TƯ CÔNG NGHỆ HOA KỲ (US OUTBOUND) ====================
+        new("US", "NL", "ECONOMY", "FINTECH", 142.0, 8.4, "Hoa Kỳ ➔ Hà Lan (Vốn FDI Holding EU, Data Center & Tài chính)", "Trung tâm điều phối vốn đầu tư trực tiếp lớn nhất của doanh nghiệp Hoa Kỳ tại Liên minh Châu Âu."),
+        new("US", "GB", "ECONOMY", "FINTECH", 136.0, 7.8, "Hoa Kỳ ➔ Vương quốc Anh (Vốn FDI Tài chính, Quỹ Đầu tư & AI London)", "Điểm đến vốn đầu tư trực tiếp và công nghệ tài chính số 1 của Mỹ tại châu Âu."),
+        new("US", "SG", "ECONOMY", "FINTECH", 128.0, 11.2, "Hoa Kỳ ➔ Singapore (Trung tâm Vốn FDI & Đám mây Châu Á-TBD)", "Trụ sở điều phối vốn FDI hơn 310 tỷ USD của các tập đoàn Mỹ cho toàn Đông Nam Á và Ấn Độ Dương."),
+        new("US", "DE", "ECONOMY", "CLOUD_CYBER", 88.0, 7.5, "Hoa Kỳ ➔ Đức (Đầu tư FDI Công nghệ Cloud, Dược phẩm & Công nghiệp)", "Các dự án mở rộng trung tâm dữ liệu Microsoft/AWS, dược phẩm Eli Lilly và công nghiệp sạch tại Đức."),
+        new("US", "JP", "ECONOMY", "AI_AUTOMATION", 76.0, 8.6, "Hoa Kỳ ➔ Nhật Bản (Vốn FDI Hạ tầng AI, Tài chính & Quốc phòng)", "Microsoft, Oracle, AWS rót hàng chục tỷ USD vào hạ tầng điện toán AI và dịch vụ tài chính tại Nhật Bản."),
+        new("US", "AU", "ECONOMY", "EV_BATTERY_STORAGE", 74.0, 9.4, "Hoa Kỳ ➔ Úc (Đầu tư FDI Khoáng sản Lithium, LNG & Đám mây)", "Dòng vốn FDI dài hạn của Mỹ vào năng lượng LNG, đất hiếm/lithium pin EV và trung tâm dữ liệu Úc."),
+        new("US", "IN", "ECONOMY", "AI_AUTOMATION", 68.0, 15.8, "Hoa Kỳ ➔ Ấn Độ (Đầu tư FDI Trung tâm R&D GCC, Apple & AI Cloud)", "Làn sóng vốn Mỹ mở rộng trung tâm kỹ thuật toàn cầu (GCC), lắp ráp iPhone và hạ tầng AI tại Bengaluru - Hyderabad."),
+        new("US", "KR", "ECONOMY", "SEMICONDUCTOR", 54.0, 9.2, "Hoa Kỳ ➔ Hàn Quốc (Vốn FDI Công nghệ Chip, Đám mây & Tài chính)", "Liên minh đầu tư bán dẫn, dữ liệu đám mây và năng lượng sạch Mỹ - Hàn."),
+        new("US", "VN", "ECONOMY", "SEMICONDUCTOR", 18.5, 16.4, "Hoa Kỳ ➔ Việt Nam (Vốn FDI Công nghệ cao, Bán dẫn & Tài chính)", "Dòng vốn đầu tư chiến lược của Intel, Amkor, NVIDIA, Apple, AES và quỹ đầu tư Mỹ vào hệ sinh thái công nghệ Việt Nam."),
+        new("US", "FR", "ECONOMY", "AI_AUTOMATION", 58.0, 7.1, "Hoa Kỳ ➔ Pháp (Đầu tư FDI Trung tâm AI, Hàng không & Tài chính)", "Cam kết đầu tư hạ tầng AI, công nghệ sinh học và tài chính doanh nghiệp Mỹ tại Paris."),
+
+        new("US", "MX", "CONSTRUCTION", "INDUSTRIAL_PARKS", 64.0, 12.8, "Hoa Kỳ ➔ Mexico (Đầu tư Hạ tầng Nearshoring, Đường ống Khí & KCN Bắc Mỹ)", "Tập đoàn Mỹ đầu tư mạng lưới nhà máy ô tô, KCN biên giới, đường ống khí Texas-Mexico và logistics USMCA."),
+        new("US", "CA", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 72.0, 7.4, "Hoa Kỳ ➔ Canada (Hạ tầng Lưới điện Sạch, Khoáng sản Pin & Data Center)", "Đồng đầu tư hạ tầng năng lượng xuyên biên giới, khai thác khoáng sản chiến lược và trung tâm dữ liệu."),
+        new("US", "PL", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 29.0, 14.6, "Hoa Kỳ ➔ Ba Lan (Hạ tầng Điện hạt nhân Westinghouse, Cloud & Logistics EU)", "Đầu tư dự án điện hạt nhân AP1000, trung tâm dữ liệu Google/Microsoft và hạ tầng an ninh Đông Âu."),
+        new("US", "ID", "CONSTRUCTION", "SMART_URBAN", 22.0, 14.2, "Hoa Kỳ ➔ Indonesia (Đầu tư Hạ tầng Data Center AI Microsoft/AWS & Năng lượng)", "Hạ tầng trung tâm dữ liệu AI siêu quy mô tại Jakarta - Batam và chuyển dịch năng lượng JETP."),
+        new("US", "AE", "CONSTRUCTION", "SMART_URBAN", 34.0, 15.4, "Hoa Kỳ ➔ UAE (Hạ tầng Siêu trung tâm AI Microsoft-G42 & Năng lượng Sạch)", "Liên doanh xây dựng hạ tầng điện toán AI, năng lượng hạt nhân/sạch và hàng không khu vực Vịnh."),
+        new("US", "SA", "CONSTRUCTION", "SMART_URBAN", 31.0, 14.8, "Hoa Kỳ ➔ Ả Rập Xê Út (Hạ tầng Cloud AWS/Google, AI & Năng lượng Vision 2030)", "Đầu tư hạ tầng đám mây siêu quy mô, trung tâm AI và lưới điện thông minh tại Riyadh - NEOM."),
+        new("US", "BR", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 28.0, 10.2, "Hoa Kỳ ➔ Brazil (Hạ tầng Data Center, Năng lượng Tái tạo & Cảng Nông sản)", "Đầu tư trung tâm dữ liệu khu vực Nam Mỹ, điện gió/mặt trời và chuỗi logistics xuất khẩu."),
+
+        new("US", "TW", "SCIENCE", "SEMICONDUCTOR", 62.0, 17.5, "Hoa Kỳ ➔ Đài Loan (Đồng đầu tư Chip AI NVIDIA/Apple/AMD & Chuỗi Fab)", "Dòng vốn thiết kế chip, đơn đặt hàng wafer 2nm/3nm và thiết bị quang khắc/kiểm thử từ Mỹ sang Đài Loan."),
+        new("US", "MY", "SCIENCE", "SEMICONDUCTOR", 26.0, 15.6, "Hoa Kỳ ➔ Malaysia (Đầu tư Nhà máy Chip Intel/Micron & Data Center AWS/Google)", "Cứ điểm đóng gói kiểm thử bán dẫn Penang và cụm Data Center AI Johor - Kuala Lumpur."),
+        new("US", "TH", "SCIENCE", "CLOUD_CYBER", 19.0, 13.8, "Hoa Kỳ ➔ Thái Lan (Đầu tư Hạ tầng Đám mây AWS/Google & Công nghiệp Số)", "Xây dựng vùng đám mây khu vực Đông Nam Á và nhà máy linh kiện công nghệ cao."),
+
+        // ==================== v4.1: FDI QUỐC TẾ PHÂN TÁN VÀO 13+ TỈNH/TP VIỆT NAM ====================
+        // Hoa Kỳ -> 5 tỉnh/TP Việt Nam
+        new("US", "VN-HCM", "SCIENCE", "AI_AUTOMATION", 6.8, 16.5, "Hoa Kỳ ➔ TP.HCM (Intel ATP, Trung tâm Tài chính & AI)", "Nhà máy lắp ráp kiểm thử chip Intel lớn nhất toàn cầu tại Khu CNC Thủ Đức cùng dòng vốn Fintech/AI."),
+        new("US", "VN-HN", "SCIENCE", "CLOUD_CYBER", 5.2, 18.4, "Hoa Kỳ ➔ Hà Nội (Trung tâm R&D AI NVIDIA, AWS & Cloud)", "Hợp tác trung tâm R&D AI NVIDIA, đám mây doanh nghiệp và đào tạo kỹ sư vi mạch khu vực Hòa Lạc - Cầu Giấy."),
+        new("US", "VN-BN", "INDUSTRY", "SEMICONDUCTOR", 3.6, 19.2, "Hoa Kỳ ➔ Bắc Ninh (Nhà máy Bán dẫn Amkor & Chuỗi cung ứng Apple)", "Tổ hợp đóng gói kiểm thử bán dẫn Amkor tại Yên Phong II-C và mở rộng chuỗi đối tác Apple."),
+        new("US", "VN-DN", "SCIENCE", "SEMICONDUCTOR", 2.4, 17.8, "Hoa Kỳ ➔ Đà Nẵng (Thiết kế Vi mạch Synopsys/Marvell & Công viên Phần mềm)", "Đầu tư trung tâm thiết kế vi mạch, phần mềm nhúng và Khu Thương mại Tự do Đà Nẵng."),
+        new("US", "VN-VT", "ENERGY", "SMART_COLD_LOGISTICS", 3.2, 13.6, "Hoa Kỳ ➔ Bà Rịa–Vũng Tàu (Tuyến Tàu mẹ Cảng Cái Mép trực tiếp Mỹ & LNG)", "Hành lang logistics trực tiếp Cái Mép - Bờ Tây/Bờ Đông Hoa Kỳ và hợp tác hạ tầng khí LNG."),
+
+        // Hàn Quốc -> 6 tỉnh/TP Việt Nam
+        new("KR", "VN-BN", "SCIENCE", "SEMICONDUCTOR", 19.5, 10.4, "Hàn Quốc ➔ Bắc Ninh (Tổ hợp Samsung SEV, Amkor & Điện tử)", "Cứ điểm sản xuất điện tử, màn hình và bán dẫn lớn nhất của FDI Hàn Quốc tại Việt Nam."),
+        new("KR", "VN-TN", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 11.4, 9.2, "Hàn Quốc ➔ Thái Nguyên (Tổ hợp Samsung SEVT & Linh kiện)", "Nhà máy sản xuất điện thoại thông minh và bo mạch chủ lực xuất khẩu toàn cầu tại Phổ Yên."),
+        new("KR", "VN-HP", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 12.2, 11.6, "Hàn Quốc ➔ Hải Phòng (Tổ hợp LG Display, LG Innotek & Cảng biển)", "Cụm sản xuất màn hình OLED, module camera và thiết bị điện tử tại KCN Tràng Duệ."),
+        new("KR", "VN-DNA", "INDUSTRY", "PRECISION_CNC", 5.8, 9.5, "Hàn Quốc ➔ Đồng Nai (Hyosung Vật liệu Mới, Dệt kỹ thuật & Phụ trợ)", "Đầu tư sản xuất sợi công nghiệp, hóa chất kỹ thuật và công nghiệp hỗ trợ phía Nam."),
+        new("KR", "VN-HN", "ECONOMY", "FINTECH", 4.6, 11.2, "Hàn Quốc ➔ Hà Nội (Trung tâm Samsung R&D & Ngân hàng Shinhan/Woori)", "Trung tâm R&D lớn nhất Đông Nam Á của Samsung tại Tây Hồ Tây và hệ sinh thái tài chính Hàn Quốc."),
+        new("KR", "VN-KH", "CONSTRUCTION", "SMART_URBAN", 3.2, 11.4, "Hàn Quốc ➔ Khánh Hòa (Đóng tàu Hyundai, Kinh tế Biển & KKT Vân Phong)", "Hạ tầng cảng nước sâu Vân Phong, công nghiệp đóng tàu và du lịch nghỉ dưỡng quốc tế."),
+
+        // Nhật Bản -> 5 tỉnh/TP Việt Nam
+        new("JP", "VN-HN", "CONSTRUCTION", "SMART_URBAN", 8.6, 8.8, "Nhật Bản ➔ Hà Nội (Thành phố Thông minh Bắc Hà Nội, Metro & KCN Thăng Long)", "Liên doanh Sumitomo - BRG phát triển đô thị thông minh, ODA giao thông và sản xuất chính xác."),
+        new("JP", "VN-HP", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 6.4, 9.6, "Nhật Bản ➔ Hải Phòng (Cảng nước sâu Lạch Huyện & KCN Nomura)", "Vốn ODA và doanh nghiệp Nhật phát triển cửa ngõ hàng hải miền Bắc và linh kiện ô tô."),
+        new("JP", "VN-BD", "INDUSTRY", "PRECISION_CNC", 5.9, 8.4, "Nhật Bản ➔ Bình Dương (Đô thị Tokyu, Cơ khí Chính xác & KCN Xanh)", "Mở rộng sản xuất linh kiện điện tử, cơ khí chính xác và phát triển đô thị TOD Thành phố mới Bình Dương."),
+        new("JP", "VN-DNA", "INDUSTRY", "INDUSTRIAL_ROBOTICS", 5.5, 8.2, "Nhật Bản ➔ Đồng Nai (KCN Long Đức, Amata & Công nghiệp Phụ trợ)", "Cụm nhà máy vệ tinh cơ khí chính xác, linh kiện ô tô và tự động hóa của doanh nghiệp Nhật."),
+        new("JP", "VN-HCM", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 7.4, 9.1, "Nhật Bản ➔ TP.HCM (Hạ tầng Metro số 1, Tài chính & Y tế Công nghệ cao)", "Vốn ODA hạ tầng đường sắt đô thị, đầu tư tài chính chiến lược và dịch vụ y tế chất lượng cao."),
+
+        // Singapore -> 6 tỉnh/TP Việt Nam
+        new("SG", "VN-HCM", "ECONOMY", "FINTECH", 9.8, 13.2, "Singapore ➔ TP.HCM (Vốn FDI Tài chính, Data Center & BĐS Thương mại)", "Dòng vốn quỹ đầu tư Singapore vào trung tâm tài chính Thủ Thiêm, trung tâm dữ liệu và thương mại."),
+        new("SG", "VN-BD", "CONSTRUCTION", "INDUSTRIAL_PARKS", 8.4, 12.6, "Singapore ➔ Bình Dương (Hệ sinh thái KCN Xanh VSIP & Logistics)", "Chuỗi khu công nghiệp VSIP chuẩn xanh, trung hòa carbon và kho vận thông minh."),
+        new("SG", "VN-HP", "CONSTRUCTION", "INDUSTRIAL_PARKS", 4.8, 11.4, "Singapore ➔ Hải Phòng (VSIP Thủy Nguyên & Logistics Hàng hải)", "Khu đô thị công nghiệp VSIP và kết nối cảng trung chuyển quốc tế Singapore - Hải Phòng."),
+        new("SG", "VN-BN", "CONSTRUCTION", "INDUSTRIAL_PARKS", 4.5, 11.8, "Singapore ➔ Bắc Ninh (VSIP Bắc Ninh & Trung tâm Kho vận Công nghệ cao)", "Hạ tầng KCN phục vụ trực tiếp chuỗi cung ứng điện tử và bán dẫn phía Bắc."),
+        new("SG", "VN-DN", "ECONOMY", "DIGITAL_BANKING", 3.1, 14.2, "Singapore ➔ Đà Nẵng (Hạ tầng Số, Khu TM Tự do & Du lịch Quốc tế)", "Đầu tư trung tâm dữ liệu, đổi mới sáng tạo và phát triển dịch vụ logistics miền Trung."),
+        new("SG", "VN-CT", "CONSTRUCTION", "INDUSTRIAL_PARKS", 2.4, 15.1, "Singapore ➔ Cần Thơ (VSIP Cần Thơ & Chuỗi Nông sản Xanh ĐBSCL)", "Khu công nghiệp xanh trọng điểm đầu tiên của VSIP tại vùng Đồng bằng sông Cửu Long."),
+
+        // Đài Loan -> 5 tỉnh/TP Việt Nam
+        new("TW", "VN-BG", "SCIENCE", "SEMICONDUCTOR", 8.6, 16.8, "Đài Loan ➔ Bắc Giang (Foxconn AI Server & Chuỗi Điện tử Apple)", "Mở rộng tổ hợp sản xuất máy chủ AI, MacBook/iPad và linh kiện mạng công suất lớn."),
+        new("TW", "VN-BN", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 6.4, 14.2, "Đài Loan ➔ Bắc Ninh (Foxconn/Goertek Bo mạch PCB & Thiết bị Thông minh)", "Dây chuyền lắp ráp thiết bị thông minh, bo mạch in và phụ kiện công nghệ cao."),
+        new("TW", "VN-HP", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 4.9, 13.5, "Đài Loan ➔ Hải Phòng (Pegatron Điện tử, Ô tô Điện & Deep C)", "Nhà máy sản xuất thiết bị điện tử, linh kiện xe điện và cụm công nghiệp cảng biển."),
+        new("TW", "VN-QN", "INDUSTRY", "SOLAR_WIND", 3.8, 15.4, "Đài Loan ➔ Quảng Ninh (Foxconn KCN Sông Khoai & Linh kiện Quang điện)", "Tổ hợp sản xuất bảng mạch thông minh và thiết bị giải trí tại KKT ven biển Quảng Yên."),
+        new("TW", "VN-DNA", "INDUSTRY", "PRECISION_CNC", 3.6, 9.8, "Đài Loan ➔ Đồng Nai (Công nghiệp Phụ trợ, Hóa chất Sạch & Bao bì)", "Mạng lưới nhà máy công nghiệp hỗ trợ lâu đời đang chuyển đổi tự động hóa xanh."),
+
+        // Trung Quốc -> 6 tỉnh/TP Việt Nam
+        new("CN", "VN-BG", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 7.4, 15.2, "Trung Quốc ➔ Bắc Giang (Luxshare-ICT, JA Solar & Chuỗi Điện tử)", "Đầu tư nhà máy lắp ráp thiết bị thông minh và pin mặt trời tại KCN Quang Châu - Vân Trung."),
+        new("CN", "VN-BN", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 6.8, 13.8, "Trung Quốc ➔ Bắc Ninh (Goertek/AAC Linh kiện Âm thanh & Thực tế ảo)", "Chuỗi cung ứng linh kiện tai nghe, kính AR/VR và thiết bị đeo thông minh."),
+        new("CN", "VN-QN", "ENERGY", "SOLAR_WIND", 5.2, 16.1, "Trung Quốc ➔ Quảng Ninh (JinkoSolar Tấm pin Mặt trời & KCN Ven biển)", "Tổ hợp sản xuất tấm tế bào quang điện quy mô lớn hướng tới xuất khẩu."),
+        new("CN", "VN-HP", "CONSTRUCTION", "INDUSTRIAL_PARKS", 5.9, 12.4, "Trung Quốc ➔ Hải Phòng (KCN An Dương/Deep C, Lốp xe & Cơ khí)", "Đầu tư hạ tầng KCN, nhà máy lốp xe xuất khẩu và thiết bị cơ khí cảng biển."),
+        new("CN", "VN-BD", "INDUSTRY", "INDUSTRIAL_PARKS", 6.4, 11.5, "Trung Quốc ➔ Bình Dương (Cơ khí, Nội thất Xuất khẩu & Nguyên phụ liệu)", "Cụm nhà máy phụ trợ nội thất, điện gia dụng và thiết bị công nghiệp phía Nam."),
+        new("CN", "VN-LA", "CONSTRUCTION", "INDUSTRIAL_PARKS", 3.9, 13.4, "Trung Quốc ➔ Long An (KCN Phụ trợ & Năng lượng Sạch cửa ngõ ĐBSCL)", "Đầu tư nhà xưởng sản xuất vật liệu mới, bao bì và linh kiện công nghiệp nhẹ."),
+
+        // EU (DE/NL), Thái Lan & UAE -> các tỉnh/TP Việt Nam
+        new("DE", "VN-HCM", "ECONOMY", "FINTECH", 4.2, 11.6, "Đức/EU ➔ TP.HCM (Tài chính Xanh, Siemens/Bosch & Công nghiệp 4.0)", "Vốn đầu tư công nghệ công nghiệp 4.0, trung tâm R&D Bosch và tài chính xanh EU."),
+        new("TH", "VN-VT", "INDUSTRY", "GREEN_MATERIALS", 5.4, 10.8, "Thái Lan ➔ Bà Rịa–Vũng Tàu (Tổ hợp Hóa dầu Long Sơn SCG & Năng lượng)", "Siêu dự án hóa dầu quy mô 5,4 tỷ USD và chuỗi vật liệu nhựa kỹ thuật xuất khẩu."),
+        new("NL", "VN-VT", "CONSTRUCTION", "SMART_COLD_LOGISTICS", 3.4, 12.2, "Hà Lan/EU ➔ Bà Rịa–Vũng Tàu (Kinh tế Biển, Cảng Xanh Cái Mép & Điện gió)", "Hợp tác phát triển cảng biển thông minh, hạ tầng chống biến đổi khí hậu và điện gió ngoài khơi."),
+        new("AE", "VN-DN", "SERVICES", "SMART_COLD_LOGISTICS", 2.8, 16.4, "UAE ➔ Đà Nẵng (Khu TM Tự do, Hàng không & Quỹ Đầu tư CEPA)", "Kết nối quỹ đầu tư Trung Đông vào logistics hàng không và trung tâm dịch vụ miền Trung."),
+
+        // Tuyến Nội địa Việt Nam mở rộng (VN-* -> VN-*)
+        new("VN-HN", "VN-BG", "INDUSTRY", "SEMICONDUCTOR", 28.0, 14.5, "Hà Nội ➔ Bắc Giang (Vành đai Lắp ráp AI & Linh kiện Phía Bắc)", "Kết nối kỹ sư, logistics và vốn từ Hà Nội sang tổ hợp công nghiệp Bắc Giang."),
+        new("VN-HN", "VN-TN", "INDUSTRY", "ELECTRONICS_ASSEMBLY", 24.0, 11.2, "Hà Nội ➔ Thái Nguyên (Hành lang Điện tử Phổ Yên - Nội Bài)", "Kết nối xuất khẩu hàng không sân bay Nội Bài với cụm nhà máy điện tử Thái Nguyên."),
+        new("VN-HP", "VN-QN", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 22.0, 12.6, "Hải Phòng ➔ Quảng Ninh (Trục Cao tốc Ven biển & Cảng Cái Lân - Lạch Huyện)", "Hành lang kinh tế biển và chuỗi khu kinh tế ven biển lớn nhất miền Bắc."),
+        new("VN-HCM", "VN-DNA", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 42.0, 14.8, "TP.HCM ➔ Đồng Nai (Trục Sân bay Quốc tế Long Thành & Vành đai 3)", "Hạ tầng kết nối siêu sân bay Long Thành với trung tâm kinh tế TP.HCM."),
+        new("VN-HCM", "VN-VT", "SERVICES", "SMART_COLD_LOGISTICS", 36.0, 13.4, "TP.HCM ➔ Bà Rịa–Vũng Tàu (Hành lang Cảng nước sâu Cái Mép - Thị Vải)", "Tuyến trung chuyển container xuất khẩu trực tiếp đi Mỹ và Châu Âu của vùng Đông Nam Bộ."),
+        new("VN-HCM", "VN-LA", "CONSTRUCTION", "INDUSTRIAL_PARKS", 21.0, 12.1, "TP.HCM ➔ Long An (Cửa ngõ KCN Xanh & Kết nối ĐBSCL)", "Giãn dân công nghiệp, kho vận lạnh và kết nối vành đai 3 - 4 phía Tây Nam."),
+        new("VN-BD", "VN-DNA", "INDUSTRY", "INDUSTRIAL_PARKS", 31.0, 10.9, "Bình Dương ➔ Đồng Nai (Vành đai Công nghiệp Đông Nam Bộ)", "Liên kết chuỗi cung ứng sản xuất phụ trợ và vận tải hàng hóa liên KCN."),
+
+        // ==================== v4.1: HẠ TẦNG BRI / NEARSHORING TRUNG QUỐC & ĐA CỰC EU/JP/KR ====================
+        new("CN", "ID", "CONSTRUCTION", "INDUSTRIAL_PARKS", 24.0, 14.6, "Trung Quốc ➔ Indonesia (Đường sắt Cao tốc Whoosh, KCN Niken Morowali & Pin EV)", "Đầu tư hạ tầng đường sắt cao tốc, cụm luyện kim niken và chuỗi pin xe điện lớn nhất ASEAN."),
+        new("CN", "TH", "CONSTRUCTION", "INDUSTRIAL_PARKS", 14.5, 14.2, "Trung Quốc ➔ Thái Lan (Hành lang EEC Rayong, Nhà máy EV BYD/Changan & Đường sắt)", "Đầu tư nhà máy sản xuất ô tô điện, pin và hạ tầng kết nối hành lang kinh tế phía Đông Thái Lan."),
+        new("CN", "MY", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 18.0, 11.8, "Trung Quốc ➔ Malaysia (Đường sắt Bờ Đông ECRL, Cảng Kuantan & KCN)", "Hạ tầng đường sắt nối bờ Đông - bờ Tây bán đảo Mã Lai và khu công nghiệp song phương."),
+        new("CN", "MX", "CONSTRUCTION", "INDUSTRIAL_PARKS", 16.5, 13.8, "Trung Quốc ➔ Mexico (KCN Hofusan Monterrey & Nhà máy Phụ tùng Nearshoring)", "Doanh nghiệp sản xuất Trung Quốc đầu tư khu công nghiệp tại Nuevo León phục vụ chuỗi cung ứng Bắc Mỹ."),
+        new("CN", "BR", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 19.5, 12.4, "Trung Quốc ➔ Brazil (Lưới điện Cao thế State Grid, Cảng biển & Nhà máy BYD Bahia)", "Đầu tư truyền tải điện cao áp, hạ tầng cảng xuất khẩu nông sản và tổ hợp xe điện tại Brazil."),
+        new("CN", "AE", "CONSTRUCTION", "SMART_URBAN", 21.0, 15.2, "Trung Quốc ➔ UAE (Hạ tầng Điện mặt trời Al Dhafra, Cảng Khalifa & 5G)", "Xây dựng nhà máy điện mặt trời siêu quy mô, bến container tự động hóa và mạng viễn thông."),
+        new("CN", "EG", "CONSTRUCTION", "SMART_URBAN", 12.0, 13.1, "Trung Quốc ➔ Ai Cập (Thủ đô Hành chính Mới CBD & KCN TEDA Kênh đào Suez)", "Đầu tư khu trung tâm tài chính CBD và khu hợp tác kinh tế - công nghiệp ven kênh đào Suez."),
+        new("CN", "NG", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 11.5, 11.6, "Trung Quốc ➔ Nigeria (Cảng nước sâu Lekki, Đường sắt Lagos-Ibadan & Điện lực)", "Hạ tầng cảng biển nước sâu hiện đại và đường sắt kết nối trung tâm kinh tế Tây Phi."),
+        new("CN", "KE", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 7.2, 10.4, "Trung Quốc ➔ Kenya (Đường sắt SGR Mombasa-Nairobi & Cao tốc Đô thị)", "Tuyến đường sắt khổ tiêu chuẩn nối cảng Mombasa vào nội địa Đông Phi."),
+        new("CN", "PL", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 9.8, 11.2, "Trung Quốc ➔ Ba Lan/EU (Cửa ngõ Đường sắt Á-Âu & Chuỗi Pin EV Châu Âu)", "Hạ tầng trung chuyển container đường sắt xuyên lục địa và kho vận chuỗi pin châu Âu."),
+
+        // Cân bằng đa cực EU / Nhật Bản / Hàn Quốc / Singapore trong Hạ tầng & Vốn FDI
+        new("DE", "PL", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 34.0, 8.6, "Đức ➔ Ba Lan (Hạ tầng Đường sắt EU, Kho vận & Nhà máy Pin)", "Đầu tư kết nối giao thông xuyên Âu TEN-T và chuỗi khu công nghiệp xanh Đông Âu."),
+        new("DE", "US", "ECONOMY", "FINTECH", 96.0, 6.4, "Đức ➔ Hoa Kỳ (Vốn FDI Công nghiệp Sạch, Ô tô & Hóa chất IRA)", "Dòng vốn đầu tư trực tiếp của tập đoàn công nghiệp Đức mở rộng nhà máy tại Hoa Kỳ."),
+        new("JP", "ID", "CONSTRUCTION", "INFRASTRUCTURE_HIGHWAY", 21.0, 10.4, "Nhật Bản ➔ Indonesia (Metro Jakarta MRT, Cảng Patimban & Năng lượng AZEC)", "Vốn ODA và đầu tư hạ tầng đường sắt đô thị, cảng biển chiến lược tại Indonesia."),
+        new("JP", "US", "ECONOMY", "FINTECH", 118.0, 7.2, "Nhật Bản ➔ Hoa Kỳ (Vốn FDI Tài chính, Thép, Ô tô & AI SoftBank)", "Nhật Bản là nhà đầu tư FDI song phương hàng đầu vào hạ tầng tài chính và công nghệ tại Mỹ."),
+        new("KR", "US", "CONSTRUCTION", "INDUSTRIAL_PARKS", 48.0, 15.8, "Hàn Quốc ➔ Hoa Kỳ (KCN Nhà máy Chip Samsung Texas & Pin EV Georgia)", "Đầu tư xây dựng siêu tổ hợp bán dẫn Taylor và nhà máy pin xe điện quy mô lớn tại Mỹ."),
+        new("SG", "ID", "CONSTRUCTION", "INDUSTRIAL_PARKS", 26.0, 13.4, "Singapore ➔ Indonesia (KCN Batam - Bintan & Hạ tầng Data Center Xanh)", "Phát triển khu công nghiệp công nghệ cao và cụm trung tâm dữ liệu năng lượng sạch.")
     };
 
     private static async Task BatchInsertAsync<T>(AppDbContext db, List<T> items, int chunkSize, CancellationToken ct) where T : class
     {
         if (items.Count == 0) return;
 
+        var idProp = typeof(T).GetProperty("Id");
+        var resetIntId = idProp != null && idProp.PropertyType == typeof(int) && idProp.CanWrite;
         var strategy = db.Database.CreateExecutionStrategy();
+        var attempt = 0;
+
         await strategy.ExecuteAsync(async () =>
         {
+            if (attempt++ > 0)
+            {
+                db.ChangeTracker.Clear();
+                if (resetIntId)
+                {
+                    foreach (var item in items)
+                    {
+                        idProp!.SetValue(item, 0);
+                    }
+                }
+            }
+
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             for (int i = 0; i < items.Count; i += chunkSize)
             {

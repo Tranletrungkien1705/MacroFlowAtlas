@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
+using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -11,6 +12,15 @@ namespace MacroFlowAtlas.Controllers;
 [Route("api/v1/flows")]
 public class FlowsController : ControllerBase
 {
+    private static readonly HashSet<string> AllowedFlowTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ALL",
+        "FDI_CAPITAL",
+        "INFRASTRUCTURE",
+        "TECH_AI",
+        "TRADE_GOODS"
+    };
+
     private readonly IMacroFlowService _flowService;
     private readonly IProductCatalogService _productService;
 
@@ -29,9 +39,34 @@ public class FlowsController : ControllerBase
         [FromQuery] int? level = null,
         [FromQuery] string? parentCode = null,
         [FromQuery] string? subIndustry = null,
+        [FromQuery] string? flowType = "ALL",
         CancellationToken ct = default)
     {
+        var normalizedFlowType = string.IsNullOrWhiteSpace(flowType)
+            ? "ALL"
+            : flowType.Trim().ToUpperInvariant();
+
+        if (!AllowedFlowTypes.Contains(normalizedFlowType))
+        {
+            return BadRequest(new
+            {
+                message = $"Loại luồng '{flowType?.Trim()}' không hợp lệ. Giá trị cho phép: ALL, FDI_CAPITAL, INFRASTRUCTURE, TECH_AI, TRADE_GOODS."
+            });
+        }
+
         var flows = await _flowService.GetFlowsAsync(year, sector, level, parentCode, subIndustry, ct);
+
+        // Lọc theo loại luồng trước khi enrich để tiết kiệm CPU và truy vấn sản phẩm
+        if (normalizedFlowType != "ALL")
+        {
+            flows = flows
+                .Where(edge => string.Equals(
+                    ProductCatalogService.ClassifyFlowType(edge).Code,
+                    normalizedFlowType,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         var enriched = await _productService.EnrichFlowEdgesAsync(flows, ct);
         return Ok(enriched);
     }

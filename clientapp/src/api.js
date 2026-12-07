@@ -45,11 +45,12 @@ export function fetchSubIndustries(sectorCode = null, options = {}) {
 }
 
 /** Lấy danh sách cạnh luồng dòng chảy từ DB server để vẽ bản đồ Windy. */
-export function fetchFlows({ year, sector = 'ALL', level = null, parentCode = null, subIndustry = null }, options = {}) {
+export function fetchFlows({ year, sector = 'ALL', level = null, parentCode = null, subIndustry = null, flowType = 'ALL' }, options = {}) {
   const q = new URLSearchParams({ year: String(year), sector: sector || 'ALL' });
   if (level !== null && level !== undefined) q.set('level', String(level));
   if (parentCode) q.set('parentCode', parentCode);
   if (subIndustry && subIndustry !== 'ALL') q.set('subIndustry', subIndustry);
+  if (flowType && flowType !== 'ALL') q.set('flowType', flowType);
   return requestJson(`/flows?${q.toString()}`, options);
 }
 

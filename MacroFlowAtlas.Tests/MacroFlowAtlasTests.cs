@@ -934,6 +934,162 @@ public class MacroFlowAtlasTests
         }
     }
 
+    [Fact]
+    public async Task UsOutboundFdiAndInfrastructure_AreSeededAcrossKeySectorsAndGlobalDestinations()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+        // Xác minh idempotent khi gọi lại lần 2
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var usOutbound2026 = await db.SectorFlowEdges.AsNoTracking()
+            .Where(x => x.Year == 2026 && x.SourceGeoCode == "US")
+            .ToListAsync();
+
+        var economyOutbound = usOutbound2026.Where(x => x.SectorCode == "ECONOMY").ToList();
+        var constructionOutbound = usOutbound2026.Where(x => x.SectorCode == "CONSTRUCTION").ToList();
+        var distinctTargets = usOutbound2026.Select(x => x.TargetGeoCode).Distinct(StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(economyOutbound.Count >= 8, $"Expected >= 8 US ECONOMY outbound flows, got {economyOutbound.Count}");
+        Assert.True(constructionOutbound.Count >= 6, $"Expected >= 6 US CONSTRUCTION outbound flows, got {constructionOutbound.Count}");
+        Assert.True(distinctTargets.Count >= 15, $"Expected >= 15 US outbound destinations, got {distinctTargets.Count}");
+
+        foreach (var required in new[] { "NL", "GB", "SG", "DE", "JP", "IN", "MX", "CA", "AU", "TW", "VN" })
+        {
+            Assert.Contains(required, distinctTargets);
+        }
+    }
+
+    [Fact]
+    public async Task VietnamProvincialFdiFanOut_DistributesAcrossTenPlusProvinces()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db);
+        var ctrl = new FlowsController(flowSvc, prodSvc);
+
+        var actionResult = await ctrl.GetFlows(year: 2026, sector: "ALL", level: 2, parentCode: "VN");
+        var ok = Assert.IsType<OkObjectResult>(actionResult);
+        var flows = Assert.IsType<List<EnrichedFlowEdgeDto>>(ok.Value);
+
+        var foreignToProvince = flows
+            .Where(f => !f.SourceGeoCode.StartsWith("VN", StringComparison.OrdinalIgnoreCase) &&
+                        f.TargetGeoCode.StartsWith("VN-", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var distinctProvinces = foreignToProvince
+            .Select(f => f.TargetGeoCode.ToUpperInvariant())
+            .Distinct()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Kiểm tra cả luồng nội địa kết nối các tỉnh còn lại (VD: VN-CT / VN-KH) và FDI ngoại đổ trực tiếp vào >= 10 tỉnh/TP
+        Assert.True(distinctProvinces.Count >= 10, $"Expected foreign FDI into >= 10 VN provinces, got {distinctProvinces.Count}");
+
+        var allTargetedProvinces = flows
+            .Where(f => f.TargetGeoCode.StartsWith("VN-", StringComparison.OrdinalIgnoreCase))
+            .Select(f => f.TargetGeoCode.ToUpperInvariant())
+            .Distinct()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var prov in new[] { "VN-HN", "VN-BN", "VN-TN", "VN-BG", "VN-HP", "VN-QN", "VN-DN", "VN-BD", "VN-DNA", "VN-HCM", "VN-VT", "VN-LA", "VN-CT" })
+        {
+            Assert.Contains(prov, allTargetedProvinces);
+        }
+
+        // Không còn cạnh trùng lặp về tâm VN khi nhà đầu tư đã có luồng trực tiếp xuống tỉnh
+        Assert.DoesNotContain(flows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN");
+        Assert.DoesNotContain(flows, f => f.SourceGeoCode == "KR" && f.TargetGeoCode == "VN");
+    }
+
+    [Fact]
+    public async Task FlowTypeFilter_SeparatesFdiInfrastructureTechAndTrade()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db);
+        var ctrl = new FlowsController(flowSvc, prodSvc);
+
+        var fdiRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "FDI_CAPITAL"));
+        var fdiFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(fdiRes.Value);
+        Assert.NotEmpty(fdiFlows);
+        Assert.All(fdiFlows, f => Assert.Equal("FDI_CAPITAL", f.FlowType));
+        Assert.Contains(fdiFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "SG");
+
+        var infraRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "INFRASTRUCTURE"));
+        var infraFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(infraRes.Value);
+        Assert.NotEmpty(infraFlows);
+        Assert.All(infraFlows, f => Assert.Equal("INFRASTRUCTURE", f.FlowType));
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "CN" && f.TargetGeoCode == "ID");
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "MX");
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "JP" && f.TargetGeoCode == "ID");
+        Assert.Contains(infraFlows, f => f.SourceGeoCode == "SG" && f.TargetGeoCode == "VN-BD");
+
+        var techRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "TECH_AI"));
+        var techFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(techRes.Value);
+        Assert.NotEmpty(techFlows);
+        Assert.All(techFlows, f => Assert.Equal("TECH_AI", f.FlowType));
+        Assert.Contains(techFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "TW");
+        Assert.Contains(techFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN-HCM");
+        Assert.Contains(techFlows, f => f.SourceGeoCode == "KR" && f.TargetGeoCode == "VN-BN");
+
+        var tradeRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "TRADE_GOODS"));
+        var tradeFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(tradeRes.Value);
+        Assert.NotEmpty(tradeFlows);
+        Assert.All(tradeFlows, f => Assert.Equal("TRADE_GOODS", f.FlowType));
+
+        // Kiểm tra trim khoảng trắng quanh ALL và trả 400 với flowType không hợp lệ
+        var paddedAllRes = Assert.IsType<OkObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "  ALL  "));
+        var paddedAllFlows = Assert.IsType<List<EnrichedFlowEdgeDto>>(paddedAllRes.Value);
+        Assert.NotEmpty(paddedAllFlows);
+
+        Assert.IsType<BadRequestObjectResult>(await ctrl.GetFlows(year: 2026, sector: "ALL", flowType: "INVALID_TYPE"));
+    }
+
+    [Fact]
+    public async Task GeoController_VietnamRegionIndustries_IncludesAllProvincialFdiAndSeederIsStrictlyIdempotent()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var nodesBefore = await db.GeoNodes.CountAsync();
+        var edgesBefore = await db.SectorFlowEdges.CountAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+        Assert.Equal(nodesBefore, await db.GeoNodes.CountAsync());
+        Assert.Equal(edgesBefore, await db.SectorFlowEdges.CountAsync());
+
+        // Kiểm tra đủ 6 tỉnh công nghiệp mới được bổ sung ở cấp 2 dưới VN
+        var vnProvinces = await db.GeoNodes.AsNoTracking()
+            .Where(n => n.ParentCode == "VN" && n.Level == 2)
+            .Select(n => n.Code)
+            .ToListAsync();
+        foreach (var p in new[] { "VN-TN", "VN-BG", "VN-QN", "VN-DNA", "VN-VT", "VN-LA" })
+        {
+            Assert.Contains(p, vnProvinces);
+        }
+
+        var geoSvc = new GeoHierarchyService(db);
+        var prodSvc = new ProductCatalogService(db);
+        var flowSvc = new MacroFlowService(db);
+        var lifeSvc = new IndustryLifecycleService(db, geoSvc);
+        var geoCtrl = new GeoController(geoSvc, prodSvc, flowSvc, lifeSvc, db);
+
+        var indRes = Assert.IsType<OkObjectResult>(await geoCtrl.GetRegionIndustries("VN", 2026));
+        var indDto = Assert.IsType<RegionIndustriesResponseDto>(indRes.Value);
+        var inboundTargets = indDto.InboundFlows
+            .Select(f => f.TargetGeoCode.ToUpperInvariant())
+            .Distinct()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(inboundTargets.Count >= 10, $"Expected VN InboundFlows to span >= 10 distinct provinces, got {inboundTargets.Count}");
+        Assert.DoesNotContain(indDto.InboundFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN");
+        Assert.Contains(indDto.InboundFlows, f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN-HCM");
+        Assert.Contains(indDto.InboundFlows, f => f.SourceGeoCode == "KR" && f.TargetGeoCode == "VN-BN");
+    }
+
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
     {
         Content = new StringContent(json, Encoding.UTF8, "application/json")

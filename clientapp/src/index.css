@@ -1109,7 +1109,7 @@ html, body, #root {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(6, 11, 20, 0.88);
+  background: rgba(6, 11, 20, 0.93);
   border: 1px solid rgba(56, 189, 248, 0.55);
   color: #f8fafc;
   padding: 2px 8px;
@@ -1137,7 +1137,7 @@ html, body, #root {
 }
 
 .geo-marker-wrap.selected {
-  background: rgba(14, 165, 233, 0.38);
+  background: rgba(8, 22, 46, 0.95);
   border-color: #fbbf24;
   box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
 }
@@ -1351,6 +1351,44 @@ html, body, #root {
   gap: 6px;
   transition: left 0.24s ease;
   pointer-events: none;
+}
+
+.windy-flowtype-filter {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  flex-wrap: wrap;
+}
+
+.hud-flowtype-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.hud-flowtype-pill:hover {
+  border-color: #f59e0b;
+  color: #fff;
+}
+
+.hud-flowtype-pill.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(14, 165, 233, 0.24));
+  border-color: rgba(245, 158, 11, 0.85);
+  color: #fef3c7;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
 }
 
 .windy-layer-toggles {

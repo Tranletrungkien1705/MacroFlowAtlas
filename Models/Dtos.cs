@@ -581,6 +581,12 @@ public class EnrichedFlowEdgeDto
     /// <summary>Diễn giải kinh tế tuyến luồng.</summary>
     public string Narrative { get; set; } = string.Empty;
 
+    /// <summary>Phân loại bản chất dòng chảy: FDI_CAPITAL | INFRASTRUCTURE | TECH_AI | TRADE_GOODS.</summary>
+    public string FlowType { get; set; } = "TRADE_GOODS";
+
+    /// <summary>Nhãn tiếng Việt phân loại dòng chảy.</summary>
+    public string FlowTypeLabelVi { get; set; } = "Thương mại & Năng lượng";
+
     /// <summary>Các sản phẩm/hàng hóa tiêu biểu đang dịch chuyển dọc hành lang này.</summary>
     public List<ProductMiniDto> FeaturedProducts { get; set; } = new();
 }

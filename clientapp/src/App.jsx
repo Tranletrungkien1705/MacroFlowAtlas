@@ -53,20 +53,23 @@ function resolveLevelFromZoom(zoom) {
 }
 
 function resolveTargetView(node) {
-  if (!node) return { center: [20.0, 32.0], zoom: 1.75 };
+  if (!node) return { center: [22.0, 22.0], zoom: 1.5 };
   const upper = (node.code || '').toUpperCase();
   if (upper === 'WORLD' || node.level < 0) {
-    return { center: [20.0, 46.0], zoom: 1.5 };
+    return { center: [22.0, 22.0], zoom: 1.5 };
   }
   if (upper === 'RU') {
     // Khung nhìn Á-Âu để thấy rõ cả Nga + hành lang tới Trung Quốc, Ấn Độ, Thổ Nhĩ Kỳ, UAE, Châu Âu
     return { center: [46.0, 64.0], zoom: 3.0 };
   }
   if (upper === 'US') {
-    return { center: [38.0, -72.0], zoom: 3.25 };
+    return { center: [24.0, 12.0], zoom: 1.75 };
+  }
+  if (upper === 'VN') {
+    return { center: [16.0, 109.6], zoom: 5.75 };
   }
   if (upper === 'CN') {
-    return { center: [34.0, 108.0], zoom: 3.5 };
+    return { center: [26.0, 96.0], zoom: 2.5 };
   }
   switch (node.level) {
     case 0:
@@ -191,6 +194,7 @@ export default function App() {
   const [year, setYear] = useState(2026);
   const [activeSector, setActiveSector] = useState('ALL');
   const [activeSubIndustry, setActiveSubIndustry] = useState('ALL');
+  const [flowTypeFilter, setFlowTypeFilter] = useState('ALL');
   const [scenario, setScenario] = useState('baseline');
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -241,7 +245,7 @@ export default function App() {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [20.0, 46.0],
+      center: [22.0, 22.0],
       zoom: 1.5,
       minZoom: 1.5,
       maxZoom: 17,
@@ -574,15 +578,21 @@ export default function App() {
 
   const reloadFlows = async (signal) => {
     try {
-      const parentHint =
-        displayLevel >= 3 && selectedGeoCode.startsWith('VN') ? selectedGeoCode : null;
+      const selUpper = (selectedGeoCode || 'WORLD').toUpperCase();
+      const isVnFocus = selUpper === 'VN' || selUpper.startsWith('VN-');
+      const parentHint = isVnFocus
+        ? (selUpper.startsWith('VN-') && displayLevel >= 3 ? selUpper : 'VN')
+        : null;
+      const effectiveLevel = isVnFocus ? Math.max(displayLevel, 2) : displayLevel;
+
       const data = await fetchFlows(
         {
           year,
           sector: activeSector,
-          level: displayLevel,
+          level: effectiveLevel,
           parentCode: parentHint,
-          subIndustry: activeSubIndustry
+          subIndustry: activeSubIndustry,
+          flowType: flowTypeFilter
         },
         signal ? { signal } : {}
       );
@@ -597,7 +607,7 @@ export default function App() {
     reloadFlows(controller.signal);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, activeSector, activeSubIndustry, displayLevel, selectedGeoCode, seedReady]);
+  }, [year, activeSector, activeSubIndustry, flowTypeFilter, displayLevel, selectedGeoCode, seedReady]);
 
   // 5. Tải phân tích Dịch vụ, Dự báo 10 năm, Cố vấn Đầu tư & Sự kiện lịch sử
   useEffect(() => {
@@ -681,16 +691,32 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isPlaying]);
 
-  // 9. Vẽ marker địa bàn động theo cấp zoom (chống chồng lấn thông minh ở zoom toàn cầu)
+  // 9. Vẽ marker địa bàn động theo cấp zoom (chống chồng lấn thông minh ở zoom toàn cầu + hiển thị đủ 14 tỉnh FDI Việt Nam)
   const visibleMarkers = useMemo(() => {
     if (allNodes.length === 0) return [];
+    const selUpper = (selectedGeoCode || 'WORLD').toUpperCase();
+    const isVnFocus = selUpper === 'VN' || selUpper.startsWith('VN-');
     const byLevel = allNodes.filter((n) => n.level === displayLevel);
+
+    if (isVnFocus || zoomLevel >= 5.2) {
+      const vnProvinces = allNodes.filter((n) => n.level === 2 && n.parentCode === 'VN');
+      const investorCodes = new Set(['US', 'KR', 'JP', 'SG', 'TW', 'CN', 'DE', 'NL', 'AE', 'TH']);
+      const investors = allNodes.filter((n) => n.level === 1 && investorCodes.has((n.code || '').toUpperCase()));
+      const merged = new Map();
+      vnProvinces.forEach((n) => merged.set(n.code, n));
+      investors.forEach((n) => merged.set(n.code, n));
+      byLevel.forEach((n) => merged.set(n.code, n));
+      const selected = allNodes.find((n) => n.code === selectedGeoCode && n.level >= 0);
+      if (selected) merged.set(selected.code, selected);
+      return Array.from(merged.values());
+    }
+
     const selected = allNodes.find((n) => n.code === selectedGeoCode && n.level >= 0);
     if (selected && !byLevel.some((n) => n.code === selected.code)) {
       return [selected, ...byLevel];
     }
     return byLevel;
-  }, [allNodes, displayLevel, selectedGeoCode]);
+  }, [allNodes, displayLevel, selectedGeoCode, zoomLevel]);
 
   const handleSelectGeo = (nodeOrCode) => {
     const codeStr = typeof nodeOrCode === 'string' ? nodeOrCode : nodeOrCode?.code;
@@ -820,7 +846,7 @@ export default function App() {
 
         const boxWithBadge = makeBox(estWWithBadge);
         const boxPlain = makeBox(estWPlain);
-        const MARKER_PAD = curZoom < 4.5 ? 12 : 6;
+        const MARKER_PAD = curZoom < 4.5 ? 12 : curZoom < 7.5 ? 5 : 2;
 
         const canPlaceWithBadge =
           Boolean(sectorTag) &&
@@ -828,7 +854,7 @@ export default function App() {
 
         const overlapsPlain =
           !isSelected &&
-          curZoom < 4.5 &&
+          curZoom < 7.5 &&
           placedBoxes.some((b) => rectsOverlap(b, boxPlain, MARKER_PAD));
 
         const matchingProd = allProducts.find((p) =>
@@ -1042,6 +1068,8 @@ export default function App() {
         map={mapReady}
         flows={flows}
         activeSector={activeSector}
+        flowTypeFilter={flowTypeFilter}
+        onFlowTypeChange={setFlowTypeFilter}
         selectedGeoCode={selectedGeoCode}
         selectedProduct={selectedProduct}
         allNodes={allNodes}

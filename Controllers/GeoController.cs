@@ -418,14 +418,44 @@ public class GeoController : ControllerBase
         }
         else
         {
+            var codeUpper = region.Code.ToUpperInvariant();
+            var childPrefix = codeUpper + "-";
+
             outEdges = await _db.SectorFlowEdges.AsNoTracking()
-                .Where(x => x.Year == flowYear && x.SourceGeoCode.ToUpper() == region.Code.ToUpper())
+                .Where(x => x.Year == flowYear && x.SourceGeoCode.ToUpper() == codeUpper)
                 .OrderByDescending(x => x.VolumeBillionUsd)
                 .ToListAsync(ct);
-            inEdges = await _db.SectorFlowEdges.AsNoTracking()
-                .Where(x => x.Year == flowYear && x.TargetGeoCode.ToUpper() == region.Code.ToUpper())
+
+            var directInEdges = await _db.SectorFlowEdges.AsNoTracking()
+                .Where(x => x.Year == flowYear && x.TargetGeoCode.ToUpper() == codeUpper)
                 .OrderByDescending(x => x.VolumeBillionUsd)
                 .ToListAsync(ct);
+
+            var childInEdges = region.Level == 1
+                ? await _db.SectorFlowEdges.AsNoTracking()
+                    .Where(x => x.Year == flowYear &&
+                                x.TargetGeoCode.ToUpper().StartsWith(childPrefix) &&
+                                !x.SourceGeoCode.ToUpper().StartsWith(childPrefix) &&
+                                x.SourceGeoCode.ToUpper() != codeUpper)
+                    .OrderByDescending(x => x.VolumeBillionUsd)
+                    .ToListAsync(ct)
+                : new List<SectorFlowEdge>();
+
+            if (childInEdges.Count > 0)
+            {
+                var investorsWithProvincialTargets = childInEdges
+                    .Select(x => x.SourceGeoCode.ToUpperInvariant())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                inEdges = childInEdges
+                    .Concat(directInEdges.Where(x => !investorsWithProvincialTargets.Contains(x.SourceGeoCode.ToUpperInvariant())))
+                    .OrderByDescending(x => x.VolumeBillionUsd)
+                    .ToList();
+            }
+            else
+            {
+                inEdges = directInEdges;
+            }
         }
 
         var enrichedOut = await _productService.EnrichFlowEdgesAsync(outEdges, ct);

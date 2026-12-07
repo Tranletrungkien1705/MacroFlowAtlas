@@ -177,16 +177,24 @@ public class ProductCatalogService : IProductCatalogService
         }
 
         var products = await _db.EconomicProducts.AsNoTracking().ToListAsync(ct);
+        var indexedProducts = products
+            .Select(p => (
+                Product: p,
+                Regions: p.PrimaryRegions
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ))
+            .ToList();
         var result = new List<EnrichedFlowEdgeDto>(edges.Count);
 
         foreach (var edge in edges)
         {
             var eraMatch = ResolveEraKeywordFromYear(edge.Year);
-            var matched = products
-                .Select(p => new
+            var matched = indexedProducts
+                .Select(entry => new
                 {
-                    Product = p,
-                    Score = ScoreProductForEdge(p, edge, eraMatch)
+                    entry.Product,
+                    Score = ScoreProductForEdge(entry.Product, entry.Regions, edge, eraMatch)
                 })
                 .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
@@ -205,6 +213,8 @@ public class ProductCatalogService : IProductCatalogService
                 })
                 .ToList();
 
+            var (flowType, flowTypeLabelVi) = ClassifyFlowType(edge);
+
             result.Add(new EnrichedFlowEdgeDto
             {
                 Id = edge.Id,
@@ -222,11 +232,59 @@ public class ProductCatalogService : IProductCatalogService
                 GrowthRatePct = edge.GrowthRatePct,
                 DirectionLabel = edge.DirectionLabel,
                 Narrative = edge.Narrative,
+                FlowType = flowType,
+                FlowTypeLabelVi = flowTypeLabelVi,
                 FeaturedProducts = matched
             });
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Phân loại bản chất luồng dòng chảy: Hạ tầng &amp; KCN, Vốn FDI &amp; Đầu tư, Chip/AI &amp; Công nghệ, hoặc Thương mại &amp; Năng lượng.
+    /// </summary>
+    public static (string Code, string LabelVi) ClassifyFlowType(SectorFlowEdge edge)
+    {
+        var sector = (edge.SectorCode ?? string.Empty).Trim().ToUpperInvariant();
+        var sub = (edge.SubIndustryCode ?? string.Empty).Trim().ToUpperInvariant();
+        var label = edge.DirectionLabel ?? string.Empty;
+        var text = $"{label} {edge.Narrative}";
+
+        if (sector == "CONSTRUCTION" ||
+            sub is "INFRASTRUCTURE_HIGHWAY" or "INDUSTRIAL_PARKS" or "SMART_URBAN" ||
+            ContainsAny(label, "Hạ tầng", "Cảng", "Đường sắt", "Metro", "Sân bay", "KCN", "ODA", "Lưới điện"))
+        {
+            return ("INFRASTRUCTURE", "Hạ tầng & KCN");
+        }
+
+        // Ưu tiên Chip, AI & Công nghệ trước khớp từ khóa chung để không kéo các tuyến bán dẫn/AI sang FDI_CAPITAL
+        if (sector == "SCIENCE" ||
+            sub is "SEMICONDUCTOR" or "AI_AUTOMATION" or "CLOUD_CYBER" or "BIOPHARMA")
+        {
+            return ("TECH_AI", "Chip, AI & Công nghệ");
+        }
+
+        if (sector == "ECONOMY" ||
+            ContainsAny(text, "FDI", "Vốn", "Đầu tư", "Quỹ", "Data Center", "Nhà máy", "Tổ hợp", "Fab", "VSIP", "Nearshoring"))
+        {
+            return ("FDI_CAPITAL", "Vốn FDI & Đầu tư");
+        }
+
+        return ("TRADE_GOODS", "Thương mại & Năng lượng");
+    }
+
+    private static bool ContainsAny(string haystack, params string[] needles)
+    {
+        if (string.IsNullOrEmpty(haystack)) return false;
+        foreach (var n in needles)
+        {
+            if (haystack.Contains(n, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private async Task<List<string>> ResolveRegionHierarchyCodesAsync(string geoCode, CancellationToken ct)
@@ -289,7 +347,7 @@ public class ProductCatalogService : IProductCatalogService
         return "Hiện đại";
     }
 
-    private static int ScoreProductForEdge(EconomicProduct p, SectorFlowEdge edge, string eraKeyword)
+    private static int ScoreProductForEdge(EconomicProduct p, HashSet<string> regions, SectorFlowEdge edge, string eraKeyword)
     {
         int score = 0;
 
@@ -311,10 +369,6 @@ public class ProductCatalogService : IProductCatalogService
         {
             score += 35;
         }
-
-        var regions = p.PrimaryRegions
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var srcCountry = ExtractTopGeoToken(edge.SourceGeoCode);
         var tgtCountry = ExtractTopGeoToken(edge.TargetGeoCode);

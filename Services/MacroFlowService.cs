@@ -52,61 +52,109 @@ public class MacroFlowService : IMacroFlowService
             query = query.Where(x => x.SectorCode == sec);
         }
 
+        List<SectorFlowEdge> edges;
         if (!string.IsNullOrWhiteSpace(subIndustryCode) &&
             !subIndustryCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
             var sub = subIndustryCode.Trim().ToUpperInvariant();
-            var subMatches = await query.Where(x => x.SubIndustryCode == sub).ToListAsync(ct);
+            var subMatches = await query
+                .Where(x => x.SubIndustryCode == sub)
+                .OrderByDescending(x => x.VolumeBillionUsd)
+                .ThenByDescending(x => x.FlowIntensity)
+                .ToListAsync(ct);
+
             if (subMatches.Count > 0)
             {
-                return subMatches.OrderByDescending(x => x.FlowIntensity).ToList();
+                edges = subMatches;
             }
-            // Nếu chưa có cạnh gắn subIndustryCode riêng, fallback về nhóm ngành cha của sub-industry đó
-            var subInfo = await _db.SubIndustries.AsNoTracking().FirstOrDefaultAsync(x => x.Code == sub, ct);
-            if (subInfo != null)
+            else
             {
-                query = _db.SectorFlowEdges.AsNoTracking()
-                    .Where(x => x.Year == targetYear && x.SectorCode == subInfo.SectorCode);
+                // Nếu chưa có cạnh gắn subIndustryCode riêng, fallback về nhóm ngành cha của sub-industry đó
+                var subInfo = await _db.SubIndustries.AsNoTracking().FirstOrDefaultAsync(x => x.Code == sub, ct);
+                if (subInfo != null)
+                {
+                    query = _db.SectorFlowEdges.AsNoTracking()
+                        .Where(x => x.Year == targetYear && x.SectorCode == subInfo.SectorCode);
+                }
+
+                edges = await query
+                    .OrderByDescending(x => x.VolumeBillionUsd)
+                    .ThenByDescending(x => x.FlowIntensity)
+                    .ToListAsync(ct);
             }
         }
-
-        var edges = await query
-            .OrderByDescending(x => x.VolumeBillionUsd)
-            .ThenByDescending(x => x.FlowIntensity)
-            .ToListAsync(ct);
+        else
+        {
+            edges = await query
+                .OrderByDescending(x => x.VolumeBillionUsd)
+                .ThenByDescending(x => x.FlowIntensity)
+                .ToListAsync(ct);
+        }
 
         if (level.HasValue || !string.IsNullOrWhiteSpace(parentCode))
         {
             var nodes = await _db.GeoNodes.AsNoTracking().ToListAsync(ct);
             var nodeMap = nodes.ToDictionary(n => n.Code, StringComparer.OrdinalIgnoreCase);
+            bool hasParent = !string.IsNullOrWhiteSpace(parentCode);
+            var prefix = hasParent ? parentCode!.Trim().ToUpperInvariant() : string.Empty;
 
             var filtered = edges.Where(edge =>
             {
                 nodeMap.TryGetValue(edge.SourceGeoCode, out var src);
                 nodeMap.TryGetValue(edge.TargetGeoCode, out var tgt);
+                int srcLvl = src?.Level ?? 1;
+                int tgtLvl = tgt?.Level ?? 1;
 
-                if (!string.IsNullOrWhiteSpace(parentCode))
+                if (!hasParent)
                 {
-                    var prefix = parentCode.Trim().ToUpperInvariant();
-                    bool matchParent =
-                        edge.SourceGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-                        edge.TargetGeoCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-                        (src?.ParentCode?.Equals(prefix, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                        (tgt?.ParentCode?.Equals(prefix, StringComparison.OrdinalIgnoreCase) ?? false);
-                    if (!matchParent) return false;
+                    if (level == 1)
+                    {
+                        // Ở góc nhìn Toàn cầu (level = 1, không có parentCode): giữ hành lang quốc tế/khu vực, tránh nhiễu bởi các cạnh nội tỉnh
+                        return srcLvl <= 1 && tgtLvl <= 1;
+                    }
+
+                    int targetLvl = level!.Value;
+                    return Math.Max(srcLvl, tgtLvl) >= Math.Max(0, targetLvl - 1)
+                           && Math.Min(srcLvl, tgtLvl) <= targetLvl + 1;
                 }
+
+                bool matchParent =
+                    IsGeoInSubtree(edge.SourceGeoCode, src, prefix) ||
+                    IsGeoInSubtree(edge.TargetGeoCode, tgt, prefix);
+                if (!matchParent) return false;
 
                 if (level.HasValue)
                 {
                     int targetLevel = level.Value;
-                    int srcLvl = src?.Level ?? 1;
-                    int tgtLvl = tgt?.Level ?? 1;
+                    if (targetLevel == 2)
+                    {
+                        // Cấp tỉnh (Level 2): giữ cả FDI ngoại -> tỉnh (1->2), liên tỉnh (2->2) và xuất/nhập quốc gia (1<->1)
+                        return Math.Max(srcLvl, tgtLvl) <= 2;
+                    }
+
                     return Math.Max(srcLvl, tgtLvl) >= Math.Max(0, targetLevel - 1)
                            && Math.Min(srcLvl, tgtLvl) <= targetLevel + 1;
                 }
 
                 return true;
             }).ToList();
+
+            if (hasParent && level == 2)
+            {
+                // Nếu nhà đầu tư nước ngoài đã có luồng tới tỉnh con (VD: US -> VN-HCM), ẩn luồng trùng về tâm quốc gia (US -> VN)
+                var investorsWithProvincialTargets = filtered
+                    .Where(e => !IsPrefixOrChild(e.SourceGeoCode, prefix) && IsChildOfPrefix(e.TargetGeoCode, prefix))
+                    .Select(e => e.SourceGeoCode.ToUpperInvariant())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                if (investorsWithProvincialTargets.Count > 0)
+                {
+                    filtered = filtered
+                        .Where(e => !(e.TargetGeoCode.Equals(prefix, StringComparison.OrdinalIgnoreCase) &&
+                                      investorsWithProvincialTargets.Contains(e.SourceGeoCode.ToUpperInvariant())))
+                        .ToList();
+                }
+            }
 
             if (filtered.Count > 0)
             {
@@ -116,6 +164,17 @@ public class MacroFlowService : IMacroFlowService
 
         return edges;
     }
+
+    private static bool IsPrefixOrChild(string code, string prefix) =>
+        code.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||
+        code.StartsWith(prefix + "-", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsChildOfPrefix(string code, string prefix) =>
+        code.StartsWith(prefix + "-", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsGeoInSubtree(string code, GeoNode? node, string prefix) =>
+        IsPrefixOrChild(code, prefix) ||
+        (node?.ParentCode?.Equals(prefix, StringComparison.OrdinalIgnoreCase) ?? false);
 
     /// <inheritdoc />
     public async Task<List<SectorFlowEdge>> UpsertFlowBatchAsync(
