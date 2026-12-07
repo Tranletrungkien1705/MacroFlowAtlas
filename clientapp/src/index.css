@@ -40,6 +40,10 @@ html, body, #root {
   cursor: grab;
 }
 
+.theme-dark .leaflet-tile-pane {
+  filter: brightness(0.9) contrast(1.12) saturate(1.1);
+}
+
 .leaflet-grab {
   cursor: grab;
 }
@@ -329,7 +333,7 @@ html, body, #root {
    ========================================================================= */
 .product-dock {
   position: absolute;
-  top: 66px;
+  top: 94px;
   left: 10px;
   bottom: 94px;
   width: 310px;
@@ -349,7 +353,7 @@ html, body, #root {
 
 .dock-toggle-left {
   position: absolute;
-  top: 68px;
+  top: 96px;
   left: 10px;
   z-index: 960;
   border-radius: 999px;
@@ -593,7 +597,7 @@ html, body, #root {
    ========================================================================= */
 .windy-sector-rail {
   position: absolute;
-  top: 66px;
+  top: 94px;
   z-index: 940;
   width: 136px;
   border-radius: 13px;
@@ -755,7 +759,7 @@ html, body, #root {
    ========================================================================= */
 .intel-drawer {
   position: absolute;
-  top: 66px;
+  top: 94px;
   right: 10px;
   bottom: 94px;
   width: 380px;
@@ -777,7 +781,7 @@ html, body, #root {
 
 .drawer-toggle-pill {
   position: absolute;
-  top: 68px;
+  top: 96px;
   right: 10px;
   z-index: 960;
   border-radius: 999px;
@@ -1210,4 +1214,126 @@ html, body, #root {
   border-radius: 999px;
   font-size: 9.5px;
   font-weight: 700;
+}
+
+/* =========================================================================
+   v3 REALTIME TICKER, PULSING BADGE, HOVER TOOLTIP & MAP LEGEND
+   ========================================================================= */
+.realtime-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: rgba(6, 78, 59, 0.55);
+  color: #34d399;
+}
+
+.realtime-pill.polling {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(120, 53, 15, 0.45);
+  color: #fbbf24;
+}
+
+.realtime-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  animation: pulseRealtime 1.6s infinite;
+}
+
+@keyframes pulseRealtime {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.35); }
+}
+
+.live-ticker-bar {
+  position: absolute;
+  top: 63px;
+  left: 10px;
+  right: 10px;
+  height: 26px;
+  z-index: 1020;
+  border-radius: 9px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 10.5px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ticker-metrics {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.ticker-metrics strong {
+  color: #f8fafc;
+}
+
+.ticker-badge {
+  color: #34d399;
+  font-weight: 800;
+  font-size: 10px;
+}
+
+.ticker-headline {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e2e8f0;
+  text-align: right;
+}
+
+.flow-hover-tooltip {
+  position: absolute;
+  z-index: 1120;
+  width: 295px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  pointer-events: none;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.flow-map-legend {
+  position: absolute;
+  bottom: 94px;
+  z-index: 920;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: left 0.24s ease;
+}
+
+.geo-marker-dot-only {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.geo-marker-dot-only:hover {
+  transform: scale(1.35);
 }

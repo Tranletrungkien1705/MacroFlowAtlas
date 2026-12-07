@@ -71,7 +71,8 @@ public class MacroFlowService : IMacroFlowService
         }
 
         var edges = await query
-            .OrderByDescending(x => x.FlowIntensity)
+            .OrderByDescending(x => x.VolumeBillionUsd)
+            .ThenByDescending(x => x.FlowIntensity)
             .ToListAsync(ct);
 
         if (level.HasValue || !string.IsNullOrWhiteSpace(parentCode))

@@ -170,6 +170,21 @@ export function fetchRegionDetail(geoCode, year = 2026) {
   return requestJson(`/regions/${encodeURIComponent(geoCode)}/detail?year=${year}`);
 }
 
+/** Lấy hồ sơ 8 nhóm ngành, 28 phân ngành, chuyển đổi & dòng chảy xuất/nhập riêng của địa bàn. */
+export function fetchRegionIndustries(geoCode, year = 2026) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/industries?year=${year}`);
+}
+
+/** Lấy snapshot dữ liệu thời gian thực (FX, Web3 Global Watch, Tin tức Kinh tế). */
+export function fetchRealtimeSnapshot() {
+  return requestJson('/realtime/snapshot');
+}
+
+/** Kích hoạt làm mới dữ liệu trực tiếp và phát qua SignalR Hub. */
+export function refreshRealtimeSnapshot() {
+  return requestJson('/realtime/refresh', { method: 'POST' });
+}
+
 /** Lấy thông số tổng quan hệ thống (/api/v1/health). */
 export function fetchHealth() {
   return requestJson('/health');

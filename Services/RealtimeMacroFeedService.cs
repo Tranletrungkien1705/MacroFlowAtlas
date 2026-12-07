@@ -1,0 +1,444 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using MacroFlowAtlas.Hubs;
+using MacroFlowAtlas.Models;
+using Microsoft.AspNetCore.SignalR;
+
+namespace MacroFlowAtlas.Services;
+
+/// <summary>
+/// Bộ nhớ trạng thái thread-safe lưu snapshot dữ liệu kinh tế thời gian thực (FX, Web3 Global Watch, Tin tức Kinh tế).
+/// </summary>
+public class RealtimeFeedState
+{
+    private readonly object _sync = new();
+    private int _connectedClients;
+    private RealtimeSnapshotDto _snapshot = CreateBaselineSnapshot();
+
+    public int IncrementClients()
+    {
+        int next = Interlocked.Increment(ref _connectedClients);
+        lock (_sync)
+        {
+            _snapshot.ConnectedClients = next;
+        }
+        return next;
+    }
+
+    public int DecrementClients()
+    {
+        int next = Math.Max(0, Interlocked.Decrement(ref _connectedClients));
+        lock (_sync)
+        {
+            _snapshot.ConnectedClients = next;
+        }
+        return next;
+    }
+
+    public RealtimeSnapshotDto GetSnapshot()
+    {
+        lock (_sync)
+        {
+            return new RealtimeSnapshotDto
+            {
+                UpdatedAtUtc = _snapshot.UpdatedAtUtc,
+                FxAsOfDate = _snapshot.FxAsOfDate,
+                FxSource = _snapshot.FxSource,
+                FxLive = _snapshot.FxLive,
+                CryptoLive = _snapshot.CryptoLive,
+                NewsLive = _snapshot.NewsLive,
+                ConnectedClients = _connectedClients,
+                RefreshIntervalSeconds = _snapshot.RefreshIntervalSeconds,
+                FxRates = _snapshot.FxRates.Select(x => new RealtimeFxRateDto
+                {
+                    Currency = x.Currency,
+                    Label = x.Label,
+                    RatePerUsd = x.RatePerUsd
+                }).ToList(),
+                CryptoWatch = _snapshot.CryptoWatch.Select(x => new RealtimeCryptoAssetDto
+                {
+                    Id = x.Id,
+                    Symbol = x.Symbol,
+                    Name = x.Name,
+                    PriceUsd = x.PriceUsd,
+                    Change24hPct = x.Change24hPct
+                }).ToList(),
+                News = _snapshot.News.Select(x => new RealtimeNewsItemDto
+                {
+                    Title = x.Title,
+                    Source = x.Source,
+                    Link = x.Link,
+                    PublishedAt = x.PublishedAt,
+                    Summary = x.Summary
+                }).ToList()
+            };
+        }
+    }
+
+    public void UpdateSnapshot(RealtimeSnapshotDto next)
+    {
+        lock (_sync)
+        {
+            next.ConnectedClients = _connectedClients;
+            _snapshot = next;
+        }
+    }
+
+    private static RealtimeSnapshotDto CreateBaselineSnapshot() => new()
+    {
+        UpdatedAtUtc = DateTime.UtcNow,
+        FxAsOfDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+        FxSource = "ECB / Frankfurter (Baseline Cache)",
+        FxLive = false,
+        CryptoLive = false,
+        NewsLive = false,
+        RefreshIntervalSeconds = 60,
+        FxRates = new List<RealtimeFxRateDto>
+        {
+            new() { Currency = "EUR", Label = "Euro", RatePerUsd = 0.92 },
+            new() { Currency = "JPY", Label = "Yên Nhật", RatePerUsd = 152.4 },
+            new() { Currency = "CNY", Label = "Nhân dân tệ", RatePerUsd = 7.24 },
+            new() { Currency = "GBP", Label = "Bảng Anh", RatePerUsd = 0.78 },
+            new() { Currency = "INR", Label = "Rupee Ấn Độ", RatePerUsd = 84.5 },
+            new() { Currency = "SGD", Label = "Đô la Singapore", RatePerUsd = 1.34 },
+            new() { Currency = "KRW", Label = "Won Hàn Quốc", RatePerUsd = 1385.0 },
+            new() { Currency = "BRL", Label = "Real Brazil", RatePerUsd = 5.75 },
+            new() { Currency = "AUD", Label = "Đô la Úc", RatePerUsd = 1.53 },
+            new() { Currency = "CAD", Label = "Đô la Canada", RatePerUsd = 1.39 },
+            new() { Currency = "CHF", Label = "Franc Thụy Sĩ", RatePerUsd = 0.88 },
+            new() { Currency = "TRY", Label = "Lira Thổ Nhĩ Kỳ", RatePerUsd = 34.4 }
+        },
+        CryptoWatch = new List<RealtimeCryptoAssetDto>
+        {
+            new() { Id = "bitcoin", Symbol = "BTC", Name = "Bitcoin", PriceUsd = 91500, Change24hPct = 1.2 },
+            new() { Id = "ethereum", Symbol = "ETH", Name = "Ethereum", PriceUsd = 3150, Change24hPct = 0.8 },
+            new() { Id = "solana", Symbol = "SOL", Name = "Solana", PriceUsd = 195, Change24hPct = 2.1 }
+        },
+        News = new List<RealtimeNewsItemDto>
+        {
+            new()
+            {
+                Title = "Global Macro Watch: Chuyển dịch chuỗi cung ứng và dòng vốn hạ tầng AI toàn cầu",
+                Source = "World Bank / IMF Monitor",
+                Link = "https://www.worldbank.org/en/publication/global-economic-prospects",
+                PublishedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm UTC"),
+                Summary = "Đang kết nối nguồn RSS kinh tế quốc tế trực tiếp (BBC Business / Frankfurter / CoinGecko)."
+            }
+        }
+    };
+}
+
+/// <summary>
+/// Dịch vụ nền thu thập dữ liệu kinh tế thời gian thực (FX Frankfurter, Crypto CoinGecko, Tin tức RSS BBC Business)
+/// mỗi 60 giây và phát qua SignalR Hub /hubs/macro-live.
+/// </summary>
+public class RealtimeMacroFeedService : BackgroundService
+{
+    private static readonly (string Code, string Label)[] TargetCurrencies =
+    {
+        ("EUR", "Euro"),
+        ("JPY", "Yên Nhật"),
+        ("CNY", "Nhân dân tệ"),
+        ("GBP", "Bảng Anh"),
+        ("INR", "Rupee Ấn Độ"),
+        ("SGD", "Đô la Singapore"),
+        ("KRW", "Won Hàn Quốc"),
+        ("BRL", "Real Brazil"),
+        ("AUD", "Đô la Úc"),
+        ("CAD", "Đô la Canada"),
+        ("CHF", "Franc Thụy Sĩ"),
+        ("TRY", "Lira Thổ Nhĩ Kỳ")
+    };
+
+    private static readonly Regex HtmlTagRegex = new("<.*?>", RegexOptions.Compiled);
+
+    private readonly IHttpClientFactory _httpFactory;
+    private readonly IHubContext<MacroLiveHub> _hubContext;
+    private readonly RealtimeFeedState _state;
+    private readonly ILogger<RealtimeMacroFeedService> _logger;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+
+    /// <summary>Khởi tạo RealtimeMacroFeedService.</summary>
+    public RealtimeMacroFeedService(
+        IHttpClientFactory httpFactory,
+        IHubContext<MacroLiveHub> hubContext,
+        RealtimeFeedState state,
+        ILogger<RealtimeMacroFeedService> logger)
+    {
+        _httpFactory = httpFactory;
+        _hubContext = hubContext;
+        _state = state;
+        _logger = logger;
+    }
+
+    /// <summary>Vòng lặp nền: chạy ngay sau 5 giây khởi động và lặp lại mỗi 60 giây.</summary>
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await SafeRefreshAndBroadcastAsync(stoppingToken);
+
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (!await timer.WaitForNextTickAsync(stoppingToken))
+                {
+                    break;
+                }
+                await SafeRefreshAndBroadcastAsync(stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Chu kỳ cập nhật Realtime Macro Feed gặp lỗi không mong đợi.");
+            }
+        }
+    }
+
+    /// <summary>Kích hoạt làm mới dữ liệu trực tiếp ngay lập tức và phát tới toàn bộ SignalR clients.</summary>
+    public async Task<RealtimeSnapshotDto> RefreshNowAsync(CancellationToken ct = default)
+    {
+        await SafeRefreshAndBroadcastAsync(ct);
+        return _state.GetSnapshot();
+    }
+
+    private async Task SafeRefreshAndBroadcastAsync(CancellationToken ct)
+    {
+        if (!await _refreshLock.WaitAsync(TimeSpan.FromSeconds(2), ct))
+        {
+            return;
+        }
+
+        try
+        {
+            var prev = _state.GetSnapshot();
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            linkedCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+            var fxTask = FetchFxRatesAsync(prev, linkedCts.Token);
+            var cryptoTask = FetchCryptoWatchAsync(prev, linkedCts.Token);
+            var newsTask = FetchWorldBusinessNewsAsync(prev, linkedCts.Token);
+
+            await Task.WhenAll(fxTask, cryptoTask, newsTask);
+
+            var fxRes = await fxTask;
+            var cryptoRes = await cryptoTask;
+            var newsRes = await newsTask;
+
+            var next = new RealtimeSnapshotDto
+            {
+                UpdatedAtUtc = DateTime.UtcNow,
+                FxAsOfDate = fxRes.AsOfDate,
+                FxSource = fxRes.IsLive ? "Frankfurter (ECB Live)" : prev.FxSource,
+                FxLive = fxRes.IsLive,
+                CryptoLive = cryptoRes.IsLive,
+                NewsLive = newsRes.IsLive,
+                RefreshIntervalSeconds = 60,
+                FxRates = fxRes.Rates,
+                CryptoWatch = cryptoRes.Assets,
+                News = newsRes.Items
+            };
+
+            _state.UpdateSnapshot(next);
+            var broadcastSnap = _state.GetSnapshot();
+
+            try
+            {
+                await _hubContext.Clients.All.SendAsync("ReceiveLiveTick", broadcastSnap, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Không thể phát sự kiện ReceiveLiveTick qua SignalR.");
+            }
+        }
+        finally
+        {
+            _refreshLock.Release();
+        }
+    }
+
+    private async Task<(bool IsLive, string AsOfDate, List<RealtimeFxRateDto> Rates)> FetchFxRatesAsync(
+        RealtimeSnapshotDto fallback,
+        CancellationToken ct)
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("RealtimeFeed");
+            using var resp = await client.GetAsync("https://api.frankfurter.app/latest?from=USD", ct);
+            resp.EnsureSuccessStatusCode();
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var root = doc.RootElement;
+
+            string asOf = root.TryGetProperty("date", out var dEl)
+                ? (dEl.GetString() ?? DateTime.UtcNow.ToString("yyyy-MM-dd"))
+                : DateTime.UtcNow.ToString("yyyy-MM-dd");
+
+            if (!root.TryGetProperty("rates", out var ratesEl))
+            {
+                return (false, fallback.FxAsOfDate, fallback.FxRates);
+            }
+
+            var list = new List<RealtimeFxRateDto>();
+            foreach (var (code, label) in TargetCurrencies)
+            {
+                if (ratesEl.TryGetProperty(code, out var valEl) && valEl.TryGetDouble(out var rate))
+                {
+                    list.Add(new RealtimeFxRateDto
+                    {
+                        Currency = code,
+                        Label = label,
+                        RatePerUsd = Math.Round(rate, rate >= 50 ? 2 : 4)
+                    });
+                }
+            }
+
+            if (list.Count == 0)
+            {
+                return (false, fallback.FxAsOfDate, fallback.FxRates);
+            }
+
+            return (true, asOf, list);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Tạm fallback tỷ giá FX (Frankfurter API không phản hồi).");
+            return (false, fallback.FxAsOfDate, fallback.FxRates);
+        }
+    }
+
+    private async Task<(bool IsLive, List<RealtimeCryptoAssetDto> Assets)> FetchCryptoWatchAsync(
+        RealtimeSnapshotDto fallback,
+        CancellationToken ct)
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("RealtimeFeed");
+            using var resp = await client.GetAsync(
+                "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true",
+                ct);
+            resp.EnsureSuccessStatusCode();
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var root = doc.RootElement;
+
+            var specs = new[]
+            {
+                ("bitcoin", "BTC", "Bitcoin"),
+                ("ethereum", "ETH", "Ethereum"),
+                ("solana", "SOL", "Solana")
+            };
+
+            var assets = new List<RealtimeCryptoAssetDto>();
+            foreach (var (id, sym, name) in specs)
+            {
+                if (root.TryGetProperty(id, out var el) &&
+                    el.TryGetProperty("usd", out var priceEl) &&
+                    priceEl.TryGetDouble(out var price))
+                {
+                    double chg = el.TryGetProperty("usd_24h_change", out var chgEl) && chgEl.TryGetDouble(out var c)
+                        ? Math.Round(c, 2)
+                        : 0;
+                    assets.Add(new RealtimeCryptoAssetDto
+                    {
+                        Id = id,
+                        Symbol = sym,
+                        Name = name,
+                        PriceUsd = Math.Round(price, 2),
+                        Change24hPct = chg
+                    });
+                }
+            }
+
+            if (assets.Count == 0)
+            {
+                return (false, fallback.CryptoWatch);
+            }
+
+            return (true, assets);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Tạm fallback chỉ số Web3 Global Watch (CoinGecko API giới hạn tốc độ hoặc ngoại tuyến).");
+            return (false, fallback.CryptoWatch);
+        }
+    }
+
+    private async Task<(bool IsLive, List<RealtimeNewsItemDto> Items)> FetchWorldBusinessNewsAsync(
+        RealtimeSnapshotDto fallback,
+        CancellationToken ct)
+    {
+        try
+        {
+            var client = _httpFactory.CreateClient("RealtimeFeed");
+            using var resp = await client.GetAsync("https://feeds.bbci.co.uk/news/business/rss.xml", ct);
+            resp.EnsureSuccessStatusCode();
+
+            var xmlText = await resp.Content.ReadAsStringAsync(ct);
+            var xdoc = XDocument.Parse(xmlText);
+            var items = xdoc.Descendants("item")
+                .Select(item =>
+                {
+                    var title = CleanText(item.Element("title")?.Value);
+                    var rawLink = (item.Element("link")?.Value ?? string.Empty).Trim();
+                    var pubDate = (item.Element("pubDate")?.Value ?? string.Empty).Trim();
+                    var desc = CleanText(item.Element("description")?.Value);
+                    var safeLink = IsSafeHttpUrl(rawLink) ? rawLink : "https://www.bbc.com/news/business";
+
+                    return new RealtimeNewsItemDto
+                    {
+                        Title = title,
+                        Source = "BBC Business Live",
+                        Link = safeLink,
+                        PublishedAt = pubDate,
+                        Summary = desc.Length > 180 ? desc[..180] + "…" : desc
+                    };
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x.Title))
+                .Take(10)
+                .ToList();
+
+            if (items.Count == 0)
+            {
+                return (false, fallback.News);
+            }
+
+            return (true, items);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Tạm fallback tin tức kinh tế RSS (BBC Business feed không khả dụng).");
+            return (false, fallback.News);
+        }
+    }
+
+    private static bool IsSafeHttpUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        return Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private static string CleanText(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var decoded = WebUtility.HtmlDecode(raw);
+        return HtmlTagRegex.Replace(decoded, string.Empty).Trim();
+    }
+}

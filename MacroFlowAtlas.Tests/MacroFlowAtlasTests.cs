@@ -1,9 +1,12 @@
 using MacroFlowAtlas.Controllers;
 using MacroFlowAtlas.Data;
+using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace MacroFlowAtlas.Tests;
@@ -443,6 +446,123 @@ public class MacroFlowAtlasTests
         state.MarkReady();
         Assert.True(state.IsReady);
         await state.WaitForReadyAsync();
+    }
+
+    [Fact]
+    public async Task GlobalExpansion_ShouldSeedWorldAnd45PlusCountriesIncludingRussiaWith180PlusFlows()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+        // Chạy lần 2 để kiểm tra idempotent không sinh trùng bản ghi
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var world = await db.GeoNodes.AsNoTracking().FirstOrDefaultAsync(x => x.Code == "WORLD");
+        Assert.NotNull(world);
+        Assert.Equal(-1, world!.Level);
+        Assert.Equal("Toàn cầu", world.Name);
+
+        var countries = await db.GeoNodes.AsNoTracking().Where(x => x.Level == 1).ToListAsync();
+        Assert.True(countries.Count >= 45, $"Expected >= 45 countries, got {countries.Count}");
+        Assert.Contains(countries, c => c.Code == "RU" && c.Name.Contains("Nga"));
+        Assert.Contains(countries, c => c.Code == "SA");
+        Assert.Contains(countries, c => c.Code == "TR");
+        Assert.Contains(countries, c => c.Code == "TW");
+        Assert.Contains(countries, c => c.Code == "ZA");
+
+        var flows2026 = await db.SectorFlowEdges.AsNoTracking().CountAsync(x => x.Year == 2026);
+        Assert.True(flows2026 >= 180, $"Expected >= 180 flows in 2026, got {flows2026}");
+    }
+
+    [Fact]
+    public async Task RegionIndustriesEndpoint_ShouldReturnWorldAggregateAndAuthenticRussiaBreakdown()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+        var flowSvc = new MacroFlowService(db);
+        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, db);
+
+        // 1. WORLD aggregate
+        var worldRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("WORLD", 2026));
+        var worldDto = Assert.IsType<RegionIndustriesResponseDto>(worldRes.Value);
+        Assert.Equal("WORLD", worldDto.Region.Code);
+        Assert.Equal(8, worldDto.Sectors.Count);
+        Assert.Equal(28, worldDto.SubIndustries.Count);
+        Assert.True(worldDto.TotalGdpBillionUsd >= 100_000);
+        Assert.Equal(28, worldDto.OutboundFlows.Count);
+
+        // 2. Russia (RU) authentic 8 sectors + 28 sub-industries + 4 transitions + inbound/outbound flows
+        var ruRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("ru", 2026));
+        var ruDto = Assert.IsType<RegionIndustriesResponseDto>(ruRes.Value);
+        Assert.Equal("RU", ruDto.Region.Code);
+        Assert.Equal(8, ruDto.Sectors.Count);
+        Assert.Equal(28, ruDto.SubIndustries.Count);
+        Assert.InRange(ruDto.Sectors.Sum(s => s.SharePct), 99.0, 101.0);
+        Assert.InRange(ruDto.SubIndustries.Sum(s => s.SharePct), 98.5, 101.5);
+        Assert.True(ruDto.Transitions.Count >= 4, $"Expected >= 4 RU transitions, got {ruDto.Transitions.Count}");
+        Assert.All(ruDto.Transitions, t =>
+        {
+            Assert.Equal("RU", t.GeoCode);
+            Assert.StartsWith("https://", t.EvidenceUrl);
+        });
+        Assert.Contains(ruDto.OutboundFlows, f => f.SourceGeoCode == "RU" && f.TargetGeoCode == "CN" && f.VolumeBillionUsd >= 120);
+        Assert.Contains(ruDto.OutboundFlows, f => f.SourceGeoCode == "RU" && f.TargetGeoCode == "IN");
+        Assert.Contains(ruDto.InboundFlows, f => f.SourceGeoCode == "CN" && f.TargetGeoCode == "RU" && f.VolumeBillionUsd >= 100);
+
+        // Đảm bảo RU (#1 ENERGY) và US (#1 SERVICES) có cơ cấu ngành riêng biệt (không fallback chéo)
+        var usRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("US", 2026));
+        var usDto = Assert.IsType<RegionIndustriesResponseDto>(usRes.Value);
+        Assert.Equal("ENERGY", ruDto.Sectors.First().SectorCode);
+        Assert.Equal("SERVICES", usDto.Sectors.First().SectorCode);
+        Assert.NotEqual(ruDto.Sectors.First().SectorCode, usDto.Sectors.First().SectorCode);
+    }
+
+    [Fact]
+    public void RealtimeController_ShouldReturn200SnapshotWithFxCryptoAndNews()
+    {
+        var state = new RealtimeFeedState();
+        var service = new RealtimeMacroFeedService(
+            new FailingHttpClientFactory(),
+            new DummyHubContext(),
+            state,
+            NullLogger<RealtimeMacroFeedService>.Instance);
+
+        var ctrl = new RealtimeController(state, service);
+        var res = Assert.IsType<OkObjectResult>(ctrl.GetSnapshot());
+        var snap = Assert.IsType<RealtimeSnapshotDto>(res.Value);
+
+        Assert.Equal(12, snap.FxRates.Count);
+        Assert.Contains(snap.FxRates, x => x.Currency == "EUR" && x.RatePerUsd > 0);
+        Assert.Contains(snap.FxRates, x => x.Currency == "JPY" && x.RatePerUsd > 0);
+        Assert.Equal(3, snap.CryptoWatch.Count);
+        Assert.NotEmpty(snap.News);
+    }
+
+    private sealed class DummyHubContext : IHubContext<MacroLiveHub>
+    {
+        public IHubClients Clients => new DummyHubClients();
+        public IGroupManager Groups => throw new NotImplementedException();
+
+        private sealed class DummyHubClients : IHubClients
+        {
+            public IClientProxy All => new DummyClientProxy();
+            public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => new DummyClientProxy();
+            public IClientProxy Client(string connectionId) => new DummyClientProxy();
+            public IClientProxy Clients(IReadOnlyList<string> connectionIds) => new DummyClientProxy();
+            public IClientProxy Group(string groupName) => new DummyClientProxy();
+            public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => new DummyClientProxy();
+            public IClientProxy Groups(IReadOnlyList<string> groupNames) => new DummyClientProxy();
+            public IClientProxy User(string userId) => new DummyClientProxy();
+            public IClientProxy Users(IReadOnlyList<string> userIds) => new DummyClientProxy();
+        }
+
+        private sealed class DummyClientProxy : IClientProxy
+        {
+            public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default)
+                => Task.CompletedTask;
+        }
     }
 
     private sealed class DummyHttpClientFactory : IHttpClientFactory

@@ -118,4 +118,210 @@ public class GeoController : ControllerBase
             SectorMetrics = metrics
         });
     }
+
+    /// <summary>
+    /// Lấy hồ sơ 8 nhóm ngành, 28 phân ngành, lịch sử chuyển đổi và dòng chảy xuất/nhập riêng biệt của quốc gia/địa bàn.
+    /// </summary>
+    [HttpGet("/api/v1/regions/{code}/industries")]
+    public async Task<IActionResult> GetRegionIndustries(
+        string code,
+        [FromQuery] int year = 2026,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return BadRequest(new { message = "Mã địa bàn không được để trống." });
+        }
+
+        var normalized = code.Trim().ToUpperInvariant();
+        var region = await _db.GeoNodes.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Code.ToUpper() == normalized, ct);
+
+        if (region == null)
+        {
+            return NotFound(new { message = $"Không tìm thấy địa bàn '{code}'." });
+        }
+
+        var sectors = await _db.Sectors.AsNoTracking().ToListAsync(ct);
+        var sectorMap = sectors.ToDictionary(s => s.Code, StringComparer.OrdinalIgnoreCase);
+
+        var metrics = await _flowService.GetMetricsByGeoAndYearAsync(region.Code, year, ct);
+        double totalGdp = Math.Round(metrics.Sum(m => m.GdpBillionUsd), 2);
+        double avgGrowth = metrics.Count > 0
+            ? Math.Round(metrics.Average(m => m.GrowthRatePct), 2)
+            : 0;
+
+        var sectorBreakdown = metrics
+            .Select(m =>
+            {
+                sectorMap.TryGetValue(m.SectorCode, out var sec);
+                double share = totalGdp > 0
+                    ? Math.Round((m.GdpBillionUsd / totalGdp) * 100.0, 1)
+                    : 12.5;
+                return new RegionSectorBreakdownDto
+                {
+                    SectorCode = m.SectorCode,
+                    SectorName = sec?.Name ?? m.SectorCode,
+                    ColorHex = sec?.ColorHex ?? "#38bdf8",
+                    SharePct = share,
+                    GdpBillionUsd = Math.Round(m.GdpBillionUsd, 2),
+                    GrowthRatePct = Math.Round(m.GrowthRatePct, 2),
+                    IndexValue = Math.Round(m.IndexValue, 1),
+                    EmploymentSharePct = Math.Round(m.EmploymentSharePct, 1),
+                    ServiceImpactScore = Math.Round(m.ServiceImpactScore, 1)
+                };
+            })
+            .OrderByDescending(x => x.SharePct)
+            .ToList();
+
+        // Truy vấn 28 phân ngành trực tiếp theo địa bàn (chỉ kế thừa từ cấp cha nếu là địa bàn cấp tỉnh/quận/phường Level >= 2)
+        var subLookupCode = region.Code;
+        var subMetrics = await _db.SubIndustryMetrics.AsNoTracking()
+            .Where(x => x.GeoCode.ToUpper() == subLookupCode.ToUpper())
+            .ToListAsync(ct);
+
+        if (subMetrics.Count == 0 && region.Level >= 2 && !string.IsNullOrWhiteSpace(region.ParentCode))
+        {
+            var chain = await _geoService.GetBreadcrumbAsync(region.Code, ct);
+            foreach (var ancestor in chain.AsEnumerable().Reverse())
+            {
+                subMetrics = await _db.SubIndustryMetrics.AsNoTracking()
+                    .Where(x => x.GeoCode.ToUpper() == ancestor.Code.ToUpper())
+                    .ToListAsync(ct);
+                if (subMetrics.Count > 0)
+                {
+                    break;
+                }
+            }
+        }
+
+        int subTargetYear = subMetrics.Count > 0
+            ? subMetrics.Select(x => x.Year).Distinct().OrderBy(y => Math.Abs((long)y - year)).First()
+            : year;
+
+        var subMetricMap = subMetrics
+            .Where(x => x.Year == subTargetYear)
+            .ToDictionary(x => x.SubIndustryCode, StringComparer.OrdinalIgnoreCase);
+
+        var allSubDefs = await _db.SubIndustries.AsNoTracking().ToListAsync(ct);
+        var shareFallbackTotal = sectorBreakdown.Sum(s => s.SharePct);
+        var sectorShareMap = sectorBreakdown.ToDictionary(s => s.SectorCode, s => s.SharePct, StringComparer.OrdinalIgnoreCase);
+
+        var subItems = allSubDefs.Select(sub =>
+        {
+            subMetricMap.TryGetValue(sub.Code, out var sm);
+            sectorMap.TryGetValue(sub.SectorCode, out var sec);
+            int siblings = Math.Max(1, allSubDefs.Count(x => x.SectorCode == sub.SectorCode));
+            double secShare = sectorShareMap.TryGetValue(sub.SectorCode, out var ss) ? ss : (shareFallbackTotal > 0 ? 12.5 : 12.5);
+            double sharePct = sm != null && sm.SharePct > 0
+                ? Math.Round(sm.SharePct, 2)
+                : Math.Round(secShare / siblings, 2);
+
+            double growth = sm?.GrowthRatePct ?? (sub.MaturityStage == "Emerging" ? 12.0 : 6.0);
+            double invScore = sm?.InvestmentScore ?? 65.0;
+            string statusLabel = sub.MaturityStage == "Declining" || growth < 2.0
+                ? "Tái cấu trúc"
+                : (growth >= 12.0 || invScore >= 85.0)
+                    ? "Đột phá"
+                    : growth >= 5.5
+                        ? "Tăng trưởng"
+                        : "Ổn định";
+
+            return new RegionSubIndustryDto
+            {
+                Code = sub.Code,
+                Name = sub.Name,
+                SectorCode = sub.SectorCode,
+                SectorName = sec?.Name ?? sub.SectorCode,
+                ColorHex = sec?.ColorHex ?? "#38bdf8",
+                SharePct = sharePct,
+                GrowthRatePct = Math.Round(growth, 2),
+                InvestmentScore = Math.Round(invScore, 1),
+                GlobalTrajectoryScore = Math.Round(sm?.GlobalTrajectoryScore ?? 75.0, 1),
+                PolicySupportScore = Math.Round(sm?.PolicySupportScore ?? 35.0, 1),
+                StatusLabel = statusLabel,
+                Recommendation = sm?.Recommendation ?? (sub.Code == "CRYPTO_WEB3" ? "THEO DÕI TOÀN CẦU" : "THEO DÕI"),
+                LocalMaturityNote = sm?.LocalMaturityNote ?? sub.Description,
+                Rationale = sm?.Rationale ?? sub.Description,
+                MaturityStage = sub.MaturityStage,
+                AvgMarginPct = sub.AvgMarginPct
+            };
+        })
+        .OrderByDescending(x => x.SharePct)
+        .ThenByDescending(x => x.GrowthRatePct)
+        .ToList();
+
+        // Lịch sử chuyển dịch riêng của quốc gia này
+        var transitions = await _db.IndustryTransitions.AsNoTracking()
+            .Where(x => x.GeoCode.ToUpper() == region.Code.ToUpper())
+            .OrderBy(x => x.FromYear)
+            .ToListAsync(ct);
+
+        if (transitions.Count == 0 && region.Level >= 2 && region.Code.StartsWith("VN", StringComparison.OrdinalIgnoreCase))
+        {
+            transitions = await _db.IndustryTransitions.AsNoTracking()
+                .Where(x => x.GeoCode == "VN")
+                .OrderBy(x => x.FromYear)
+                .ToListAsync(ct);
+        }
+        else if (transitions.Count == 0 && region.Level <= 0)
+        {
+            transitions = await _db.IndustryTransitions.AsNoTracking()
+                .Where(x => x.GeoCode == "WORLD")
+                .OrderBy(x => x.FromYear)
+                .ToListAsync(ct);
+        }
+
+        // Dòng chảy Xuất / Nhập theo năm gần nhất
+        var flowYears = await _db.SectorFlowEdges.AsNoTracking()
+            .Select(x => x.Year)
+            .Distinct()
+            .ToListAsync(ct);
+
+        int flowYear = flowYears.Count > 0
+            ? (flowYears.Contains(year) ? year : flowYears.OrderBy(y => Math.Abs((long)y - year)).First())
+            : year;
+
+        List<SectorFlowEdge> outEdges;
+        List<SectorFlowEdge> inEdges;
+
+        if (region.Code.Equals("WORLD", StringComparison.OrdinalIgnoreCase))
+        {
+            outEdges = await _db.SectorFlowEdges.AsNoTracking()
+                .Where(x => x.Year == flowYear)
+                .OrderByDescending(x => x.VolumeBillionUsd)
+                .Take(28)
+                .ToListAsync(ct);
+            inEdges = new List<SectorFlowEdge>();
+        }
+        else
+        {
+            outEdges = await _db.SectorFlowEdges.AsNoTracking()
+                .Where(x => x.Year == flowYear && x.SourceGeoCode.ToUpper() == region.Code.ToUpper())
+                .OrderByDescending(x => x.VolumeBillionUsd)
+                .ToListAsync(ct);
+            inEdges = await _db.SectorFlowEdges.AsNoTracking()
+                .Where(x => x.Year == flowYear && x.TargetGeoCode.ToUpper() == region.Code.ToUpper())
+                .OrderByDescending(x => x.VolumeBillionUsd)
+                .ToListAsync(ct);
+        }
+
+        var enrichedOut = await _productService.EnrichFlowEdgesAsync(outEdges, ct);
+        var enrichedIn = await _productService.EnrichFlowEdgesAsync(inEdges, ct);
+        var topProducts = await _productService.GetTopProductsForRegionAsync(region.Code, 12, ct);
+
+        return Ok(new RegionIndustriesResponseDto
+        {
+            Region = region,
+            Year = metrics.FirstOrDefault()?.Year ?? year,
+            TotalGdpBillionUsd = totalGdp,
+            AvgGrowthRatePct = avgGrowth,
+            Sectors = sectorBreakdown,
+            SubIndustries = subItems,
+            Transitions = transitions,
+            OutboundFlows = enrichedOut,
+            InboundFlows = enrichedIn,
+            TopProducts = topProducts
+        });
+    }
 }

@@ -656,3 +656,111 @@ public class RegionDetailResponseDto
     /// <summary>Chỉ số các ngành tại địa bàn ở năm truy vấn.</summary>
     public List<SectorAnnualMetric> SectorMetrics { get; set; } = new();
 }
+
+/// <summary>
+/// Cơ cấu tỷ trọng và tăng trưởng của một nhóm ngành cấp 1 tại địa bàn cụ thể.
+/// </summary>
+public class RegionSectorBreakdownDto
+{
+    public string SectorCode { get; set; } = string.Empty;
+    public string SectorName { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = "#38bdf8";
+    public double SharePct { get; set; }
+    public double GdpBillionUsd { get; set; }
+    public double GrowthRatePct { get; set; }
+    public double IndexValue { get; set; }
+    public double EmploymentSharePct { get; set; }
+    public double ServiceImpactScore { get; set; }
+}
+
+/// <summary>
+/// Chi tiết một phân ngành cấp 2 của chính quốc gia/địa bàn đang chọn.
+/// </summary>
+public class RegionSubIndustryDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string SectorCode { get; set; } = string.Empty;
+    public string SectorName { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = "#38bdf8";
+    public double SharePct { get; set; }
+    public double GrowthRatePct { get; set; }
+    public double InvestmentScore { get; set; }
+    public double GlobalTrajectoryScore { get; set; }
+    public double PolicySupportScore { get; set; }
+    public string StatusLabel { get; set; } = "Tăng trưởng";
+    public string Recommendation { get; set; } = "THEO DÕI";
+    public string LocalMaturityNote { get; set; } = string.Empty;
+    public string Rationale { get; set; } = string.Empty;
+    public string MaturityStage { get; set; } = "Growing";
+    public double AvgMarginPct { get; set; }
+}
+
+/// <summary>
+/// Hồ sơ công nghiệp &amp; dòng chảy toàn diện theo quốc gia/địa bàn cho API GET /api/v1/regions/{code}/industries.
+/// </summary>
+public class RegionIndustriesResponseDto
+{
+    public GeoNode Region { get; set; } = new();
+    public int Year { get; set; }
+    public double TotalGdpBillionUsd { get; set; }
+    public double AvgGrowthRatePct { get; set; }
+    public List<RegionSectorBreakdownDto> Sectors { get; set; } = new();
+    public List<RegionSubIndustryDto> SubIndustries { get; set; } = new();
+    public List<IndustryTransition> Transitions { get; set; } = new();
+    public List<EnrichedFlowEdgeDto> OutboundFlows { get; set; } = new();
+    public List<EnrichedFlowEdgeDto> InboundFlows { get; set; } = new();
+    public List<EconomicProduct> TopProducts { get; set; } = new();
+}
+
+/// <summary>
+/// Tỷ giá hối đoái trực tiếp so với USD từ Frankfurter / ECB.
+/// </summary>
+public class RealtimeFxRateDto
+{
+    public string Currency { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public double RatePerUsd { get; set; }
+}
+
+/// <summary>
+/// Giá tài sản số toàn cầu (Global Watch trung lập) từ CoinGecko.
+/// </summary>
+public class RealtimeCryptoAssetDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Symbol { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public double PriceUsd { get; set; }
+    public double Change24hPct { get; set; }
+}
+
+/// <summary>
+/// Bản tin kinh tế thế giới trực tiếp từ RSS công khai (BBC Business / World Bank).
+/// </summary>
+public class RealtimeNewsItemDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string Link { get; set; } = string.Empty;
+    public string PublishedAt { get; set; } = string.Empty;
+    public string Summary { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Gói dữ liệu Realtime Live Telemetry phát qua SignalR /hubs/macro-live và GET /api/v1/realtime/snapshot.
+/// </summary>
+public class RealtimeSnapshotDto
+{
+    public DateTime UpdatedAtUtc { get; set; }
+    public string FxAsOfDate { get; set; } = string.Empty;
+    public string FxSource { get; set; } = "Frankfurter (ECB)";
+    public bool FxLive { get; set; }
+    public bool CryptoLive { get; set; }
+    public bool NewsLive { get; set; }
+    public int ConnectedClients { get; set; }
+    public int RefreshIntervalSeconds { get; set; } = 60;
+    public List<RealtimeFxRateDto> FxRates { get; set; } = new();
+    public List<RealtimeCryptoAssetDto> CryptoWatch { get; set; } = new();
+    public List<RealtimeNewsItemDto> News { get; set; } = new();
+}

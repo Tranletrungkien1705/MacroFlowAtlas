@@ -153,6 +153,9 @@ public class SubIndustryMetric
     /// <summary>Tốc độ tăng trưởng của phân ngành (%).</summary>
     public double GrowthRatePct { get; set; }
 
+    /// <summary>Tỷ trọng đóng góp của phân ngành trong cơ cấu GDP địa bàn (%).</summary>
+    public double SharePct { get; set; }
+
     /// <summary>Điểm hấp dẫn đầu tư tổng hợp (0 - 100).</summary>
     public double InvestmentScore { get; set; }
 

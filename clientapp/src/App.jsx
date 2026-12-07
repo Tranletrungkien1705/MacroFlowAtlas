@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import {
   analyzeFullTextKnowledge,
   fetchBreadcrumb,
@@ -11,7 +12,9 @@ import {
   fetchKnowledgeDossiers,
   fetchMacroEvents,
   fetchProducts,
+  fetchRealtimeSnapshot,
   fetchRegionDetail,
+  fetchRegionIndustries,
   fetchScannerLogs,
   fetchScannerStatus,
   fetchSectors,
@@ -19,6 +22,7 @@ import {
   fetchSubIndustries,
   fetchTransitions,
   recomputeForecast,
+  refreshRealtimeSnapshot,
   reloadKnowledgePacks,
   syncWorldBankScanner,
   upsertFlowBatch
@@ -44,21 +48,58 @@ function resolveLevelFromZoom(zoom) {
   return 1;
 }
 
-function resolveTargetZoom(level) {
-  switch (level) {
-    case 0:
-      return 3;
-    case 1:
-      return 5;
-    case 2:
-      return 9;
-    case 3:
-      return 12;
-    case 4:
-      return 14;
-    default:
-      return 5;
+function resolveTargetView(node) {
+  if (!node) return { center: [20.0, 32.0], zoom: 1.75 };
+  const upper = (node.code || '').toUpperCase();
+  if (upper === 'WORLD' || node.level < 0) {
+    return { center: [20.0, 46.0], zoom: 1.5 };
   }
+  if (upper === 'RU') {
+    // Khung nhìn Á-Âu để thấy rõ cả Nga + hành lang tới Trung Quốc, Ấn Độ, Thổ Nhĩ Kỳ, UAE, Châu Âu
+    return { center: [46.0, 64.0], zoom: 3.0 };
+  }
+  if (upper === 'US') {
+    return { center: [38.0, -72.0], zoom: 3.25 };
+  }
+  if (upper === 'CN') {
+    return { center: [34.0, 108.0], zoom: 3.5 };
+  }
+  switch (node.level) {
+    case 0:
+      return { center: [node.lat, node.lng], zoom: 3 };
+    case 1:
+      return { center: [node.lat, node.lng], zoom: ['BR', 'CA', 'AU'].includes(upper) ? 3.5 : 4.5 };
+    case 2:
+      return { center: [node.lat, node.lng], zoom: 9 };
+    case 3:
+      return { center: [node.lat, node.lng], zoom: 12 };
+    case 4:
+      return { center: [node.lat, node.lng], zoom: 14 };
+    default:
+      return { center: [node.lat, node.lng], zoom: 4 };
+  }
+}
+
+const HUB_PRIORITY = new Set([
+  'RU', 'US', 'CN', 'VN', 'DE', 'IN', 'BR', 'SA', 'AE', 'JP',
+  'GB', 'FR', 'AU', 'ZA', 'CA', 'MX', 'TR', 'ID', 'KR', 'EG',
+  'KZ', 'NG', 'AR', 'SG', 'PL', 'TH', 'TW', 'UA', 'KE', 'MA', 'NO', 'SE'
+]);
+
+function formatMapNodeLabel(node) {
+  if (!node) return '';
+  if (node.code === 'RU') return 'Nga';
+  if (node.code === 'GB') return 'Anh';
+  return node.name || node.code;
+}
+
+function rectsOverlap(a, b, pad = 6) {
+  return !(
+    a.x + a.w + pad < b.x ||
+    b.x + b.w + pad < a.x ||
+    a.y + a.h + pad < b.y ||
+    b.y + b.h + pad < a.y
+  );
 }
 
 function readStorage(key, fallback) {
@@ -107,10 +148,10 @@ export default function App() {
   const toastTimerRef = useRef(null);
 
   const [mapReady, setMapReady] = useState(null);
-  const [zoomLevel, setZoomLevel] = useState(5);
+  const [zoomLevel, setZoomLevel] = useState(2);
 
-  // Basemap state (Mặc định: 'satellite' - Vệ tinh Trái Đất Esri World Imagery + Labels)
-  const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, 'satellite'));
+  // Basemap state (Mặc định v3: 'dark' - Đêm Vĩ mô Sắc nét No-Labels)
+  const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, 'dark'));
   const [customProvider, setCustomProvider] = useState(() => readStorage(STORAGE_CUSTOM_PROVIDER, 'openfreemap'));
   const [customApiKey, setCustomApiKey] = useState(() => readStorage(STORAGE_CUSTOM_KEY, ''));
   const [apiModalOpen, setApiModalOpen] = useState(false);
@@ -118,10 +159,14 @@ export default function App() {
   const [allNodes, setAllNodes] = useState([]);
   const [sectors, setSectors] = useState([]);
   const [subIndustries, setSubIndustries] = useState([]);
-  const [selectedGeoCode, setSelectedGeoCode] = useState('VN');
+  const [selectedGeoCode, setSelectedGeoCode] = useState('WORLD');
   const [breadcrumb, setBreadcrumb] = useState([]);
   const [childNodes, setChildNodes] = useState([]);
   const [regionDetail, setRegionDetail] = useState(null);
+  const [regionIndustries, setRegionIndustries] = useState(null);
+  const [realtimeSnapshot, setRealtimeSnapshot] = useState(null);
+  const [signalRConnected, setSignalRConnected] = useState(false);
+  const [tickerNewsIndex, setTickerNewsIndex] = useState(0);
 
   const [year, setYear] = useState(2026);
   const [activeSector, setActiveSector] = useState('ALL');
@@ -156,12 +201,12 @@ export default function App() {
   const [healthStats, setHealthStats] = useState(null);
 
   const [leftDockOpen, setLeftDockOpen] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1180 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 1660 : false
   );
   const [drawerOpen, setDrawerOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
   );
-  const [activeTab, setActiveTab] = useState('products');
+  const [activeTab, setActiveTab] = useState('country');
   const [busyAction, setBusyAction] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
@@ -171,15 +216,16 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToastMsg(''), 3500);
   };
 
-  // 1. Khởi tạo bản đồ Leaflet tại [16.5, 106.5], zoom 4 (thấy toàn cảnh Đông Á / ĐNA / Ấn Độ Dương)
+  // 1. Khởi tạo bản đồ Leaflet ở góc nhìn Toàn cầu [22, 20], zoom 2 (thấy toàn bộ Trái Đất)
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [16.5, 106.5],
-      zoom: 4,
-      minZoom: 2,
+      center: [20.0, 46.0],
+      zoom: 1.5,
+      minZoom: 1.5,
       maxZoom: 17,
+      zoomSnap: 0.25,
       zoomControl: false,
       worldCopyJump: true,
       dragging: true,
@@ -320,18 +366,73 @@ export default function App() {
       .catch((err) => showToast(`Lỗi lọc sản phẩm: ${err.message}`));
   }, [activeSector, productFilters]);
 
-  // 3. Tải breadcrumb, nút con & chi tiết sản phẩm vùng đang chọn
+  // 3. Tải breadcrumb, nút con, chi tiết sản phẩm & hồ sơ 8 ngành + 28 phân ngành của địa bàn đang chọn
   useEffect(() => {
     Promise.all([
       fetchBreadcrumb(selectedGeoCode).catch(() => []),
       fetchGeoNodes({ parentCode: selectedGeoCode }).catch(() => []),
-      fetchRegionDetail(selectedGeoCode, year).catch(() => null)
-    ]).then(([crumb, children, detail]) => {
+      fetchRegionDetail(selectedGeoCode, year).catch(() => null),
+      fetchRegionIndustries(selectedGeoCode, year).catch(() => null)
+    ]).then(([crumb, children, detail, indData]) => {
       setBreadcrumb(crumb);
       setChildNodes(children);
       setRegionDetail(detail);
+      setRegionIndustries(indData);
     });
   }, [selectedGeoCode, year]);
+
+  // 3b. Kết nối SignalR Real-time Hub (/hubs/macro-live) + fallback snapshot tức thì
+  useEffect(() => {
+    let cancelled = false;
+    fetchRealtimeSnapshot()
+      .then((snap) => {
+        if (!cancelled && snap) setRealtimeSnapshot(snap);
+      })
+      .catch(() => {
+        // Bỏ qua nếu server đang khởi động
+      });
+
+    const conn = new HubConnectionBuilder()
+      .withUrl('/hubs/macro-live')
+      .withAutomaticReconnect()
+      .configureLogging(LogLevel.Warning)
+      .build();
+
+    conn.on('ReceiveLiveTick', (snap) => {
+      if (!cancelled && snap) {
+        setRealtimeSnapshot(snap);
+        setSignalRConnected(true);
+      }
+    });
+    conn.onreconnecting(() => {
+      if (!cancelled) setSignalRConnected(false);
+    });
+    conn.onreconnected(() => {
+      if (!cancelled) setSignalRConnected(true);
+    });
+    conn.onclose(() => {
+      if (!cancelled) setSignalRConnected(false);
+    });
+
+    conn
+      .start()
+      .then(() => {
+        if (!cancelled) setSignalRConnected(true);
+      })
+      .catch(() => {
+        if (!cancelled) setSignalRConnected(false);
+      });
+
+    const newsTimer = setInterval(() => {
+      setTickerNewsIndex((prev) => prev + 1);
+    }, 6500);
+
+    return () => {
+      cancelled = true;
+      clearInterval(newsTimer);
+      conn.stop().catch(() => {});
+    };
+  }, []);
 
   // 4. Tải luồng dòng chảy từ DB server (kèm featuredProducts)
   const displayLevel = resolveLevelFromZoom(zoomLevel);
@@ -415,11 +516,11 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isPlaying]);
 
-  // 9. Vẽ marker địa bàn động theo cấp zoom (gắn chấm màu ngành + thẻ sản phẩm nổi bật)
+  // 9. Vẽ marker địa bàn động theo cấp zoom (chống chồng lấn thông minh ở zoom toàn cầu)
   const visibleMarkers = useMemo(() => {
     if (allNodes.length === 0) return [];
     const byLevel = allNodes.filter((n) => n.level === displayLevel);
-    const selected = allNodes.find((n) => n.code === selectedGeoCode);
+    const selected = allNodes.find((n) => n.code === selectedGeoCode && n.level >= 0);
     if (selected && !byLevel.some((n) => n.code === selected.code)) {
       return [selected, ...byLevel];
     }
@@ -427,17 +528,23 @@ export default function App() {
   }, [allNodes, displayLevel, selectedGeoCode]);
 
   const handleSelectGeo = (nodeOrCode) => {
+    const codeStr = typeof nodeOrCode === 'string' ? nodeOrCode : nodeOrCode?.code;
     const node =
       typeof nodeOrCode === 'string'
-        ? allNodes.find((n) => n.code.toUpperCase() === nodeOrCode.toUpperCase())
+        ? allNodes.find((n) => n.code.toUpperCase() === codeStr.toUpperCase())
         : nodeOrCode;
-    if (!node) return;
 
-    setSelectedGeoCode(node.code);
+    const resolvedCode = node?.code || codeStr?.toUpperCase();
+    if (!resolvedCode) return;
+
+    setSelectedGeoCode(resolvedCode);
+    setActiveTab('country');
+    setDrawerOpen(true);
+
     if (mapInstanceRef.current) {
-      const targetZoom = resolveTargetZoom(node.level);
-      mapInstanceRef.current.flyTo([node.lat, node.lng], targetZoom, {
-        duration: 0.85
+      const view = resolveTargetView(resolvedCode === 'WORLD' ? { code: 'WORLD', level: -1 } : node);
+      mapInstanceRef.current.flyTo(view.center, view.zoom, {
+        duration: 0.8
       });
     }
   };
@@ -460,7 +567,8 @@ export default function App() {
         .find(Boolean);
       if (matchNode && mapInstanceRef.current) {
         setSelectedGeoCode(matchNode.code);
-        mapInstanceRef.current.flyTo([matchNode.lat, matchNode.lng], Math.max(4, resolveTargetZoom(matchNode.level)), {
+        const view = resolveTargetView(matchNode);
+        mapInstanceRef.current.flyTo(view.center, Math.max(4, view.zoom), {
           duration: 0.8
         });
       }
@@ -468,17 +576,20 @@ export default function App() {
   };
 
   const handleSelectFlowBadge = (edge, topProduct) => {
+    const selUpper = (selectedGeoCode || 'WORLD').toUpperCase();
+    if (edge) {
+      const partnerCode =
+        edge.sourceGeoCode?.toUpperCase() === selUpper ? edge.targetGeoCode : edge.sourceGeoCode;
+      if (partnerCode && partnerCode !== 'WORLD') {
+        handleSelectGeo(partnerCode);
+        return;
+      }
+    }
     if (topProduct) {
       const fullProd = allProducts.find((p) => p.code === topProduct.code) || null;
       if (fullProd) {
         handleSelectProduct(fullProd);
-        return;
       }
-    }
-    if (edge?.targetGeoCode) {
-      handleSelectGeo(edge.targetGeoCode);
-      setActiveTab('services');
-      setDrawerOpen(true);
     }
   };
 
@@ -493,16 +604,43 @@ export default function App() {
       layer.clearLayers();
       const mapSize = map.getSize();
       const safeRightX = Math.max(220, mapSize.x - rightSafeInset);
+      const safeLeftX = leftDockOpen ? 324 : 20;
+      const curZoom = map.getZoom();
 
-      visibleMarkers.forEach((node) => {
+      // Sắp xếp ưu tiên nút đang chọn + các nền kinh tế chủ chốt để không bị che khuất chữ ở zoom toàn cầu
+      const ordered = [...visibleMarkers].sort((a, b) => {
+        if (a.code === selectedGeoCode) return -1;
+        if (b.code === selectedGeoCode) return 1;
+        const pa = HUB_PRIORITY.has(a.code) ? 1 : 0;
+        const pb = HUB_PRIORITY.has(b.code) ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        return (b.population || 0) - (a.population || 0);
+      });
+
+      const placedBoxes = [];
+
+      ordered.forEach((node) => {
         const pt = map.latLngToContainerPoint([node.lat, node.lng]);
-        // Bỏ qua marker nằm sâu trong vùng SectorRail / Drawer bên phải để không chui ra sau rail 8 NGÀNH
-        if (pt.x > safeRightX + 18) {
+        if (pt.x > safeRightX + 18 || pt.x < safeLeftX - 18 || pt.y < 86 || pt.y > mapSize.y - 86) {
           return;
         }
         const nearRightEdge = pt.x > safeRightX - 115;
-
         const isSelected = node.code === selectedGeoCode;
+
+        const shortLabel = formatMapNodeLabel(node);
+        const estW = Math.max(54, shortLabel.length * 6.8 + 26);
+        const pillBox = {
+          x: nearRightEdge ? pt.x - estW : pt.x - 10,
+          y: pt.y - 12,
+          w: estW,
+          h: 24
+        };
+
+        const overlaps =
+          !isSelected &&
+          curZoom < 4.5 &&
+          placedBoxes.some((b) => rectsOverlap(b, pillBox, 6));
+
         const matchingProd = allProducts.find((p) =>
           (p.primaryRegions || '')
             .split(',')
@@ -510,27 +648,36 @@ export default function App() {
             .includes(node.code.toUpperCase())
         );
         const dotColor = sanitizeHexColor(
-          matchingProd ? SECTOR_COLORS[matchingProd.sectorCode] || '#38bdf8' : '#38bdf8'
+          isSelected ? '#f59e0b' : (matchingProd ? SECTOR_COLORS[matchingProd.sectorCode] || '#38bdf8' : '#38bdf8')
         );
-        const rawProdTag = matchingProd
-          ? (matchingProd.nameVi.length > 14 ? `${matchingProd.nameVi.slice(0, 13)}…` : matchingProd.nameVi)
-          : '';
         const safeCode = escapeHtml(node.code);
-        const safeName = escapeHtml(node.name);
-        const safeProdTag = nearRightEdge ? '' : escapeHtml(rawProdTag);
+        const safeName = escapeHtml(shortLabel);
 
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''} ${nearRightEdge ? 'flip-left' : ''}" data-geo="${safeCode}">
-                   <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
-                   <span>${safeName}</span>
-                   ${safeProdTag ? `<span class="geo-prod-tag">${safeProdTag}</span>` : ''}
-                 </div>`,
-          iconSize: null,
-          iconAnchor: nearRightEdge ? [8, 12] : [44, 12]
-        });
+        let icon;
+        if (overlaps) {
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="geo-marker-dot-only" data-geo="${safeCode}" title="${safeName}" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></div>`,
+            iconSize: [12, 12],
+            iconAnchor: [6, 6]
+          });
+        } else {
+          placedBoxes.push(pillBox);
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''} ${nearRightEdge ? 'flip-left' : ''}" data-geo="${safeCode}">
+                     <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
+                     <span>${safeName}</span>
+                   </div>`,
+            iconSize: null,
+            iconAnchor: nearRightEdge ? [8, 12] : [14, 12]
+          });
+        }
 
         const marker = L.marker([node.lat, node.lng], { icon });
+        if (overlaps) {
+          marker.bindTooltip(safeName, { direction: 'top', offset: [0, -6] });
+        }
         marker.on('click', () => handleSelectGeo(node));
         marker.addTo(layer);
       });
@@ -542,12 +689,25 @@ export default function App() {
       map.off('moveend zoomend resize', renderMarkers);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleMarkers, selectedGeoCode, allProducts, rightSafeInset]);
+  }, [visibleMarkers, selectedGeoCode, allProducts, rightSafeInset, leftDockOpen]);
 
   const selectedGeo = useMemo(
-    () => allNodes.find((n) => n.code === selectedGeoCode) || { code: 'VN', name: 'Việt Nam' },
+    () => allNodes.find((n) => n.code === selectedGeoCode) || { code: 'WORLD', name: 'Toàn cầu', population: 8_160_000_000, currencyCode: 'USD' },
     [allNodes, selectedGeoCode]
   );
+
+  const handleRefreshRealtime = async () => {
+    setBusyAction('realtime');
+    try {
+      const snap = await refreshRealtimeSnapshot();
+      setRealtimeSnapshot(snap);
+      showToast('Đã cập nhật tỷ giá FX, Web3 Watch & Tin kinh tế Live!');
+    } catch (err) {
+      showToast(`Lỗi làm mới Live: ${err.message}`);
+    } finally {
+      setBusyAction('');
+    }
+  };
 
   const handleSyncWorldBank = async () => {
     setBusyAction('sync');
@@ -638,13 +798,23 @@ export default function App() {
   };
 
   const windyRailRightPx = drawerOpen ? 394 : 14;
+  const fxList = realtimeSnapshot?.fxRates || [];
+  const fxEur = fxList.find((x) => x.currency === 'EUR')?.ratePerUsd;
+  const fxJpy = fxList.find((x) => x.currency === 'JPY')?.ratePerUsd;
+  const fxCny = fxList.find((x) => x.currency === 'CNY')?.ratePerUsd;
+  const cryptoBtc = (realtimeSnapshot?.cryptoWatch || []).find((x) => x.symbol === 'BTC');
+  const cryptoEth = (realtimeSnapshot?.cryptoWatch || []).find((x) => x.symbol === 'ETH');
+  const liveNewsList = realtimeSnapshot?.news || [];
+  const activeHeadline = liveNewsList.length > 0 ? liveNewsList[tickerNewsIndex % liveNewsList.length] : null;
+  const countryCount = healthStats?.countries || allNodes.filter((n) => n.level === 1).length || 46;
+  const filteredBreadcrumb = breadcrumb.filter((n) => n.code !== 'WORLD').slice(-2);
 
   return (
     <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'}`}>
       <div
         ref={mapContainerRef}
         data-testid="windy-map-container"
-        style={{ position: 'absolute', inset: 0, zIndex: 100 }}
+        style={{ position: 'absolute', inset: 0 }}
       />
 
       <WindyFlowCanvas
@@ -653,10 +823,12 @@ export default function App() {
         activeSector={activeSector}
         selectedGeoCode={selectedGeoCode}
         selectedProduct={selectedProduct}
+        allNodes={allNodes}
         visibleMarkers={visibleMarkers}
         isDarkBasemap={resolvedBasemap.isDark}
         leftSafePx={leftDockOpen ? 336 : 36}
         rightSafePx={rightSafeInset}
+        leftDockOpen={leftDockOpen}
         onSelectFlowBadge={handleSelectFlowBadge}
       />
 
@@ -667,20 +839,32 @@ export default function App() {
           <div className="brand-text">
             <div className="brand-title">MacroFlow Atlas</div>
             <div className="brand-kpis">
-              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 64}+ Sản phẩm</span>
-              <span className="kpi-pill">{healthStats?.geoNodes || allNodes.length || 103} Vùng</span>
+              <span className="kpi-pill" data-testid="kpi-countries-count">{countryCount} Quốc gia</span>
+              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 68}+ SP</span>
               <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
               <button
                 type="button"
-                data-testid="topbar-autoscan-badge"
-                className={`autoscan-pill ${scannerStatus?.autoScanEnabled === false ? 'paused' : ''}`}
+                data-testid="topbar-realtime-badge"
+                className={`realtime-pill ${signalRConnected ? 'live' : 'polling'}`}
+                title="Mở bảng Realtime Live Telemetry (SignalR 60s)"
                 onClick={() => {
-                  setActiveTab('scanner');
+                  setActiveTab('realtime');
                   setDrawerOpen(true);
                 }}
               >
-                <span className="autoscan-dot" />
-                <span>Auto-Scan {scannerStatus?.intervalHours || 6}h</span>
+                <span className="realtime-dot" />
+                <span>{signalRConnected ? 'REALTIME' : 'LIVE'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="topbar-realtime-refresh-btn"
+                className="kpi-pill"
+                style={{ cursor: 'pointer', color: '#38bdf8', borderColor: 'rgba(56,189,248,0.4)' }}
+                disabled={busyAction === 'realtime'}
+                onClick={handleRefreshRealtime}
+                title="Làm mới tỷ giá & tin kinh tế Live ngay"
+              >
+                {busyAction === 'realtime' ? '⟳...' : '⟳ Live'}
               </button>
             </div>
           </div>
@@ -688,15 +872,13 @@ export default function App() {
           <nav className="breadcrumb-pill" data-testid="geo-breadcrumb">
             <button
               type="button"
-              className="crumb-btn"
-              onClick={() => {
-                setSelectedGeoCode('VN');
-                mapInstanceRef.current?.flyTo([16.5, 106.5], 4, { duration: 0.7 });
-              }}
+              data-testid="crumb-WORLD"
+              className={`crumb-btn ${selectedGeoCode === 'WORLD' ? 'active' : ''}`}
+              onClick={() => handleSelectGeo('WORLD')}
             >
               🌍 Toàn cầu
             </button>
-            {breadcrumb.slice(-2).map((node) => (
+            {filteredBreadcrumb.map((node) => (
               <span key={node.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <span style={{ color: '#64748b', fontSize: 11 }}>›</span>
                 <button
@@ -713,7 +895,7 @@ export default function App() {
               <select
                 data-testid="drilldown-child-select"
                 className="atlas-select"
-                style={{ width: 138, padding: '3px 6px', fontSize: 11 }}
+                style={{ width: 146, padding: '3px 6px', fontSize: 11 }}
                 value=""
                 onChange={(e) => {
                   if (e.target.value) handleSelectGeo(e.target.value);
@@ -763,6 +945,33 @@ export default function App() {
           </a>
         </div>
       </header>
+
+      {/* LIVE REALTIME WORLD ECONOMY TICKER STRIP (26px) */}
+      <div
+        className="live-ticker-bar glass-panel"
+        data-testid="live-realtime-ticker"
+        onClick={() => {
+          setActiveTab('realtime');
+          setDrawerOpen(true);
+        }}
+        title="Nhấn để mở tab Realtime Live (FX, Web3 Global Watch & Tin Kinh tế Thế giới)"
+      >
+        <div className="ticker-metrics">
+          <span className="ticker-badge">● LIVE FX</span>
+          <span>USD/EUR <strong>{fxEur ? fxEur.toFixed(3) : '0.920'}</strong></span>
+          <span>USD/JPY <strong>{fxJpy ? fxJpy.toFixed(1) : '152.4'}</strong></span>
+          <span>USD/CNY <strong>{fxCny ? fxCny.toFixed(3) : '7.240'}</strong></span>
+          <span style={{ color: '#475569' }}>|</span>
+          <span>BTC <strong>${cryptoBtc ? Number(cryptoBtc.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '91,500'}</strong></span>
+          <span>ETH <strong>${cryptoEth ? Number(cryptoEth.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '3,150'}</strong></span>
+        </div>
+        <div className="ticker-headline">
+          <span style={{ color: '#38bdf8', fontWeight: 700, marginRight: 6 }}>
+            {activeHeadline?.source || 'World Feed'}:
+          </span>
+          <span>{activeHeadline?.title || 'Đang kết nối dữ liệu kinh tế thế giới trực tiếp...'}</span>
+        </div>
+      </div>
 
       {/* LEFT DOCKED PRODUCT & VALUE CHAIN STREAM (310px) */}
       <ProductDock
@@ -823,6 +1032,10 @@ export default function App() {
         selectedProduct={selectedProduct}
         onSelectProduct={handleSelectProduct}
         regionDetail={regionDetail}
+        regionIndustries={regionIndustries}
+        realtimeSnapshot={realtimeSnapshot}
+        signalRConnected={signalRConnected}
+        onRefreshRealtime={handleRefreshRealtime}
         onSelectGeo={handleSelectGeo}
         scannerLogs={scannerLogs}
         scannerStatus={scannerStatus}

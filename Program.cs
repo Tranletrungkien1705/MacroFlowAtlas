@@ -1,6 +1,8 @@
 using MacroFlowAtlas.Data;
+using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +28,15 @@ builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensio
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();
+builder.Services.AddSingleton<RealtimeFeedState>();
+builder.Services.AddSingleton<RealtimeMacroFeedService>();
+
+builder.Services.AddSignalR();
+
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<RealtimeMacroFeedService>());
+}
 
 if (!builder.Environment.IsEnvironment("Testing") &&
     !string.Equals(Environment.GetEnvironmentVariable("ENABLE_AUTO_SCAN"), "false", StringComparison.OrdinalIgnoreCase))
@@ -37,6 +48,12 @@ builder.Services.AddHttpClient("WorldBank", client =>
 {
     client.BaseAddress = new Uri("https://api.worldbank.org/");
     client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/1.0");
+});
+
+builder.Services.AddHttpClient("RealtimeFeed", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/3.0");
 });
 
 builder.Services.AddControllers();
@@ -76,6 +93,7 @@ static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState see
         try
         {
             await MacroSeeder.SeedAsync(db);
+            await GlobalCountriesExpansionSeeder.SeedAsync(db);
             await ProductCatalogSeeder.SeedAsync(db);
             await KnowledgePackLoader.LoadPacksAsync(db);
         }
@@ -89,6 +107,7 @@ static async Task SeedDataAsync(IServiceProvider services, DatabaseSeedState see
     else
     {
         await MacroSeeder.SeedAsync(db);
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
         await ProductCatalogSeeder.SeedAsync(db);
         await KnowledgePackLoader.LoadPacksAsync(db);
     }
@@ -126,6 +145,11 @@ else
     await SeedDataAsync(app.Services, seedState, app.Logger);
 }
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
@@ -134,6 +158,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapControllers();
+app.MapHub<MacroLiveHub>("/hubs/macro-live");
 app.MapFallbackToFile("index.html");
 
 app.Run();

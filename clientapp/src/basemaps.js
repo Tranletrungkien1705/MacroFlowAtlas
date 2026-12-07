@@ -3,16 +3,32 @@
  * và tùy chọn dán API key miễn phí (MapTiler / Stadia / OpenFreeMap).
  */
 
-export const STORAGE_BASEMAP_ID = 'macroflow_basemap_id';
+export const STORAGE_BASEMAP_ID = 'macroflow_v3_basemap_id';
 export const STORAGE_CUSTOM_PROVIDER = 'macroflow_map_api_provider';
 export const STORAGE_CUSTOM_KEY = 'macroflow_map_api_key';
 
 export const FREE_BASEMAPS = [
   {
+    id: 'dark',
+    label: 'Đêm Vĩ mô Sắc nét (Esri Dark Canvas)',
+    shortLabel: 'Đêm Vĩ mô',
+    badge: 'Mặc định',
+    isDark: true,
+    layers: [
+      {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        options: {
+          attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ | MacroFlow Atlas v3',
+          maxZoom: 16
+        }
+      }
+    ]
+  },
+  {
     id: 'satellite',
     label: 'Vệ tinh Trái Đất (Esri)',
     shortLabel: 'Vệ tinh',
-    badge: 'Mặc định',
+    badge: '0 Key',
     isDark: true,
     layers: [
       {
@@ -28,23 +44,6 @@ export const FREE_BASEMAPS = [
           attribution: 'Labels &copy; Esri',
           maxZoom: 18,
           opacity: 0.94
-        }
-      }
-    ]
-  },
-  {
-    id: 'dark',
-    label: 'Đêm Vĩ mô',
-    shortLabel: 'Đêm Vĩ mô',
-    badge: '0 Key',
-    isDark: true,
-    layers: [
-      {
-        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        options: {
-          attribution: '&copy; OpenStreetMap &copy; CARTO | MacroFlow Atlas',
-          subdomains: 'abcd',
-          maxZoom: 19
         }
       }
     ]
@@ -67,17 +66,16 @@ export const FREE_BASEMAPS = [
   },
   {
     id: 'light',
-    label: 'Bản đồ Sáng (Voyager)',
+    label: 'Bản đồ Sáng (Esri Streets)',
     shortLabel: 'Sáng',
     badge: '0 Key',
     isDark: false,
     layers: [
       {
-        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
         options: {
-          attribution: '&copy; OpenStreetMap &copy; CARTO Voyager',
-          subdomains: 'abcd',
-          maxZoom: 19
+          attribution: 'Tiles &copy; Esri World Street Map',
+          maxZoom: 18
         }
       }
     ]

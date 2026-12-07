@@ -6,11 +6,18 @@ import { SECTOR_COLORS } from './WindyFlowCanvas';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
+  { code: 'RU', label: 'Liên bang Nga' },
   { code: 'VN', label: 'Việt Nam' },
   { code: 'US', label: 'Hoa Kỳ' },
   { code: 'CN', label: 'Trung Quốc' },
-  { code: 'DE', label: 'Đức / EU' },
+  { code: 'DE', label: 'Đức' },
+  { code: 'GB', label: 'Anh' },
   { code: 'JP', label: 'Nhật Bản' },
+  { code: 'IN', label: 'Ấn Độ' },
+  { code: 'SA', label: 'Ả Rập Xê Út' },
+  { code: 'AE', label: 'UAE' },
+  { code: 'BR', label: 'Brazil' },
+  { code: 'TR', label: 'Thổ Nhĩ Kỳ' },
   { code: 'SG', label: 'Singapore' },
   { code: 'REG-SEA', label: 'ASEAN' }
 ];
@@ -23,6 +30,8 @@ const TIME_PRESETS = [
 ];
 
 const DRAWER_TABS = [
+  { id: 'country', label: 'Chi tiết QG' },
+  { id: 'realtime', label: 'Realtime Live' },
   { id: 'products', label: 'Sản phẩm' },
   { id: 'services', label: 'Khu vực' },
   { id: 'compare', label: 'So sánh' },
@@ -33,6 +42,19 @@ const DRAWER_TABS = [
   { id: 'history', label: 'Lịch sử' },
   { id: 'scanner', label: 'Auto-Scan' }
 ];
+
+function getStatusPillStyle(statusLabel) {
+  switch (statusLabel) {
+    case 'Đột phá':
+      return { bg: 'rgba(16,185,129,0.18)', border: 'rgba(16,185,129,0.5)', color: '#34d399' };
+    case 'Tăng trưởng':
+      return { bg: 'rgba(56,189,248,0.18)', border: 'rgba(56,189,248,0.5)', color: '#38bdf8' };
+    case 'Tái cấu trúc':
+      return { bg: 'rgba(244,63,94,0.16)', border: 'rgba(244,63,94,0.45)', color: '#fda4af' };
+    default:
+      return { bg: 'rgba(245,158,11,0.16)', border: 'rgba(245,158,11,0.45)', color: '#fbbf24' };
+  }
+}
 
 function ForecastSvgChart({ points }) {
   if (!points || points.length === 0) {
@@ -189,6 +211,10 @@ export default function IntelligenceDrawer({
   selectedProduct,
   onSelectProduct,
   regionDetail,
+  regionIndustries,
+  realtimeSnapshot,
+  signalRConnected = false,
+  onRefreshRealtime,
   onSelectGeo,
   scannerLogs,
   scannerStatus,
@@ -199,6 +225,8 @@ export default function IntelligenceDrawer({
   onReloadKnowledgePacks,
   onAnalyzeFullText
 }) {
+  const [subFilterQuery, setSubFilterQuery] = useState('');
+  const [subSectorFilter, setSubSectorFilter] = useState('ALL');
   const [flowForm, setFlowForm] = useState({
     sourceGeoCode: 'VN-HN',
     targetGeoCode: 'VN-HN-CG-DV',
@@ -407,6 +435,39 @@ export default function IntelligenceDrawer({
   });
 
   const countryNodes = allNodes.filter((n) => n.level <= 2);
+  const quickJumpCountries = [...allNodes]
+    .filter((n) => n.level === -1 || n.level === 1)
+    .sort((a, b) => {
+      if (a.code === 'WORLD') return -1;
+      if (b.code === 'WORLD') return 1;
+      if (a.code === 'RU') return -1;
+      if (b.code === 'RU') return 1;
+      if (a.code === 'VN') return -1;
+      if (b.code === 'VN') return 1;
+      return (a.name || '').localeCompare(b.name || '', 'vi');
+    });
+
+  const countrySectors = regionIndustries?.sectors || [];
+  const countrySubs = (regionIndustries?.subIndustries || []).filter((s) => {
+    if (subSectorFilter !== 'ALL' && s.sectorCode !== subSectorFilter) return false;
+    if (subFilterQuery.trim()) {
+      const q = subFilterQuery.trim().toLowerCase();
+      return (
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.sectorName || '').toLowerCase().includes(q) ||
+        (s.localMaturityNote || '').toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+  const countryTransitions = regionIndustries?.transitions || [];
+  const countryOutbound = regionIndustries?.outboundFlows || [];
+  const countryInbound = regionIndustries?.inboundFlows || [];
+
+  const getNodeLabel = (code) => {
+    const found = allNodes.find((n) => n.code?.toUpperCase() === code?.toUpperCase());
+    return found?.name || code;
+  };
 
   return (
     <>
@@ -425,24 +486,49 @@ export default function IntelligenceDrawer({
         className={`intel-drawer glass-panel ${isOpen ? '' : 'collapsed'}`}
         data-testid="intel-drawer"
       >
-        <div className="dock-header">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }} data-testid="selected-geo-name">
-              {selectedGeo?.name || 'Việt Nam'}
+        <div className="dock-header" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 6 }} data-testid="selected-geo-name">
+              <span>{selectedGeo?.name || 'Toàn cầu'}</span>
+              <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.18)', color: '#38bdf8' }}>
+                {selectedGeo?.code || 'WORLD'}
+              </span>
             </div>
             <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
-              Mã: {selectedGeo?.code || 'VN'} · Mốc: {formatDisplayYear(year)} · {regionTopProducts.length} SP vùng
+              Mốc: {formatDisplayYear(year)} · Dân số: {selectedGeo?.population ? `${(selectedGeo.population / 1_000_000).toFixed(1)}M` : '—'} · {selectedGeo?.currencyCode || 'USD'}
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="drawer-close-btn"
-            className="icon-close-btn"
-            title="Thu gọn Bảng Phân tích"
-            onClick={onToggleOpen}
-          >
-            ▶
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <select
+              data-testid="country-quick-jump"
+              className="atlas-select"
+              style={{ width: 138, padding: '3px 6px', fontSize: 11 }}
+              value={quickJumpCountries.some((c) => c.code === selectedGeo?.code) ? selectedGeo.code : ''}
+              onChange={(e) => {
+                if (e.target.value && onSelectGeo) {
+                  onSelectGeo(e.target.value);
+                  onTabChange('country');
+                }
+              }}
+              title="Nhảy nhanh tới 46+ quốc gia hoặc Toàn cầu"
+            >
+              <option value="">🌐 Chọn Quốc gia...</option>
+              {quickJumpCountries.map((c) => (
+                <option key={`qj-${c.code}`} value={c.code}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              data-testid="drawer-close-btn"
+              className="icon-close-btn"
+              title="Thu gọn Bảng Phân tích"
+              onClick={onToggleOpen}
+            >
+              ▶
+            </button>
+          </div>
         </div>
 
         <div className="drawer-tabs-dense">
@@ -460,6 +546,372 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
+          {/* TAB 0: CHI TIẾT QUỐC GIA / TOÀN CẦU (MẶC ĐỊNH) */}
+          {activeTab === 'country' && (
+            <>
+              <div className="card-box" data-testid="country-overview-card">
+                <div className="card-title">
+                  <span>Tổng quan Kinh tế {regionIndustries?.region?.name || selectedGeo?.name || 'Toàn cầu'}</span>
+                  <span style={{ color: '#4ade80' }}>
+                    {(regionIndustries?.avgGrowthRatePct ?? 0) >= 0 ? '+' : ''}
+                    {(regionIndustries?.avgGrowthRatePct ?? 0).toFixed(1)}% YoY
+                  </span>
+                </div>
+                <div className="kpi-grid-3" style={{ marginBottom: 8 }}>
+                  <div className="kpi-mini-box">
+                    <div className="kpi-mini-lbl">Tổng GDP ({regionIndustries?.year || year})</div>
+                    <div className="kpi-mini-val" style={{ color: '#38bdf8' }}>
+                      ${Number(regionIndustries?.totalGdpBillionUsd || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}B
+                    </div>
+                  </div>
+                  <div className="kpi-mini-box">
+                    <div className="kpi-mini-lbl">Dân số</div>
+                    <div className="kpi-mini-val">
+                      {selectedGeo?.population
+                        ? selectedGeo.population >= 1_000_000_000
+                          ? `${(selectedGeo.population / 1_000_000_000).toFixed(2)}B`
+                          : `${(selectedGeo.population / 1_000_000).toFixed(1)}M`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="kpi-mini-box">
+                    <div className="kpi-mini-lbl">Tiền tệ</div>
+                    <div className="kpi-mini-val" style={{ color: '#fbbf24' }}>{selectedGeo?.currencyCode || 'USD'}</div>
+                  </div>
+                </div>
+                <p style={{ fontSize: 11, color: '#cbd5e1', margin: 0, lineHeight: 1.45 }}>
+                  {regionIndustries?.region?.summary || selectedGeo?.summary}
+                </p>
+              </div>
+
+              {/* Cơ cấu 8 Nhóm ngành (%) */}
+              <div className="card-box" data-testid="country-8-sectors-card">
+                <div className="card-title">
+                  <span>Cơ cấu 8 Nhóm ngành (%)</span>
+                  <span style={{ color: '#38bdf8' }}>{countrySectors.length} nhóm ngành</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {countrySectors.map((sec) => (
+                    <div key={sec.sectorCode}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 2 }}>
+                        <span style={{ color: '#f1f5f9', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span className="sector-chip-dot" style={{ background: sec.colorHex }} />
+                          {sec.sectorName}
+                        </span>
+                        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                          <strong style={{ color: '#f8fafc' }}>{sec.sharePct.toFixed(1)}%</strong>
+                          <span style={{ color: '#94a3b8', fontSize: 10 }}>${sec.gdpBillionUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}B</span>
+                          <span
+                            className="badge-tag"
+                            style={{
+                              background: sec.growthRatePct >= 0 ? 'rgba(34,197,94,0.16)' : 'rgba(244,63,94,0.16)',
+                              color: sec.growthRatePct >= 0 ? '#4ade80' : '#fda4af'
+                            }}
+                          >
+                            {sec.growthRatePct >= 0 ? '+' : ''}{sec.growthRatePct.toFixed(1)}%
+                          </span>
+                        </span>
+                      </div>
+                      <div style={{ height: 6, background: 'rgba(148,163,184,0.14)', borderRadius: 99, overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.min(100, sec.sharePct * 2.3)}%`, height: '100%', background: sec.colorHex, borderRadius: 99 }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Chi tiết 28 Ngành con của quốc gia này */}
+              <div className="card-box" data-testid="country-28-subindustries-card">
+                <div className="card-title">
+                  <span>Chi tiết {regionIndustries?.subIndustries?.length || 28} Ngành con</span>
+                  <span style={{ color: '#4ade80' }}>{countrySubs.length} hiển thị</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+                  <input
+                    data-testid="country-sub-search"
+                    className="atlas-input"
+                    style={{ fontSize: 11, padding: '4px 7px' }}
+                    placeholder="Lọc 28 ngành con..."
+                    value={subFilterQuery}
+                    onChange={(e) => setSubFilterQuery(e.target.value)}
+                  />
+                  <select
+                    data-testid="country-sub-sector-filter"
+                    className="atlas-select"
+                    style={{ fontSize: 11, padding: '4px 6px' }}
+                    value={subSectorFilter}
+                    onChange={(e) => setSubSectorFilter(e.target.value)}
+                  >
+                    <option value="ALL">Tất cả 8 ngành</option>
+                    {sectors.map((s) => (
+                      <option key={`cs-${s.code}`} value={s.code}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
+                  {countrySubs.map((sub) => {
+                    const st = getStatusPillStyle(sub.statusLabel);
+                    return (
+                      <div
+                        key={sub.code}
+                        data-testid={`country-sub-${sub.code}`}
+                        style={{
+                          padding: '7px 8px',
+                          borderRadius: 8,
+                          background: 'rgba(6,11,20,0.65)',
+                          border: '1px solid rgba(148,163,184,0.15)',
+                          fontSize: 11
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontWeight: 700, color: '#f8fafc', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <span className="sector-chip-dot" style={{ background: sub.colorHex }} />
+                            {sub.name}
+                          </span>
+                          <span
+                            className="badge-tag"
+                            style={{ background: st.bg, border: `1px solid ${st.border}`, color: st.color, flexShrink: 0 }}
+                          >
+                            {sub.statusLabel}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginTop: 3, color: '#cbd5e1' }}>
+                          <span>Tỷ trọng: <strong style={{ color: '#38bdf8' }}>{sub.sharePct.toFixed(1)}%</strong></span>
+                          <span>Tăng trưởng: <strong style={{ color: sub.growthRatePct >= 0 ? '#4ade80' : '#fda4af' }}>{sub.growthRatePct >= 0 ? '+' : ''}{sub.growthRatePct.toFixed(1)}%</strong></span>
+                          <span style={{ color: '#fbbf24' }}>{sub.investmentScore}đ</span>
+                        </div>
+                        <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 3, lineHeight: 1.35 }}>
+                          {sub.localMaturityNote}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Luồng Dịch chuyển Ngành nghề của quốc gia này */}
+              <div className="card-box" data-testid="country-transitions-card">
+                <div className="card-title">
+                  <span>Dịch chuyển Ngành nghề ({selectedGeo?.code})</span>
+                  <span style={{ color: '#fbbf24' }}>{countryTransitions.length} giai đoạn</span>
+                </div>
+                {countryTransitions.length === 0 ? (
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                    Đang tổng hợp thêm chuỗi lịch sử chuyển dịch cho {selectedGeo?.name}. Xem thêm tại tab <strong>Chuyển đổi</strong>.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                    {countryTransitions.map((t) => (
+                      <div key={t.id} style={{ padding: 8, borderRadius: 8, background: 'rgba(6,11,20,0.65)', border: '1px solid rgba(148,163,184,0.16)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                          <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.18)', color: '#38bdf8' }}>
+                            {formatDisplayYear(t.fromYear)} → {formatDisplayYear(t.toYear)}
+                          </span>
+                          <span style={{ fontSize: 10, color: '#fbbf24', fontWeight: 700 }}>{t.substitutionType}</span>
+                        </div>
+                        <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
+                          <span style={{ color: '#fda4af' }}>{t.fromIndustryName}</span>
+                          <span style={{ color: '#94a3b8' }}> ➔ </span>
+                          <span style={{ color: '#86efac' }}>{t.toIndustryName}</span>
+                        </div>
+                        <div style={{ fontSize: 10.5, color: '#cbd5e1', lineHeight: 1.4, marginBottom: 4 }}>{t.mechanism}</div>
+                        {safeHttpUrl(t.evidenceUrl) && (
+                          <a href={safeHttpUrl(t.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10.5, color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
+                            {t.evidenceTitle} ↗
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Luồng Xuất / Nhập nổi bật (Click để bay tới đối tác trên bản đồ) */}
+              <div className="card-box" data-testid="country-flows-card">
+                <div className="card-title">
+                  <span>Luồng Xuất / Nhập nổi bật</span>
+                  <span style={{ color: '#f59e0b' }}>{countryOutbound.length} đi · {countryInbound.length} vào</span>
+                </div>
+                {countryOutbound.length > 0 && (
+                  <div style={{ marginBottom: 8 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#f59e0b', marginBottom: 4 }}>
+                      🟠 Dòng đi / Xuất khẩu ({countryOutbound.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {countryOutbound.slice(0, 8).map((f) => (
+                        <button
+                          key={`out-${f.id}`}
+                          type="button"
+                          className="region-prod-row"
+                          onClick={() => onSelectGeo && onSelectGeo(f.targetGeoCode)}
+                          title={f.narrative}
+                        >
+                          <span style={{ fontSize: 11, color: '#f1f5f9', fontWeight: 600, textAlign: 'left' }}>
+                            {getNodeLabel(f.sourceGeoCode)} ➔ {getNodeLabel(f.targetGeoCode)}
+                            <span style={{ color: '#94a3b8', fontSize: 10, display: 'block' }}>{f.directionLabel}</span>
+                          </span>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: '#f59e0b', flexShrink: 0 }}>
+                            ${Number(f.volumeBillionUsd || 0).toFixed(0)}B
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {countryInbound.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#10b981', marginBottom: 4 }}>
+                      🟢 Dòng vào / Nhập khẩu ({countryInbound.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {countryInbound.slice(0, 8).map((f) => (
+                        <button
+                          key={`in-${f.id}`}
+                          type="button"
+                          className="region-prod-row"
+                          onClick={() => onSelectGeo && onSelectGeo(f.sourceGeoCode)}
+                          title={f.narrative}
+                        >
+                          <span style={{ fontSize: 11, color: '#f1f5f9', fontWeight: 600, textAlign: 'left' }}>
+                            {getNodeLabel(f.sourceGeoCode)} ➔ {getNodeLabel(f.targetGeoCode)}
+                            <span style={{ color: '#94a3b8', fontSize: 10, display: 'block' }}>{f.directionLabel}</span>
+                          </span>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: '#10b981', flexShrink: 0 }}>
+                            ${Number(f.volumeBillionUsd || 0).toFixed(0)}B
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* TAB REALTIME LIVE: TỶ GIÁ FX, WEB3 GLOBAL WATCH & TIN KINH TẾ THẾ GIỚI */}
+          {activeTab === 'realtime' && (
+            <>
+              <div className="card-box" data-testid="realtime-status-card">
+                <div className="card-title">
+                  <span>SignalR Live Telemetry</span>
+                  <span
+                    className="badge-tag"
+                    style={{
+                      background: signalRConnected ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)',
+                      color: signalRConnected ? '#34d399' : '#fbbf24'
+                    }}
+                  >
+                    {signalRConnected ? '● REALTIME LIVE' : '◌ POLLING'}
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 8 }}>
+                  Cập nhật gần nhất:{' '}
+                  <strong>
+                    {realtimeSnapshot?.updatedAtUtc
+                      ? new Date(realtimeSnapshot.updatedAtUtc).toLocaleTimeString('vi-VN')
+                      : '—'}
+                  </strong>{' '}
+                  · Chu kỳ: <strong>{realtimeSnapshot?.refreshIntervalSeconds || 60}s</strong> · Nguồn:{' '}
+                  <strong>{realtimeSnapshot?.fxSource || 'ECB / Frankfurter'}</strong>
+                </div>
+                <button
+                  type="button"
+                  data-testid="realtime-refresh-btn"
+                  className="pill-btn primary"
+                  style={{ width: '100%' }}
+                  disabled={busyAction === 'realtime'}
+                  onClick={onRefreshRealtime}
+                >
+                  {busyAction === 'realtime' ? 'Đang lấy dữ liệu Live...' : '⟳ Làm mới Live Telemetry ngay'}
+                </button>
+              </div>
+
+              <div className="card-box" data-testid="realtime-fx-card">
+                <div className="card-title">
+                  <span>Tỷ giá Hối đoái Trực tiếp (1 USD =)</span>
+                  <span style={{ color: realtimeSnapshot?.fxLive ? '#4ade80' : '#fbbf24' }}>
+                    {realtimeSnapshot?.fxAsOfDate || 'Live'}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  {(realtimeSnapshot?.fxRates || []).map((fx) => (
+                    <div
+                      key={fx.currency}
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 8,
+                        background: 'rgba(6,11,20,0.65)',
+                        border: '1px solid rgba(148,163,184,0.14)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f8fafc' }}>{fx.currency}</div>
+                        <div style={{ fontSize: 9.5, color: '#94a3b8' }}>{fx.label}</div>
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
+                        {Number(fx.ratePerUsd || 0).toLocaleString('en-US', { maximumFractionDigits: 4 })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="card-box" data-testid="realtime-crypto-card">
+                <div className="card-title">
+                  <span>Web3 / Crypto Global Watch</span>
+                  <span style={{ color: '#94a3b8' }}>Trung lập Toàn cầu</span>
+                </div>
+                <div className="kpi-grid-3">
+                  {(realtimeSnapshot?.cryptoWatch || []).map((c) => (
+                    <div key={c.id} className="kpi-mini-box">
+                      <div className="kpi-mini-lbl">{c.symbol} · {c.name}</div>
+                      <div className="kpi-mini-val" style={{ fontSize: 12 }}>
+                        ${Number(c.priceUsd || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                      </div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: c.change24hPct >= 0 ? '#4ade80' : '#fda4af' }}>
+                        {c.change24hPct >= 0 ? '+' : ''}{Number(c.change24hPct || 0).toFixed(2)}% (24h)
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="card-box" data-testid="realtime-news-card">
+                <div className="card-title">
+                  <span>Tin Kinh tế Thế giới Trực tiếp</span>
+                  <span style={{ color: '#38bdf8' }}>{(realtimeSnapshot?.news || []).length} bản tin</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {(realtimeSnapshot?.news || []).map((n, idx) => {
+                    const safeUrl = safeHttpUrl(n.link);
+                    return (
+                      <div key={idx} style={{ padding: 8, borderRadius: 8, background: 'rgba(6,11,20,0.65)', border: '1px solid rgba(148,163,184,0.16)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, color: '#94a3b8', marginBottom: 3 }}>
+                          <span style={{ color: '#38bdf8', fontWeight: 700 }}>{n.source}</span>
+                          <span>{n.publishedAt}</span>
+                        </div>
+                        {safeUrl ? (
+                          <a href={safeUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11.5, fontWeight: 700, color: '#f8fafc', textDecoration: 'none', display: 'block', marginBottom: 3 }}>
+                            {n.title} ↗
+                          </a>
+                        ) : (
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#f8fafc', marginBottom: 3 }}>{n.title}</div>
+                        )}
+                        {n.summary && (
+                          <div style={{ fontSize: 10.5, color: '#cbd5e1', lineHeight: 1.4 }}>{n.summary}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
           {/* TAB 1: SẢN PHẨM & CHUỖI GIÁ TRỊ */}
           {activeTab === 'products' && (
             <>

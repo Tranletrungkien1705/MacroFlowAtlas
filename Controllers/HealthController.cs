@@ -35,6 +35,7 @@ public class HealthController : ControllerBase
         try
         {
             var geoCount = await _db.GeoNodes.CountAsync(ct);
+            var countryCount = await _db.GeoNodes.CountAsync(x => x.Level == 1, ct);
             var wardCount = await _db.GeoNodes.CountAsync(x => x.Level == 4, ct);
             var flowCount = await _db.SectorFlowEdges.CountAsync(ct);
             var metricCount = await _db.SectorAnnualMetrics.CountAsync(ct);
@@ -49,6 +50,7 @@ public class HealthController : ControllerBase
                 seedReady,
                 provider,
                 geoNodes = geoCount,
+                countries = countryCount,
                 vietnamWards = wardCount,
                 flowEdges = flowCount,
                 annualMetrics = metricCount,
