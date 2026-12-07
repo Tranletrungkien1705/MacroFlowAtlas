@@ -11,11 +11,13 @@ namespace MacroFlowAtlas.Services;
 public class ProductCatalogService : IProductCatalogService
 {
     private readonly AppDbContext _db;
+    private readonly AdminAtlasService? _adminAtlas;
 
     /// <summary>Khởi tạo ProductCatalogService.</summary>
-    public ProductCatalogService(AppDbContext db)
+    public ProductCatalogService(AppDbContext db, AdminAtlasService? adminAtlas = null)
     {
         _db = db;
+        _adminAtlas = adminAtlas;
     }
 
     /// <inheritdoc />
@@ -215,7 +217,7 @@ public class ProductCatalogService : IProductCatalogService
 
             var (flowType, flowTypeLabelVi) = ClassifyFlowType(edge);
 
-            result.Add(new EnrichedFlowEdgeDto
+            var enriched = new EnrichedFlowEdgeDto
             {
                 Id = edge.Id,
                 Year = edge.Year,
@@ -235,7 +237,10 @@ public class ProductCatalogService : IProductCatalogService
                 FlowType = flowType,
                 FlowTypeLabelVi = flowTypeLabelVi,
                 FeaturedProducts = matched
-            });
+            };
+
+            _adminAtlas?.EnrichFlowDestination(enriched);
+            result.Add(enriched);
         }
 
         return result;

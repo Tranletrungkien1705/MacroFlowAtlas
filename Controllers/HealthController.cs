@@ -1,4 +1,5 @@
 using MacroFlowAtlas.Data;
+using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,15 +15,21 @@ public class HealthController : ControllerBase
     private readonly AppDbContext _db;
     private readonly ILogger<HealthController> _logger;
     private readonly DatabaseSeedState? _seedState;
+    private readonly AdminAtlasService? _adminAtlas;
 
     /// <summary>
     /// Khởi tạo HealthController.
     /// </summary>
-    public HealthController(AppDbContext db, ILogger<HealthController> logger, DatabaseSeedState? seedState = null)
+    public HealthController(
+        AppDbContext db,
+        ILogger<HealthController> logger,
+        DatabaseSeedState? seedState = null,
+        AdminAtlasService? adminAtlas = null)
     {
         _db = db;
         _logger = logger;
         _seedState = seedState;
+        _adminAtlas = adminAtlas;
     }
 
     /// <summary>
@@ -43,6 +50,7 @@ public class HealthController : ControllerBase
 
             var seedReady = _seedState?.IsReady ?? (geoCount > 0 && productCount > 0);
             var isHealthy = seedReady && geoCount > 0;
+            var atlasSummary = _adminAtlas?.GetSummary();
 
             return Ok(new
             {
@@ -52,6 +60,9 @@ public class HealthController : ControllerBase
                 geoNodes = geoCount,
                 countries = countryCount,
                 vietnamWards = wardCount,
+                vnProvincesCount = atlasSummary?.VietnamProvinces ?? 0,
+                vnWardsCount = atlasSummary?.VietnamWards ?? wardCount,
+                totalAdminUnits = atlasSummary?.TotalBundledUnits ?? geoCount,
                 flowEdges = flowCount,
                 annualMetrics = metricCount,
                 economicProducts = productCount,
@@ -70,6 +81,9 @@ public class HealthController : ControllerBase
                 geoNodes = 0,
                 countries = 0,
                 vietnamWards = 0,
+                vnProvincesCount = 0,
+                vnWardsCount = 0,
+                totalAdminUnits = 0,
                 flowEdges = 0,
                 annualMetrics = 0,
                 economicProducts = 0,

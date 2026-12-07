@@ -243,7 +243,8 @@ export default function WindyFlowCanvas({
   leftDockOpen = true,
   showCountryBadges = true,
   onToggleCountryBadges,
-  onSelectFlowBadge
+  onSelectFlowBadge,
+  activeAdminTarget = null
 }) {
   const heatCanvasRef = useRef(null);
   const canvasRef = useRef(null);
@@ -293,8 +294,27 @@ export default function WindyFlowCanvas({
 
   const [corridorBadges, setCorridorBadges] = useState([]);
   const [hoveredEdgeInfo, setHoveredEdgeInfo] = useState(null);
+  const [targetPinPos, setTargetPinPos] = useState(null);
   const hoveredEdgeIdRef = useRef(null);
   const lastHoverPosRef = useRef({ x: -9999, y: -9999 });
+
+  useEffect(() => {
+    if (!map || !activeAdminTarget || !Number.isFinite(Number(activeAdminTarget.lat)) || !Number.isFinite(Number(activeAdminTarget.lng))) {
+      setTargetPinPos(null);
+      return;
+    }
+    const updatePin = () => {
+      const pt = map.latLngToContainerPoint([Number(activeAdminTarget.lat), Number(activeAdminTarget.lng)]);
+      const size = map.getSize();
+      const visible = pt.x >= -40 && pt.x <= size.x + 40 && pt.y >= 40 && pt.y <= size.y + 40;
+      setTargetPinPos({ x: pt.x, y: pt.y, visible });
+    };
+    updatePin();
+    map.on('move zoom moveend zoomend resize', updatePin);
+    return () => {
+      map.off('move zoom moveend zoomend resize', updatePin);
+    };
+  }, [map, activeAdminTarget]);
 
   const displayFlows = useMemo(() => {
     const list = [...(flows || [])].sort(
@@ -1278,6 +1298,26 @@ export default function WindyFlowCanvas({
         ))}
       </div>
 
+      {/* Exact Ward/Commune Target Pin */}
+      {activeAdminTarget && targetPinPos?.visible && (
+        <div
+          className="admin-target-pin-wrap"
+          data-testid="active-admin-target-pin"
+          style={{ left: `${targetPinPos.x}px`, top: `${targetPinPos.y}px` }}
+        >
+          <span className="admin-target-pulse" />
+          <span className="admin-target-core" />
+          <div className="admin-target-label glass-panel">
+            <span className="admin-target-title">{activeAdminTarget.name}</span>
+            {(activeAdminTarget.zoneTag || activeAdminTarget.adminPath) && (
+              <span className="admin-target-sub">
+                {activeAdminTarget.zoneTag || activeAdminTarget.adminPath}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Hover Card thông tin chi tiết dòng chảy khi di chuột lên cung đường */}
       {hoveredEdgeInfo && (
         <div
@@ -1330,6 +1370,21 @@ export default function WindyFlowCanvas({
             <span>Quy mô: <strong style={{ color: '#fbbf24' }}>{formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)}</strong></span>
             <span>Tăng trưởng: <strong style={{ color: '#4ade80' }}>+{Number(hoveredEdgeInfo.edge.growthRatePct || 0).toFixed(1)}%</strong></span>
           </div>
+          {hoveredEdgeInfo.edge.targetAdminPath && (
+            <div style={{ fontSize: 10.5, color: '#34d399', lineHeight: 1.35, marginBottom: 3 }}>
+              <strong style={{ color: '#6ee7b7' }}>Đích danh:</strong> {hoveredEdgeInfo.edge.targetAdminPath}
+            </div>
+          )}
+          {hoveredEdgeInfo.edge.moneyFlowChannel && (
+            <div style={{ fontSize: 10.5, color: '#7dd3fc', lineHeight: 1.35, marginBottom: 3 }}>
+              <strong style={{ color: '#38bdf8' }}>Luồng tiền:</strong> {hoveredEdgeInfo.edge.moneyFlowChannel}
+            </div>
+          )}
+          {hoveredEdgeInfo.edge.orgRestructuringShift && (
+            <div style={{ fontSize: 10.5, color: '#fde68a', lineHeight: 1.35, marginBottom: 3 }}>
+              <strong style={{ color: '#fbbf24' }}>Cơ cấu tổ chức:</strong> {hoveredEdgeInfo.edge.orgRestructuringShift}
+            </div>
+          )}
           <div style={{ fontSize: 10.5, color: '#94a3b8', lineHeight: 1.4 }}>
             {hoveredEdgeInfo.edge.narrative}
           </div>

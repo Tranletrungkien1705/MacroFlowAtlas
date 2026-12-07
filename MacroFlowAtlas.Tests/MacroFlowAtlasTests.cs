@@ -1090,6 +1090,368 @@ public class MacroFlowAtlasTests
         Assert.Contains(indDto.InboundFlows, f => f.SourceGeoCode == "KR" && f.TargetGeoCode == "VN-BN");
     }
 
+    [Fact]
+    public void AdminAtlas_LoadsAll63VietnamProvinces696Districts10051Wards_AndAll46Countries()
+    {
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var summary = atlas.GetSummary();
+
+        Assert.Equal(46, summary.CountriesCount);
+        Assert.Equal(63, summary.VietnamProvinces);
+        Assert.Equal(696, summary.VietnamDistricts);
+        Assert.Equal(10051, summary.VietnamWards);
+        Assert.True(summary.GlobalProvinces >= 160, $"Expected >= 160 global provinces, got {summary.GlobalProvinces}");
+        Assert.True(summary.GlobalDistricts >= 320, $"Expected >= 320 global districts, got {summary.GlobalDistricts}");
+        Assert.True(summary.GlobalWards >= 700, $"Expected >= 700 global wards, got {summary.GlobalWards}");
+        Assert.True(summary.TotalBundledUnits >= 11700, $"Expected >= 11700 total bundled units, got {summary.TotalBundledUnits}");
+        Assert.True(summary.SupportsGlobalLiveOsm);
+
+        // Kiểm tra đủ 46 quốc gia trong Atlas
+        var all46 = new[]
+        {
+            "VN", "US", "CN", "RU", "JP", "KR", "TW", "DE", "GB", "FR", "NL", "IT", "ES", "CH", "SE", "NO",
+            "PL", "UA", "CA", "MX", "BR", "AR", "CL", "CO", "SG", "TH", "ID", "MY", "PH", "IN", "AU", "NZ",
+            "SA", "AE", "QA", "IL", "TR", "PK", "BD", "KZ", "EG", "ZA", "NG", "KE", "MA", "ET"
+        };
+        foreach (var cc in all46)
+        {
+            var provs = atlas.GetProvinces(cc);
+            Assert.True(provs.Count >= 3, $"Expected >= 3 provinces for {cc}, got {provs.Count}");
+        }
+    }
+
+    [Fact]
+    public void AdminAtlas_SearchFindsVietnamWardsWithoutDiacritics_AndGlobalCountryWards()
+    {
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+
+        var vnWardHits = atlas.SearchLocal("yen trung", "VN", 15);
+        Assert.Contains(vnWardHits, h => h.Code == "VN-BN-D258-W9205" && h.Name.Contains("Yên Trung"));
+
+        var hcmHits = atlas.SearchLocal("long thanh my", "VN", 15);
+        Assert.Contains(hcmHits, h => h.Code == "VN-HCM-D769-W26833");
+
+        var twHits = atlas.SearchLocal("tan truc", "TW", 10);
+        Assert.Contains(twHits, h => h.Code == "TW-HSQ-BAO-HSP");
+
+        var mxHits = atlas.SearchLocal("hofusan", "MX", 10);
+        Assert.Contains(mxHits, h => h.Code == "MX-NLE-APO-HOF");
+
+        var ruHits = atlas.SearchLocal("skolkovo", "RU", 10);
+        Assert.Contains(ruHits, h => h.Code == "RU-MOS-SKL-INO");
+    }
+
+    [Fact]
+    public async Task EnrichedFlows_IncludeExactNamedWardDestinationMoneyChannelAndOrgShift()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+
+        var edges = await flowSvc.GetFlowsAsync(2026, "ALL");
+        Assert.True(edges.Count >= 200);
+
+        var enriched = await prodSvc.EnrichFlowEdgesAsync(edges);
+        Assert.Equal(edges.Count, enriched.Count);
+
+        Assert.All(enriched, f =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(f.SourceAdminPath));
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetAdminPath));
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetProvinceName));
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetDistrictName));
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetWardName));
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetWardCode));
+            Assert.False(string.IsNullOrWhiteSpace(f.MoneyFlowChannel));
+            Assert.False(string.IsNullOrWhiteSpace(f.OrgRestructuringShift));
+        });
+
+        var usToBn = enriched.FirstOrDefault(f => f.SourceGeoCode == "US" && f.TargetGeoCode == "VN-BN");
+        Assert.NotNull(usToBn);
+        Assert.Equal("VN-BN-D258-W9205", usToBn!.TargetWardCode);
+        Assert.Contains("Yên Trung", usToBn.TargetWardName);
+
+        var krToTn = enriched.FirstOrDefault(f => f.SourceGeoCode == "KR" && f.TargetGeoCode == "VN-TN");
+        Assert.NotNull(krToTn);
+        Assert.Equal("VN-TN-D172-W5878", krToTn!.TargetWardCode);
+
+        var cnToMx = enriched.FirstOrDefault(f => f.SourceGeoCode == "CN" && f.TargetGeoCode == "MX");
+        Assert.NotNull(cnToMx);
+        Assert.Equal("MX-NLE-APO-HOF", cnToMx!.TargetWardCode);
+    }
+
+    [Fact]
+    public async Task YearlyStructuralShift_Returns11Years2026To2036_SummingTo100Pct_ForCountriesProvincesAndWards()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var shiftSvc = new YearlyStructuralShiftService(db, atlas);
+
+        var targets = new[]
+        {
+            "WORLD", "VN", "US", "CN", "RU",
+            "VN-BN", "VN-BN-D258-W9205", // Xã Yên Trung (Bắc Ninh)
+            "US-CA-SC-SJC",             // North San Jose / Santa Clara
+            "MX-NLE-APO-HOF",           // KCN Hofusan Monterrey
+            "JP-43-KIK-JASM"            // Kumamoto TSMC JASM
+        };
+
+        foreach (var code in targets)
+        {
+            var resp = await shiftSvc.ComputeYearlyShiftAsync(code, 2026, 2036, "baseline");
+            Assert.NotNull(resp);
+            Assert.Equal(11, resp!.Years.Count);
+            Assert.Equal(2026, resp.Years.First().Year);
+            Assert.Equal(2036, resp.Years.Last().Year);
+
+            foreach (var yr in resp.Years)
+            {
+                Assert.Equal(8, yr.SectorShares.Count);
+                double sum = yr.SectorShares.Sum(s => s.SharePct);
+                Assert.InRange(sum, 99.9, 100.1);
+                Assert.All(yr.SectorShares, s =>
+                {
+                    Assert.False(double.IsNaN(s.SharePct) || double.IsInfinity(s.SharePct));
+                    Assert.False(double.IsNaN(s.GdpBillionUsd) || double.IsInfinity(s.GdpBillionUsd));
+                    Assert.True(s.SharePct > 0);
+                });
+                Assert.False(string.IsNullOrWhiteSpace(yr.MoneyFlowSummary));
+                Assert.False(string.IsNullOrWhiteSpace(yr.OrgRestructuringFrom));
+                Assert.False(string.IsNullOrWhiteSpace(yr.OrgRestructuringTo));
+                Assert.False(string.IsNullOrWhiteSpace(yr.YearCatalyst));
+                Assert.False(string.IsNullOrWhiteSpace(yr.YearRisk));
+                Assert.NotEmpty(yr.NamedWardDestinations);
+            }
+        }
+
+        // Kịch bản optimistic có tổng quy mô 2036 cao hơn stress
+        var optVn = await shiftSvc.ComputeYearlyShiftAsync("VN", 2026, 2036, "optimistic");
+        var stressVn = await shiftSvc.ComputeYearlyShiftAsync("VN", 2026, 2036, "stress");
+        Assert.True(optVn!.Years.Last().TotalGdpOrScaleUsdBn > stressVn!.Years.Last().TotalGdpOrScaleUsdBn);
+    }
+
+    [Fact]
+    public async Task AdminAtlasController_ValidatesInvalidScenarioAndEmptyQueriesCleanly()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var shiftSvc = new YearlyStructuralShiftService(db, atlas);
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+        var ctrl = new AdminAtlasController(atlas, shiftSvc, flowSvc, prodSvc);
+
+        // Kiểm tra tham số rỗng & kịch bản sai -> 400 BadRequest
+        Assert.IsType<BadRequestObjectResult>(await ctrl.Search("   "));
+        Assert.IsType<BadRequestObjectResult>(await ctrl.GetYearlyShift("VN", 2026, 2036, "invalid-scenario"));
+        Assert.IsType<NotFoundObjectResult>(await ctrl.GetYearlyShift("ZZ-NONEXISTENT-999", 2026, 2036, "baseline"));
+        Assert.IsType<NotFoundObjectResult>(await ctrl.GetLocationProfile("ZZ-NONEXISTENT-999", 2026));
+
+        var summaryRes = Assert.IsType<OkObjectResult>(ctrl.GetSummary());
+        var summaryDto = Assert.IsType<AdminAtlasSummaryDto>(summaryRes.Value);
+        Assert.Equal(10051, summaryDto.VietnamWards);
+
+        var locRes = Assert.IsType<OkObjectResult>(await ctrl.GetLocationProfile("VN-BN-D258-W9205", 2026));
+        var locDto = Assert.IsType<AdminLocationCapitalProfileDto>(locRes.Value);
+        Assert.Equal("VN-BN-D258-W9205", locDto.Unit.Code);
+        Assert.NotEmpty(locDto.PrimaryMoneyChannels);
+        Assert.NotEmpty(locDto.OrgBreakdown);
+
+        // Kiểm tra HealthController bổ sung thống kê VN provinces / wards / totalAdminUnits
+        var seedState = new DatabaseSeedState();
+        seedState.MarkReady();
+        var healthCtrl = new HealthController(db, NullLogger<HealthController>.Instance, seedState, atlas);
+        var healthRes = Assert.IsType<OkObjectResult>(await healthCtrl.GetHealth(CancellationToken.None));
+        var healthJson = JsonSerializer.Serialize(healthRes.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var doc = JsonDocument.Parse(healthJson);
+        Assert.Equal(63, doc.RootElement.GetProperty("vnProvincesCount").GetInt32());
+        Assert.Equal(10051, doc.RootElement.GetProperty("vnWardsCount").GetInt32());
+        Assert.True(doc.RootElement.GetProperty("totalAdminUnits").GetInt32() >= 11700);
+    }
+
+    [Fact]
+    public async Task EnrichedFlows_All331FlowsIn2026_HaveZeroCrossCountryWardLeaks()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+
+        var edges = await flowSvc.GetFlowsAsync(2026, "ALL");
+        Assert.Equal(331, edges.Count);
+
+        var enriched = await prodSvc.EnrichFlowEdgesAsync(edges);
+        Assert.Equal(331, enriched.Count);
+
+        var expectedRegAnchor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["REG-EU"] = "DE",
+            ["REG-NA"] = "US",
+            ["REG-SEA"] = "SG",
+            ["REG-SAME"] = "SA",
+            ["REG-EURASIA"] = "RU",
+            ["REG-EA"] = "CN",
+            ["REG-LAF"] = "BR",
+            ["WORLD"] = "US"
+        };
+
+        foreach (var f in enriched)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(f.TargetWardCode), $"Flow {f.Id} ({f.SourceGeoCode} -> {f.TargetGeoCode}) missing TargetWardCode");
+
+            string tgtUpper = f.TargetGeoCode.Trim().ToUpperInvariant();
+            string expectedCountry = expectedRegAnchor.TryGetValue(tgtUpper, out var anchor)
+                ? anchor
+                : tgtUpper.Split('-')[0];
+
+            Assert.True(
+                f.TargetWardCode.StartsWith(expectedCountry + "-", StringComparison.OrdinalIgnoreCase) ||
+                f.TargetWardCode.Equals(expectedCountry, StringComparison.OrdinalIgnoreCase),
+                $"Cross-country ward leak on flow {f.Id}: TargetGeoCode={f.TargetGeoCode} (expected country {expectedCountry}), TargetWardCode={f.TargetWardCode}");
+        }
+    }
+
+    [Fact]
+    public void AdminAtlas_SearchLocal_RanksExactWardNameAboveTagMatches()
+    {
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+
+        var hits = atlas.SearchLocal("yen trung", null, 15);
+        Assert.NotEmpty(hits);
+
+        // Xã Yên Trung (KCN Yên Phong) phải đứng #1, toàn bộ các Xã Yên Trung đứng đầu
+        Assert.Equal("VN-BN-D258-W9205", hits[0].Code);
+        Assert.Contains("Yên Trung", hits[0].Name);
+
+        var topThree = hits.Take(3).ToList();
+        Assert.All(topThree, h => Assert.Equal("Xã Yên Trung", h.Name));
+
+        // Không được lọt Tỉnh Hà Nam ("tuyen trung") hay Ả Rập Xê Út / Nga ("quyen ... trung") lên trên Xã Yên Trung
+        int firstNonWardIdx = hits.FindIndex(h => !h.Name.Contains("Yên Trung", StringComparison.OrdinalIgnoreCase));
+        if (firstNonWardIdx >= 0)
+        {
+            int lastYenTrungIdx = hits.FindLastIndex(h => h.Name.Contains("Yên Trung", StringComparison.OrdinalIgnoreCase));
+            Assert.True(lastYenTrungIdx < firstNonWardIdx,
+                $"Non-name hit '{hits[firstNonWardIdx].Name}' ranked ahead of '{hits[lastYenTrungIdx].Name}'");
+        }
+        Assert.DoesNotContain(hits, h => h.Code is "VN-HNAM" or "SA" or "RU");
+    }
+
+    [Fact]
+    public async Task YearlyStructuralShift_CamelCaseJsonContract_EmitsNonZeroYoyGrowthPctIn2026()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var atlas = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DummyHttpClientFactory());
+        var shiftSvc = new YearlyStructuralShiftService(db, atlas);
+        var flowSvc = new MacroFlowService(db);
+        var prodSvc = new ProductCatalogService(db, atlas);
+        var ctrl = new AdminAtlasController(atlas, shiftSvc, flowSvc, prodSvc);
+
+        var ok = Assert.IsType<OkObjectResult>(await ctrl.GetYearlyShift("US-CA-SC-CUP", 2026, 2026, "baseline"));
+        var json = JsonSerializer.Serialize(ok.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var doc = JsonDocument.Parse(json);
+
+        var years = doc.RootElement.GetProperty("years");
+        Assert.Equal(1, years.GetArrayLength());
+
+        var shares = years[0].GetProperty("sectorShares");
+        Assert.Equal(8, shares.GetArrayLength());
+
+        foreach (var s in shares.EnumerateArray())
+        {
+            Assert.True(s.TryGetProperty("yoyGrowthPct", out var yoyEl), "Expected JSON property 'yoyGrowthPct' (lowercase y)");
+            Assert.False(s.TryGetProperty("yoYGrowthPct", out _), "Unexpected old 'yoYGrowthPct' JSON property");
+            Assert.NotEqual(0.0, yoyEl.GetDouble());
+        }
+    }
+
+    [Fact]
+    public async Task AdminAtlas_SearchGlobalLiveAsync_ParsesNominatimHandles429AndEvictsFifoDeterministically()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        // 1. Kiểm tra parse Nominatim hợp lệ & tính vốn tất định giữa 2 instance độc lập
+        const string validPayload = """
+        [
+          {
+            "name": "Apple Park",
+            "display_name": "Apple Park, Cupertino, Santa Clara County, California, United States",
+            "lat": "37.3346",
+            "lon": "-122.0090",
+            "address": {
+              "country_code": "us",
+              "country": "United States",
+              "state": "California",
+              "county": "Santa Clara County",
+              "suburb": "Cupertino"
+            }
+          }
+        ]
+        """;
+
+        var handlerA = new StubHttpMessageHandler(_ => JsonResponse(validPayload));
+        var handlerB = new StubHttpMessageHandler(_ => JsonResponse(validPayload));
+        var atlasA = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DelegateHttpClientFactory(handlerA));
+        var atlasB = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DelegateHttpClientFactory(handlerB));
+
+        var hitsA = await atlasA.SearchGlobalLiveAsync("Apple Park", null, 5);
+        var hitsB = await atlasB.SearchGlobalLiveAsync("Apple Park", null, 5);
+
+        Assert.Single(hitsA);
+        Assert.Single(hitsB);
+        Assert.Equal(hitsA[0].Code, hitsB[0].Code);
+        Assert.Equal(hitsA[0].EstimatedCapitalUsdBn, hitsB[0].EstimatedCapitalUsdBn);
+        Assert.StartsWith("OSM-US-", hitsA[0].Code);
+
+        // 2. Kiểm tra lỗi HTTP 429 được truyền thẳng ra thành LiveAtlasUpstreamException & controller trả 429 JSON
+        var rateLimitHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Content = new StringContent("Rate limited", Encoding.UTF8, "text/plain")
+        });
+        var atlas429 = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DelegateHttpClientFactory(rateLimitHandler));
+        var ex = await Assert.ThrowsAsync<LiveAtlasUpstreamException>(() => atlas429.SearchGlobalLiveAsync("ZzzNonExistentPlace429", null, 5));
+        Assert.Equal(429, ex.StatusCode);
+
+        var ctrl429 = new AdminAtlasController(
+            atlas429,
+            new YearlyStructuralShiftService(db, atlas429),
+            new MacroFlowService(db),
+            new ProductCatalogService(db, atlas429));
+        var res429 = Assert.IsType<ObjectResult>(await ctrl429.Search("ZzzNonExistentPlace429", null, live: true, limit: 10));
+        Assert.Equal(429, res429.StatusCode);
+
+        // 3. Kiểm tra FIFO eviction khi > 512 mục OSM: giữ lại mục mới nhất, loại mục cũ nhất
+        var batchItems = Enumerable.Range(0, 520).Select(i => new
+        {
+            name = $"FifoPlace{i:D3}",
+            display_name = $"FifoPlace{i:D3}, Berlin, Germany",
+            lat = (52.5000 + i * 0.0001).ToString("F4", System.Globalization.CultureInfo.InvariantCulture),
+            lon = "13.4000",
+            address = new { country_code = "de", country = "Germany", state = "Berlin", city = "Berlin" }
+        });
+        string batchJson = JsonSerializer.Serialize(batchItems);
+        var fifoHandler = new StubHttpMessageHandler(_ => JsonResponse(batchJson));
+        var atlasFifo = new AdminAtlasService(NullLogger<AdminAtlasService>.Instance, new DelegateHttpClientFactory(fifoHandler));
+
+        var fifoHits = await atlasFifo.SearchGlobalLiveAsync("FifoBatchTest", null, 20);
+        Assert.Equal(520, fifoHits.Count);
+        Assert.Null(atlasFifo.ResolveUnit(fifoHits[0].Code));
+        Assert.Null(atlasFifo.ResolveUnit(fifoHits[7].Code));
+        Assert.NotNull(atlasFifo.ResolveUnit(fifoHits[8].Code));
+        Assert.NotNull(atlasFifo.ResolveUnit(fifoHits[^1].Code));
+    }
+
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
     {
         Content = new StringContent(json, Encoding.UTF8, "application/json")

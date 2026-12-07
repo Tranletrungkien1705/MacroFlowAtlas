@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import {
   analyzeFullTextKnowledge,
+  fetchAdminSummary,
   fetchBreadcrumb,
   fetchFlows,
   fetchForecastSeries,
@@ -24,6 +25,7 @@ import {
   fetchServiceAnalysis,
   fetchSubIndustries,
   fetchTransitions,
+  fetchYearlyStructuralShift,
   recomputeForecast,
   refreshRealtimeSnapshot,
   reloadKnowledgePacks,
@@ -223,6 +225,11 @@ export default function App() {
   const [scannerLogs, setScannerLogs] = useState([]);
   const [scannerStatus, setScannerStatus] = useState(null);
   const [healthStats, setHealthStats] = useState(null);
+  const [adminSummary, setAdminSummary] = useState(null);
+  const [activeAdminTarget, setActiveAdminTarget] = useState(null);
+  const [yearlyShiftData, setYearlyShiftData] = useState(null);
+  const [yearlyShiftLoading, setYearlyShiftLoading] = useState(false);
+  const [yearlyShiftError, setYearlyShiftError] = useState('');
 
   const [leftDockOpen, setLeftDockOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1660 : false
@@ -520,6 +527,54 @@ export default function App() {
     };
   }, [year, seedReady]);
 
+  // 3a-v5. Tải thống kê độ phủ 4 tầng hành chính (46 QG · 63 Tỉnh VN · 10.051 Xã/Phường + OSM Live)
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    fetchAdminSummary({ signal: controller.signal })
+      .then((summary) => {
+        if (!cancelled && summary) setAdminSummary(summary);
+      })
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) {
+          // Giữ giá trị hiện có nếu server đang khởi tạo
+        }
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [seedReady]);
+
+  // 3a-v5b. Tải dự báo chuyển dịch cơ cấu từng năm (2026–2036) cho địa bàn hoặc xã/phường đang chọn
+  useEffect(() => {
+    const targetCode = activeAdminTarget?.code || selectedGeoCode || 'WORLD';
+    let cancelled = false;
+    const controller = new AbortController();
+    setYearlyShiftLoading(true);
+    setYearlyShiftError('');
+    fetchYearlyStructuralShift(
+      targetCode,
+      { fromYear: 2026, toYear: 2036, scenario },
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        if (!cancelled) setYearlyShiftData(res);
+      })
+      .catch((err) => {
+        if (!cancelled && !isAbortError(err)) {
+          setYearlyShiftError(err.message || 'Không tải được dữ liệu dự báo từng năm.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setYearlyShiftLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [selectedGeoCode, activeAdminTarget?.code, scenario, seedReady]);
+
   // 3b. Kết nối SignalR Real-time Hub (/hubs/macro-live) + fallback snapshot tức thì
   useEffect(() => {
     let cancelled = false;
@@ -728,6 +783,7 @@ export default function App() {
     const resolvedCode = node?.code || codeStr?.toUpperCase();
     if (!resolvedCode) return;
 
+    setActiveAdminTarget(null);
     setSelectedGeoCode(resolvedCode);
     setActiveTab('lifecycle');
     setDrawerOpen(true);
@@ -738,6 +794,37 @@ export default function App() {
         duration: 0.8
       });
     }
+  };
+
+  const handleFocusAdminTarget = (target, options = {}) => {
+    if (!target?.code) return;
+    setActiveAdminTarget(target);
+
+    if (target.countryCode) {
+      const cUpper = target.countryCode.toUpperCase();
+      const matchedCountry = allNodes.find((n) => n.level === 1 && n.code.toUpperCase() === cUpper);
+      if (matchedCountry && selectedGeoCode.toUpperCase() !== matchedCountry.code.toUpperCase()) {
+        setSelectedGeoCode(matchedCountry.code);
+      }
+    }
+
+    if (options?.switchToYearly) {
+      setActiveTab('yearly-shift');
+      setDrawerOpen(true);
+    }
+
+    const lat = Number(target.lat);
+    const lng = Number(target.lng);
+    if (mapInstanceRef.current && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      const targetZoom = target.level === 4 ? 11 : target.level === 3 ? 9 : 6.5;
+      mapInstanceRef.current.flyTo([lat, lng], targetZoom, {
+        duration: 0.85
+      });
+    }
+  };
+
+  const handleOpenYearlyShiftForTarget = (target) => {
+    handleFocusAdminTarget(target, { switchToYearly: true });
   };
 
   const handleSelectProduct = (product) => {
@@ -1082,6 +1169,7 @@ export default function App() {
         showCountryBadges={showCountryBadges}
         onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
         onSelectFlowBadge={handleSelectFlowBadge}
+        activeAdminTarget={activeAdminTarget}
       />
 
       {/* COMPACT EXECUTIVE TOPBAR (52px) */}
@@ -1147,7 +1235,7 @@ export default function App() {
               <select
                 data-testid="drilldown-child-select"
                 className="atlas-select"
-                style={{ width: 146, padding: '3px 6px', fontSize: 11 }}
+                style={{ width: 122, minWidth: 108, flexShrink: 0, padding: '3px 6px', fontSize: 11 }}
                 value=""
                 onChange={(e) => {
                   if (e.target.value) handleSelectGeo(e.target.value);
@@ -1165,8 +1253,29 @@ export default function App() {
         <div className="topbar-right">
           <button
             type="button"
+            data-testid="topbar-admin-atlas-btn"
+            className="pill-btn"
+            style={{
+              padding: '5px 9px',
+              fontSize: 11,
+              borderColor: 'rgba(16, 185, 129, 0.45)',
+              color: '#6ee7b7',
+              whiteSpace: 'nowrap'
+            }}
+            onClick={() => {
+              setActiveTab('admin-atlas');
+              setDrawerOpen(true);
+            }}
+            title="Tra cứu 10.051 Xã/Phường VN & 46 Quốc gia (Live OSM 195 QG)"
+          >
+            10K+ Xã
+          </button>
+
+          <button
+            type="button"
             data-testid="topbar-matrix-btn"
             className="pill-btn primary"
+            style={{ whiteSpace: 'nowrap' }}
             onClick={handleOpenMatrixModal}
             title="Mở Toàn cảnh Sankey & Ma trận Chu kỳ 46+ Quốc gia"
           >
@@ -1309,6 +1418,15 @@ export default function App() {
         onAddFlowEdge={handleAddFlowEdge}
         onReloadKnowledgePacks={handleReloadKnowledgePacks}
         onAnalyzeFullText={handleAnalyzeFullText}
+        adminSummary={adminSummary}
+        activeAdminTarget={activeAdminTarget}
+        yearlyShiftData={yearlyShiftData}
+        yearlyShiftLoading={yearlyShiftLoading}
+        yearlyShiftError={yearlyShiftError}
+        onScenarioChange={setScenario}
+        onFocusAdminTarget={handleFocusAdminTarget}
+        onClearAdminTarget={() => setActiveAdminTarget(null)}
+        onOpenYearlyShiftForTarget={handleOpenYearlyShiftForTarget}
       />
 
       {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}

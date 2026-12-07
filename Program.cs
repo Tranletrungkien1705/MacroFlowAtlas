@@ -27,6 +27,8 @@ builder.Services.AddScoped<IIndustryTransitionService, IndustryTransitionService
 builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensionService>();
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddScoped<IIndustryLifecycleService, IndustryLifecycleService>();
+builder.Services.AddScoped<IYearlyStructuralShiftService, YearlyStructuralShiftService>();
+builder.Services.AddSingleton<AdminAtlasService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();
 builder.Services.AddSingleton<RealtimeFeedState>();
@@ -61,6 +63,12 @@ builder.Services.AddHttpClient("MapTilerTiles", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
     client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/4.0");
+});
+
+builder.Services.AddHttpClient("Nominatim", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.DefaultRequestHeaders.Add("User-Agent", "MacroFlowAtlas/5.0 (macro-admin-lookup)");
 });
 
 builder.Services.AddControllers();

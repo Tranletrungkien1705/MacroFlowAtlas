@@ -589,6 +589,36 @@ public class EnrichedFlowEdgeDto
 
     /// <summary>Các sản phẩm/hàng hóa tiêu biểu đang dịch chuyển dọc hành lang này.</summary>
     public List<ProductMiniDto> FeaturedProducts { get; set; } = new();
+
+    /// <summary>Đường dẫn hành chính đầy đủ nơi xuất phát dòng vốn/hàng hóa.</summary>
+    public string SourceAdminPath { get; set; } = string.Empty;
+
+    /// <summary>Đường dẫn hành chính đầy đủ tới tận Xã/Phường/KCN đích nhận dòng chảy.</summary>
+    public string TargetAdminPath { get; set; } = string.Empty;
+
+    /// <summary>Tên Tỉnh/Bang đích nhận dòng chảy.</summary>
+    public string TargetProvinceName { get; set; } = string.Empty;
+
+    /// <summary>Tên Quận/Huyện/Thành phố đích nhận dòng chảy.</summary>
+    public string TargetDistrictName { get; set; } = string.Empty;
+
+    /// <summary>Tên Xã/Phường/KCN/Đặc khu đích nhận dòng chảy.</summary>
+    public string TargetWardName { get; set; } = string.Empty;
+
+    /// <summary>Mã đơn vị hành chính Xã/Phường đích.</summary>
+    public string TargetWardCode { get; set; } = string.Empty;
+
+    /// <summary>Vĩ độ thực của Xã/Phường/KCN đích.</summary>
+    public double TargetWardLat { get; set; }
+
+    /// <summary>Kinh độ thực của Xã/Phường/KCN đích.</summary>
+    public double TargetWardLng { get; set; }
+
+    /// <summary>Kênh truyền dẫn tiền tệ &amp; cơ chế huy động vốn cụ thể trên tuyến.</summary>
+    public string MoneyFlowChannel { get; set; } = string.Empty;
+
+    /// <summary>Tác động tái cấu trúc tổ chức, mô hình doanh nghiệp &amp; nhân lực do dòng vốn tạo ra.</summary>
+    public string OrgRestructuringShift { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -906,4 +936,178 @@ public class CountryLifecycleSummaryDto
     public double TopEmergingProbPct { get; set; }
     public string EmergingHeadline { get; set; } = string.Empty;
     public string DominantShiftHeadlineVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Thống kê tổng hợp kho dữ liệu hành chính đa tầng (Việt Nam 10.051 xã/phường + 45 quốc gia trọng điểm).
+/// </summary>
+public class AdminAtlasSummaryDto
+{
+    public int CountriesCount { get; set; }
+    public int VietnamProvinces { get; set; }
+    public int VietnamDistricts { get; set; }
+    public int VietnamWards { get; set; }
+    public int GlobalProvinces { get; set; }
+    public int GlobalDistricts { get; set; }
+    public int GlobalWards { get; set; }
+    public int TotalBundledUnits { get; set; }
+    public bool SupportsGlobalLiveOsm { get; set; } = true;
+}
+
+/// <summary>
+/// Đơn vị hành chính chuẩn hóa (Quốc gia / Tỉnh-Bang / Quận-Huyện / Xã-Phường-KCN).
+/// </summary>
+public class AdminUnitDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public string CountryName { get; set; } = string.Empty;
+    public int Level { get; set; }
+    public string? ParentCode { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
+    public string? DistrictCode { get; set; }
+    public string? DistrictName { get; set; }
+    public string AdminPath { get; set; } = string.Empty;
+    public double Lat { get; set; }
+    public double Lng { get; set; }
+    public string? TagOrZone { get; set; }
+    public string? DominantSector { get; set; }
+    public double? EstimatedCapitalUsdBn { get; set; }
+    public bool IsLiveOsm { get; set; }
+    public int ChildCount { get; set; }
+}
+
+/// <summary>
+/// Kết quả tìm kiếm địa bàn hành chính hỗ trợ tiếng Việt không dấu và OSM toàn cầu.
+/// </summary>
+public class AdminSearchHitDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string AdminPath { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public string CountryName { get; set; } = string.Empty;
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
+    public string? DistrictCode { get; set; }
+    public string? DistrictName { get; set; }
+    public int Level { get; set; }
+    public double Lat { get; set; }
+    public double Lng { get; set; }
+    public string? ZoneTag { get; set; }
+    public string? DominantSector { get; set; }
+    public double? EstimatedCapitalUsdBn { get; set; }
+    public bool IsLiveOsm { get; set; }
+    public double Score { get; set; }
+}
+
+/// <summary>
+/// Chi tiết dịch chuyển mô hình tổ chức doanh nghiệp theo một khía cạnh vận hành.
+/// </summary>
+public class OrgShiftBreakdownItemDto
+{
+    public string Dimension { get; set; } = string.Empty;
+    public string FromModel { get; set; } = string.Empty;
+    public string ToModel { get; set; } = string.Empty;
+    public double ShiftPct { get; set; }
+}
+
+/// <summary>
+/// Hồ sơ vốn, luồng tiền, dòng chảy vào/ra và tái cấu trúc tổ chức tại một Tỉnh/Huyện/Xã/Phường cụ thể.
+/// </summary>
+public class AdminLocationCapitalProfileDto
+{
+    public AdminUnitDto Unit { get; set; } = new();
+    public int Year { get; set; }
+    public double EstimatedLocalCapitalUsdBn { get; set; }
+    public List<string> PrimaryMoneyChannels { get; set; } = new();
+    public string OrgRestructuringSummary { get; set; } = string.Empty;
+    public List<OrgShiftBreakdownItemDto> OrgBreakdown { get; set; } = new();
+    public List<EnrichedFlowEdgeDto> InboundFlows { get; set; } = new();
+    public List<EnrichedFlowEdgeDto> OutboundFlows { get; set; } = new();
+}
+
+/// <summary>
+/// Dự báo chuyển dịch cơ cấu từng năm giai đoạn 2026–2036 cho bất kỳ Quốc gia, Tỉnh/Bang hoặc Xã/Phường nào.
+/// </summary>
+public class YearlyStructuralShiftResponseDto
+{
+    public string GeoCode { get; set; } = string.Empty;
+    public string GeoName { get; set; } = string.Empty;
+    public string AdminPath { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public int Level { get; set; }
+    public string Scenario { get; set; } = "baseline";
+    public string ScenarioDescription { get; set; } = string.Empty;
+    public int FromYear { get; set; }
+    public int ToYear { get; set; }
+    public string DominantSector { get; set; } = string.Empty;
+    public string LocalClusterTag { get; set; } = string.Empty;
+    public double Lat { get; set; }
+    public double Lng { get; set; }
+    public List<YearlyShiftItemDto> Years { get; set; } = new();
+}
+
+/// <summary>
+/// Bức tranh kinh tế, cơ cấu 8 ngành, luồng tiền, tái cấu trúc tổ chức và top xã/phường hút vốn của một năm riêng lẻ.
+/// </summary>
+public class YearlyShiftItemDto
+{
+    public int Year { get; set; }
+    public double TotalGdpOrScaleUsdBn { get; set; }
+    public double CapitalInflowUsdBn { get; set; }
+    public double MoneyFlowVelocityScore { get; set; }
+    public string MoneyFlowSummary { get; set; } = string.Empty;
+    public string TopRisingSectorCode { get; set; } = string.Empty;
+    public string TopRisingSectorName { get; set; } = string.Empty;
+    public double TopRisingDeltaPct { get; set; }
+    public double TopRisingGrowthPct { get; set; }
+    public string TopDecliningSectorCode { get; set; } = string.Empty;
+    public string TopDecliningSectorName { get; set; } = string.Empty;
+    public double TopDecliningDeltaPct { get; set; }
+    public List<YearlySectorShareDto> SectorShares { get; set; } = new();
+    public string OrgRestructuringFrom { get; set; } = string.Empty;
+    public string OrgRestructuringTo { get; set; } = string.Empty;
+    public double WorkforceShiftPct { get; set; }
+    public double AiAutomationPct { get; set; }
+    public List<NamedWardCapitalTargetDto> NamedWardDestinations { get; set; } = new();
+    public string YearCatalyst { get; set; } = string.Empty;
+    public string YearRisk { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Tỷ trọng và tốc độ tăng trưởng của một nhóm ngành tại một năm cụ thể (tổng 8 ngành luôn bằng 100.0%).
+/// </summary>
+public class YearlySectorShareDto
+{
+    public string SectorCode { get; set; } = string.Empty;
+    public string SectorName { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = "#38bdf8";
+    public double SharePct { get; set; }
+    public double DeltaVsPrevYearPct { get; set; }
+
+    /// <summary>Tốc độ tăng trưởng so với năm trước (YoY %).</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("yoyGrowthPct")]
+    public double YoYGrowthPct { get; set; }
+
+    public double GdpBillionUsd { get; set; }
+}
+
+/// <summary>
+/// Điểm đến hành chính cụ thể (Tỉnh/Bang › Quận/Huyện › Xã/Phường/KCN) nhận dòng vốn lớn nhất trong năm.
+/// </summary>
+public class NamedWardCapitalTargetDto
+{
+    public string AdminCode { get; set; } = string.Empty;
+    public string AdminPath { get; set; } = string.Empty;
+    public string ProvinceName { get; set; } = string.Empty;
+    public string DistrictName { get; set; } = string.Empty;
+    public string WardName { get; set; } = string.Empty;
+    public double CapitalUsdBn { get; set; }
+    public string FocusSector { get; set; } = string.Empty;
+    public string AnchorDriver { get; set; } = string.Empty;
+    public double Lat { get; set; }
+    public double Lng { get; set; }
 }

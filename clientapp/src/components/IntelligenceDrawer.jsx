@@ -4,6 +4,8 @@ import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
 import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
+import YearlyShiftPanel from './YearlyShiftPanel';
+import AdminAtlasPanel from './AdminAtlasPanel';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
@@ -32,6 +34,8 @@ const TIME_PRESETS = [
 
 const DRAWER_TABS = [
   { id: 'lifecycle', label: 'Chu kỳ & Chuyển đổi' },
+  { id: 'yearly-shift', label: 'Dự báo 26–36' },
+  { id: 'admin-atlas', label: 'Xã/Phường & Vốn' },
   { id: 'country', label: 'Chi tiết QG' },
   { id: 'realtime', label: 'Realtime Live' },
   { id: 'products', label: 'Sản phẩm' },
@@ -227,7 +231,16 @@ export default function IntelligenceDrawer({
   onRecomputeForecast,
   onAddFlowEdge,
   onReloadKnowledgePacks,
-  onAnalyzeFullText
+  onAnalyzeFullText,
+  adminSummary,
+  activeAdminTarget,
+  yearlyShiftData,
+  yearlyShiftLoading = false,
+  yearlyShiftError = '',
+  onScenarioChange,
+  onFocusAdminTarget,
+  onClearAdminTarget,
+  onOpenYearlyShiftForTarget
 }) {
   const [subFilterQuery, setSubFilterQuery] = useState('');
   const [subSectorFilter, setSubSectorFilter] = useState('ALL');
@@ -740,6 +753,37 @@ export default function IntelligenceDrawer({
             </>
           )}
 
+          {/* TAB #2: DỰ BÁO CHUYỂN DỊCH CƠ CẤU TỪNG NĂM (2026–2036) */}
+          {activeTab === 'yearly-shift' && (
+            <YearlyShiftPanel
+              data={yearlyShiftData}
+              loading={yearlyShiftLoading}
+              error={yearlyShiftError}
+              scenario={scenario}
+              onScenarioChange={onScenarioChange}
+              timelineYear={year}
+              onFocusAdminTarget={onFocusAdminTarget}
+              selectedGeo={selectedGeo}
+              activeAdminTarget={activeAdminTarget}
+              onClearAdminTarget={onClearAdminTarget}
+            />
+          )}
+
+          {/* TAB #3: XÃ/PHƯỜNG & ĐÍCH VỐN (10.051 XÃ/PHƯỜNG VN + 46 QG + 195 QG OSM LIVE) */}
+          {activeTab === 'admin-atlas' && (
+            <AdminAtlasPanel
+              adminSummary={adminSummary}
+              allNodes={allNodes}
+              selectedGeo={selectedGeo}
+              year={year}
+              activeAdminTarget={activeAdminTarget}
+              yearlyShiftData={yearlyShiftData}
+              yearlyShiftLoading={yearlyShiftLoading}
+              onSelectAdminLocation={(target) => onFocusAdminTarget && onFocusAdminTarget(target, { switchToYearly: false })}
+              onOpenYearlyShiftForTarget={onOpenYearlyShiftForTarget}
+            />
+          )}
+
           {/* TAB CHI TIẾT QUỐC GIA / TOÀN CẦU */}
           {activeTab === 'country' && (
             <>
@@ -936,6 +980,7 @@ export default function IntelligenceDrawer({
                         <button
                           key={`out-${f.id}`}
                           type="button"
+                          data-testid={`country-outbound-flow-${f.id}`}
                           className="region-prod-row"
                           onClick={() => onSelectGeo && onSelectGeo(f.targetGeoCode)}
                           title={f.narrative}
@@ -943,6 +988,21 @@ export default function IntelligenceDrawer({
                           <span style={{ fontSize: 11, color: '#f1f5f9', fontWeight: 600, textAlign: 'left' }}>
                             {getNodeLabel(f.sourceGeoCode)} ➔ {getNodeLabel(f.targetGeoCode)}
                             <span style={{ color: '#94a3b8', fontSize: 10, display: 'block' }}>{f.directionLabel}</span>
+                            {f.targetAdminPath && (
+                              <span style={{ color: '#34d399', fontSize: 9.5, display: 'block', marginTop: 2 }}>
+                                Đích: {f.targetAdminPath}
+                              </span>
+                            )}
+                            {f.moneyFlowChannel && (
+                              <span style={{ color: '#7dd3fc', fontSize: 9.5, display: 'block', marginTop: 1 }}>
+                                Luồng tiền: {f.moneyFlowChannel}
+                              </span>
+                            )}
+                            {f.orgRestructuringShift && (
+                              <span style={{ color: '#fde68a', fontSize: 9.5, display: 'block', marginTop: 1 }}>
+                                Tổ chức: {f.orgRestructuringShift}
+                              </span>
+                            )}
                           </span>
                           <span style={{ fontSize: 11, fontWeight: 800, color: '#f59e0b', flexShrink: 0 }}>
                             ${Number(f.volumeBillionUsd || 0).toFixed(0)}B
@@ -963,6 +1023,7 @@ export default function IntelligenceDrawer({
                         <button
                           key={`in-${f.id}`}
                           type="button"
+                          data-testid={`country-inbound-flow-${f.id}`}
                           className="region-prod-row"
                           onClick={() => onSelectGeo && onSelectGeo(f.sourceGeoCode)}
                           title={f.narrative}
@@ -970,6 +1031,21 @@ export default function IntelligenceDrawer({
                           <span style={{ fontSize: 11, color: '#f1f5f9', fontWeight: 600, textAlign: 'left' }}>
                             {getNodeLabel(f.sourceGeoCode)} ➔ {getNodeLabel(f.targetGeoCode)}
                             <span style={{ color: '#94a3b8', fontSize: 10, display: 'block' }}>{f.directionLabel}</span>
+                            {f.targetAdminPath && (
+                              <span style={{ color: '#34d399', fontSize: 9.5, display: 'block', marginTop: 2 }}>
+                                Đích: {f.targetAdminPath}
+                              </span>
+                            )}
+                            {f.moneyFlowChannel && (
+                              <span style={{ color: '#7dd3fc', fontSize: 9.5, display: 'block', marginTop: 1 }}>
+                                Luồng tiền: {f.moneyFlowChannel}
+                              </span>
+                            )}
+                            {f.orgRestructuringShift && (
+                              <span style={{ color: '#fde68a', fontSize: 9.5, display: 'block', marginTop: 1 }}>
+                                Tổ chức: {f.orgRestructuringShift}
+                              </span>
+                            )}
                           </span>
                           <span style={{ fontSize: 11, fontWeight: 800, color: '#10b981', flexShrink: 0 }}>
                             ${Number(f.volumeBillionUsd || 0).toFixed(0)}B

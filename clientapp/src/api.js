@@ -14,7 +14,14 @@ async function requestJson(url, options = {}) {
   });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`HTTP ${resp.status}: ${text || resp.statusText}`);
+    let detail = text || resp.statusText;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.message) detail = parsed.message;
+    } catch {
+      // ignore non-JSON body
+    }
+    throw new Error(`HTTP ${resp.status}: ${detail}`);
   }
   return resp.json();
 }
@@ -209,4 +216,53 @@ export function fetchRegionLifecycle(geoCode, year = 2026, options = {}) {
 /** Lấy tóm tắt Chu kỳ & Tỷ lệ chuyển đổi của Toàn cầu và toàn bộ 46+ quốc gia. */
 export function fetchLifecycleSummary(year = 2026, options = {}) {
   return requestJson(`/regions/lifecycle-summary?year=${year}`, options);
+}
+
+/** Lấy thống kê độ phủ 4 tầng hành chính (46 QG, 63 tỉnh VN, 10.051 xã/phường VN + OSM live). */
+export function fetchAdminSummary(options = {}) {
+  return requestJson('/admin/summary', options);
+}
+
+/** Lấy danh sách Tỉnh/Bang cấp 2 thuộc một quốc gia. */
+export function fetchAdminProvinces(countryCode, options = {}) {
+  return requestJson(`/admin/countries/${encodeURIComponent(countryCode)}/provinces`, options);
+}
+
+/** Lấy danh sách Quận/Huyện/TP cấp 3 thuộc một Tỉnh/Bang. */
+export function fetchAdminDistricts(provinceCode, options = {}) {
+  return requestJson(`/admin/provinces/${encodeURIComponent(provinceCode)}/districts`, options);
+}
+
+/** Lấy danh sách Xã/Phường/KCN cấp 4 thuộc một Quận/Huyện. */
+export function fetchAdminWards(districtCode, options = {}) {
+  return requestJson(`/admin/districts/${encodeURIComponent(districtCode)}/wards`, options);
+}
+
+/** Tìm kiếm địa bàn hành chính toàn cầu (hỗ trợ không dấu và OSM live 195 quốc gia khi live=true). */
+export function searchAdminLocations({ q, country = '', live = false, limit = 25 } = {}, options = {}) {
+  const params = new URLSearchParams();
+  params.set('q', q || '');
+  if (country) params.set('country', country);
+  if (live) params.set('live', 'true');
+  if (limit !== undefined && limit !== null) params.set('limit', String(limit));
+  return requestJson(`/admin/search?${params.toString()}`, options);
+}
+
+/** Lấy hồ sơ vốn, luồng tiền và tái cấu trúc tổ chức tại một địa bàn hành chính cụ thể. */
+export function fetchAdminLocationProfile(code, year = 2026, options = {}) {
+  return requestJson(`/admin/location/${encodeURIComponent(code)}?year=${year}`, options);
+}
+
+/** Lấy dự báo chuyển dịch cơ cấu từng năm (2026–2036) cho Quốc gia, Tỉnh/Bang, Quận/Huyện hoặc Xã/Phường. */
+export function fetchYearlyStructuralShift(
+  code,
+  { fromYear = 2026, toYear = 2036, scenario = 'baseline' } = {},
+  options = {}
+) {
+  const params = new URLSearchParams({
+    fromYear: String(fromYear),
+    toYear: String(toYear),
+    scenario: scenario || 'baseline'
+  });
+  return requestJson(`/regions/${encodeURIComponent(code)}/yearly-shift?${params.toString()}`, options);
 }
