@@ -194,3 +194,18 @@ export function fetchHealth() {
 export function fetchSectorMetrics(geoCode, year = 2026) {
   return requestJson(`/flows/metrics?geoCode=${encodeURIComponent(geoCode)}&year=${year}`);
 }
+
+/** Lấy cấu hình MapTiler HD từ biến môi trường máy chủ (không hardcode key). */
+export function fetchMapConfig() {
+  return requestJson('/map/config');
+}
+
+/** Lấy hồ sơ Chu kỳ Ngành 4 Giai đoạn, Tỷ lệ chuyển đổi (%) & Dữ liệu Sankey cho 1 địa bàn. */
+export function fetchRegionLifecycle(geoCode, year = 2026) {
+  return requestJson(`/regions/${encodeURIComponent(geoCode)}/lifecycle?year=${year}`);
+}
+
+/** Lấy tóm tắt Chu kỳ & Tỷ lệ chuyển đổi của Toàn cầu và toàn bộ 46+ quốc gia. */
+export function fetchLifecycleSummary(year = 2026) {
+  return requestJson(`/regions/lifecycle-summary?year=${year}`);
+}

@@ -3,6 +3,7 @@ import { fetchRegionDetail, fetchSectorMetrics, fetchServiceAnalysis } from '../
 import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
 import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
+import SankeyConversionChart from './SankeyConversionChart';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
@@ -30,6 +31,7 @@ const TIME_PRESETS = [
 ];
 
 const DRAWER_TABS = [
+  { id: 'lifecycle', label: 'Chu kỳ & Chuyển đổi' },
   { id: 'country', label: 'Chi tiết QG' },
   { id: 'realtime', label: 'Realtime Live' },
   { id: 'products', label: 'Sản phẩm' },
@@ -212,6 +214,8 @@ export default function IntelligenceDrawer({
   onSelectProduct,
   regionDetail,
   regionIndustries,
+  regionLifecycle,
+  onOpenMatrixModal,
   realtimeSnapshot,
   signalRConnected = false,
   onRefreshRealtime,
@@ -507,7 +511,7 @@ export default function IntelligenceDrawer({
               onChange={(e) => {
                 if (e.target.value && onSelectGeo) {
                   onSelectGeo(e.target.value);
-                  onTabChange('country');
+                  onTabChange('lifecycle');
                 }
               }}
               title="Nhảy nhanh tới 46+ quốc gia hoặc Toàn cầu"
@@ -546,7 +550,197 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
-          {/* TAB 0: CHI TIẾT QUỐC GIA / TOÀN CẦU (MẶC ĐỊNH) */}
+          {/* TAB MẶC ĐỊNH: CHU KỲ 4 GIAI ĐOẠN, TỶ LỆ CHUYỂN ĐỔI & SANKEY */}
+          {activeTab === 'lifecycle' && (
+            <>
+              <div className="card-box lifecycle-hero-card" data-testid="lifecycle-hero-card">
+                <div className="card-title" style={{ marginBottom: 6 }}>
+                  <span>Chu kỳ Ngành · {regionLifecycle?.geoName || selectedGeo?.name || 'Toàn cầu'}</span>
+                  <span className="badge-tag" style={{ background: 'rgba(16,185,129,0.2)', color: '#34d399', border: '1px solid rgba(16,185,129,0.5)' }}>
+                    {year}
+                  </span>
+                </div>
+
+                <div className="kpi-grid-3" style={{ marginBottom: 8 }}>
+                  <div className="kpi-mini-box" style={{ borderColor: 'rgba(16,185,129,0.4)' }}>
+                    <div className="kpi-mini-lbl">Tỷ lệ chuyển đổi</div>
+                    <div className="kpi-mini-val" data-testid="lifecycle-conversion-rate" style={{ color: '#34d399', fontSize: 15 }}>
+                      {Number(regionLifecycle?.conversionSummary?.overallConversionRatePct || 0).toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="kpi-mini-box" style={{ borderColor: 'rgba(245,158,11,0.4)' }}>
+                    <div className="kpi-mini-lbl">Vốn dịch chuyển</div>
+                    <div className="kpi-mini-val" data-testid="lifecycle-capital-shifted" style={{ color: '#fbbf24', fontSize: 15 }}>
+                      ${Number(regionLifecycle?.conversionSummary?.capitalShiftedUsdBn || 0).toLocaleString('en-US', { maximumFractionDigits: 1 })}B
+                    </div>
+                  </div>
+                  <div className="kpi-mini-box" style={{ borderColor: 'rgba(56,189,248,0.4)' }}>
+                    <div className="kpi-mini-lbl">Nhân lực chuyển</div>
+                    <div className="kpi-mini-val" style={{ color: '#38bdf8', fontSize: 15 }}>
+                      {Number(regionLifecycle?.conversionSummary?.laborShiftedPct || 0).toFixed(1)}%
+                    </div>
+                  </div>
+                </div>
+
+                <p style={{ fontSize: 11, color: '#e2e8f0', margin: '0 0 8px', lineHeight: 1.45 }}>
+                  {regionLifecycle?.conversionSummary?.dominantShiftHeadlineVi || 'Đang tải cấu trúc chuyển đổi ngành của quốc gia...'}
+                </p>
+
+                <button
+                  type="button"
+                  data-testid="drawer-open-matrix-btn"
+                  className="pill-btn primary"
+                  style={{ width: '100%', justifyContent: 'center', fontWeight: 700, padding: '7px 10px' }}
+                  onClick={() => onOpenMatrixModal && onOpenMatrixModal()}
+                >
+                  📊 Mở Toàn cảnh Sankey &amp; Ma trận 46 Quốc gia
+                </button>
+              </div>
+
+              {/* Biểu đồ Sankey SVG Tương tác ngay trong Panel */}
+              <div className="card-box" data-testid="lifecycle-sankey-card">
+                <div className="card-title">
+                  <span>Sankey Chuyển đổi Vốn &amp; Cơ cấu (%)</span>
+                  <span style={{ color: '#38bdf8' }}>{regionLifecycle?.sankeyLinks?.length || 0} luồng</span>
+                </div>
+                <SankeyConversionChart
+                  links={regionLifecycle?.sankeyLinks || []}
+                  geoName={regionLifecycle?.geoName || selectedGeo?.name || 'Toàn cầu'}
+                />
+              </div>
+
+              {/* 1. 🟢 ĐANG LÊN MẠNH (2024–2026) */}
+              <div className="card-box" data-testid="lifecycle-rising-card" style={{ borderColor: 'rgba(16,185,129,0.35)' }}>
+                <div className="card-title">
+                  <span style={{ color: '#34d399' }}>🟢 ĐANG LÊN MẠNH · 2024–2026</span>
+                  <span style={{ color: '#34d399' }}>{regionLifecycle?.rising?.length || 0} ngành</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(regionLifecycle?.rising || []).map((item, idx) => (
+                    <div key={`ris-${idx}`} className="lifecycle-item-card rising">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                        <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 11.5 }}>{item.name}</span>
+                        <span className="badge-tag" style={{ background: 'rgba(16,185,129,0.2)', color: '#34d399', flexShrink: 0 }}>
+                          +{Number(item.growthPct || 0).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 10, fontSize: 10, color: '#cbd5e1', marginTop: 3, flexWrap: 'wrap' }}>
+                        <span>Tỷ trọng: <strong style={{ color: '#38bdf8' }}>{item.sharePct}%</strong></span>
+                        <span>Hút vốn: <strong style={{ color: '#34d399' }}>{item.inflowConversionPct}%</strong></span>
+                        <span>Biên LN: <strong style={{ color: '#fbbf24' }}>{item.grossMarginPct}%</strong></span>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 3, lineHeight: 1.38 }}>{item.reasonVi}</div>
+                      {safeHttpsUrl(item.evidenceUrl) && (
+                        <a href={safeHttpsUrl(item.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: '#38bdf8', fontWeight: 700, textDecoration: 'none', display: 'inline-block', marginTop: 3 }}>
+                          Nguồn thực chứng ↗
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2. 🚀 CÓ THỂ LÊN · SÓNG 2027–2036 */}
+              <div className="card-box" data-testid="lifecycle-emerging-card" style={{ borderColor: 'rgba(168,85,247,0.38)' }}>
+                <div className="card-title">
+                  <span style={{ color: '#d8b4fe' }}>🚀 CÓ THỂ LÊN · SÓNG 2027–2036</span>
+                  <span style={{ color: '#d8b4fe' }}>{regionLifecycle?.emerging?.length || 0} ngành</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(regionLifecycle?.emerging || []).map((item, idx) => {
+                    const isGlobalWatch = item.investmentVerdict === 'THEO DÕI TOÀN CẦU';
+                    return (
+                      <div key={`emg-${idx}`} className="lifecycle-item-card emerging">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                          <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 11.5 }}>{item.name}</span>
+                          <span
+                            className="badge-tag"
+                            style={{
+                              background: isGlobalWatch ? 'rgba(56,189,248,0.2)' : 'rgba(168,85,247,0.24)',
+                              color: isGlobalWatch ? '#38bdf8' : '#e9d5ff',
+                              flexShrink: 0
+                            }}
+                          >
+                            {item.investmentVerdict}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 10, fontSize: 10, color: '#cbd5e1', marginTop: 3, flexWrap: 'wrap' }}>
+                          <span>Xác suất bứt phá: <strong style={{ color: '#d8b4fe' }}>{item.breakoutProbabilityPct}%</strong></span>
+                          <span>CAGR: <strong style={{ color: '#4ade80' }}>+{item.projectedCagrPct}%</strong></span>
+                          <span>Vốn: <strong style={{ color: '#fbbf24' }}>{item.capitalTier}</strong></span>
+                        </div>
+                        <div style={{ fontSize: 10, color: '#fda4af', marginTop: 3 }}>
+                          <strong>Thay thế:</strong> {item.replacesWhat}
+                        </div>
+                        <div style={{ fontSize: 10.5, color: '#cbd5e1', marginTop: 2, lineHeight: 1.38 }}>
+                          {item.actionableOpportunityVi}
+                        </div>
+                        {safeHttpsUrl(item.evidenceUrl) && (
+                          <a href={safeHttpsUrl(item.evidenceUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 10, color: '#38bdf8', fontWeight: 700, textDecoration: 'none', display: 'inline-block', marginTop: 3 }}>
+                            Tài liệu triển vọng ↗
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. 🔵 ĐÃ LÊN / ĐỈNH CHU KỲ */}
+              <div className="card-box" data-testid="lifecycle-matured-card" style={{ borderColor: 'rgba(56,189,248,0.32)' }}>
+                <div className="card-title">
+                  <span style={{ color: '#7dd3fc' }}>🔵 ĐÃ LÊN / BÃO HÒA CHU KỲ</span>
+                  <span style={{ color: '#7dd3fc' }}>{regionLifecycle?.matured?.length || 0} ngành</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(regionLifecycle?.matured || []).map((item, idx) => (
+                    <div key={`mat-${idx}`} className="lifecycle-item-card matured">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                        <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 11.5 }}>{item.name}</span>
+                        <span className="badge-tag" style={{ background: 'rgba(56,189,248,0.18)', color: '#7dd3fc', flexShrink: 0 }}>
+                          Chuyển {item.outflowConversionPct}%
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 10, fontSize: 10, color: '#cbd5e1', marginTop: 3 }}>
+                        <span>Tỷ trọng: <strong>{item.sharePct}%</strong></span>
+                        <span>Tăng trưởng: <strong style={{ color: item.growthPct >= 0 ? '#93c5fd' : '#fda4af' }}>{item.growthPct >= 0 ? '+' : ''}{item.growthPct}%</strong></span>
+                      </div>
+                      <div style={{ fontSize: 10, color: '#86efac', marginTop: 3 }}>
+                        <strong>Đang nhường chỗ cho:</strong> {item.replacedBy}
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 2, lineHeight: 1.38 }}>{item.reasonVi}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 4. 🔴 ĐANG THU HẸP / BỊ THAY THẾ */}
+              <div className="card-box" data-testid="lifecycle-declining-card" style={{ borderColor: 'rgba(244,63,94,0.35)' }}>
+                <div className="card-title">
+                  <span style={{ color: '#fda4af' }}>🔴 ĐANG THU HẸP / BỊ THAY THẾ</span>
+                  <span style={{ color: '#fda4af' }}>{regionLifecycle?.declining?.length || 0} ngành</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(regionLifecycle?.declining || []).map((item, idx) => (
+                    <div key={`dec-${idx}`} className="lifecycle-item-card declining">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                        <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 11.5 }}>{item.name}</span>
+                        <span className="badge-tag" style={{ background: 'rgba(244,63,94,0.2)', color: '#fda4af', flexShrink: 0 }}>
+                          {Number(item.declineRatePct || 0).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 3 }}>
+                        <span>Tỷ trọng còn: <strong>{item.sharePct}%</strong> · Hấp thụ bởi <strong style={{ color: '#34d399' }}>{item.absorbedBy} ({item.absorptionRatePct}%)</strong></span>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 2, lineHeight: 1.38 }}>{item.reasonVi}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TAB CHI TIẾT QUỐC GIA / TOÀN CẦU */}
           {activeTab === 'country' && (
             <>
               <div className="card-box" data-testid="country-overview-card">

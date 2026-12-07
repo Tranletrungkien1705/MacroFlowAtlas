@@ -765,3 +765,139 @@ public class RealtimeSnapshotDto
     public List<RealtimeCryptoAssetDto> CryptoWatch { get; set; } = new();
     public List<RealtimeNewsItemDto> News { get; set; } = new();
 }
+
+/// <summary>
+/// Cấu hình bản đồ nền phía máy chủ (đọc MAPTILER_API_KEY từ biến môi trường, không lưu cứng khóa).
+/// </summary>
+public class MapConfigDto
+{
+    public bool HasMapTiler { get; set; }
+    public string MapTilerKey { get; set; } = string.Empty;
+    public string DefaultStyle { get; set; } = "esri-dark";
+}
+
+/// <summary>
+/// Tóm tắt tỷ lệ chuyển đổi cơ cấu ngành và dịch chuyển vốn/lao động của một quốc gia.
+/// </summary>
+public class ConversionSummaryDto
+{
+    public double OverallConversionRatePct { get; set; }
+    public double CapitalShiftedUsdBn { get; set; }
+    public double LaborShiftedPct { get; set; }
+    public string DominantShiftHeadlineVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Ngành đã lên đỉnh chu kỳ / bão hòa tại quốc gia (🔵 ĐÃ LÊN).
+/// </summary>
+public class MaturedIndustryItemDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string SectorCode { get; set; } = string.Empty;
+    public double SharePct { get; set; }
+    public double GrowthPct { get; set; }
+    public double OutflowConversionPct { get; set; }
+    public string ReplacedBy { get; set; } = string.Empty;
+    public string ReasonVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Ngành đang lên mạnh trong giai đoạn hiện tại (🟢 ĐANG LÊN MẠNH).
+/// </summary>
+public class RisingIndustryItemDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string SectorCode { get; set; } = string.Empty;
+    public double SharePct { get; set; }
+    public double GrowthPct { get; set; }
+    public double InflowConversionPct { get; set; }
+    public double GrossMarginPct { get; set; }
+    public string ReasonVi { get; set; } = string.Empty;
+    public string EvidenceUrl { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Ngành đột phá tiềm năng sóng 2027–2036 (🚀 CÓ THỂ LÊN).
+/// </summary>
+public class EmergingIndustryItemDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string SectorCode { get; set; } = string.Empty;
+    public double BreakoutProbabilityPct { get; set; }
+    public double ProjectedCagrPct { get; set; }
+    public string CapitalTier { get; set; } = string.Empty;
+    public string ReplacesWhat { get; set; } = string.Empty;
+    public string ActionableOpportunityVi { get; set; } = string.Empty;
+    public string InvestmentVerdict { get; set; } = string.Empty;
+    public string EvidenceUrl { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Ngành đang thu hẹp hoặc bị thay thế tại quốc gia (🔴 ĐANG THU HẸP).
+/// </summary>
+public class DecliningIndustryItemDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string SectorCode { get; set; } = string.Empty;
+    public double SharePct { get; set; }
+    public double DeclineRatePct { get; set; }
+    public string AbsorbedBy { get; set; } = string.Empty;
+    public double AbsorptionRatePct { get; set; }
+    public string ReasonVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Liên kết luồng chuyển đổi giữa các giai đoạn chu kỳ để dựng biểu đồ Sankey tương tác.
+/// </summary>
+public class SankeyConversionLinkDto
+{
+    public string FromStage { get; set; } = string.Empty;
+    public string FromName { get; set; } = string.Empty;
+    public string ToStage { get; set; } = string.Empty;
+    public string ToName { get; set; } = string.Empty;
+    public double ConversionRatePct { get; set; }
+    public double VolumeUsdBn { get; set; }
+    public string ColorHex { get; set; } = "#38bdf8";
+    public string DriverVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Hồ sơ đầy đủ 4 giai đoạn chu kỳ ngành &amp; tỷ lệ chuyển đổi cho từng quốc gia/địa bàn.
+/// </summary>
+public class CountryLifecycleResponseDto
+{
+    public string GeoCode { get; set; } = string.Empty;
+    public string GeoName { get; set; } = string.Empty;
+    public int Year { get; set; }
+    public string TopRisingSector { get; set; } = string.Empty;
+    public double TopRisingGrowthPct { get; set; }
+    public double ConversionRatePct { get; set; }
+    public string EmergingHeadline { get; set; } = string.Empty;
+    public ConversionSummaryDto ConversionSummary { get; set; } = new();
+    public List<MaturedIndustryItemDto> Matured { get; set; } = new();
+    public List<RisingIndustryItemDto> Rising { get; set; } = new();
+    public List<EmergingIndustryItemDto> Emerging { get; set; } = new();
+    public List<DecliningIndustryItemDto> Declining { get; set; } = new();
+    public List<SankeyConversionLinkDto> SankeyLinks { get; set; } = new();
+}
+
+/// <summary>
+/// Tóm tắt nhẹ chu kỳ ngành của từng quốc gia dùng cho nhãn bản đồ và Ma trận 46 quốc gia.
+/// </summary>
+public class CountryLifecycleSummaryDto
+{
+    public string GeoCode { get; set; } = string.Empty;
+    public string GeoName { get; set; } = string.Empty;
+    public int Level { get; set; }
+    public double ConversionRatePct { get; set; }
+    public double CapitalShiftedUsdBn { get; set; }
+    public double LaborShiftedPct { get; set; }
+    public string TopMaturedSector { get; set; } = string.Empty;
+    public string TopRisingSector { get; set; } = string.Empty;
+    public string TopRisingShort { get; set; } = string.Empty;
+    public double TopRisingGrowthPct { get; set; }
+    public string TopEmergingSector { get; set; } = string.Empty;
+    public double TopEmergingProbPct { get; set; }
+    public string EmergingHeadline { get; set; } = string.Empty;
+    public string DominantShiftHeadlineVi { get; set; } = string.Empty;
+}

@@ -17,6 +17,56 @@ export const SECTOR_COLORS = {
 export const OUTBOUND_COLOR = '#f59e0b'; // Cam: Xuất khẩu / Dòng đi
 export const INBOUND_COLOR = '#10b981';  // Xanh ngọc: Nhập khẩu / Vốn vào
 
+const WIND_COUNT = 1400;
+const FIELD_COLS = 48;
+const FIELD_ROWS = 30;
+const HEAT_COLS = 64;
+const HEAT_ROWS = 38;
+
+const THERMAL_STOPS = [
+  { t: 0.0, c: [12, 30, 74] },   // #0c1e4a deep navy
+  { t: 0.25, c: [2, 132, 199] }, // #0284c7 sapphire
+  { t: 0.52, c: [16, 185, 129] },// #10b981 emerald
+  { t: 0.78, c: [245, 158, 11] },// #f59e0b amber
+  { t: 1.0, c: [244, 63, 94] }   // #f43f5e coral/magenta
+];
+
+function sampleThermalRgb(norm) {
+  const t = Math.max(0, Math.min(1, norm));
+  for (let i = 0; i < THERMAL_STOPS.length - 1; i++) {
+    const a = THERMAL_STOPS[i];
+    const b = THERMAL_STOPS[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const f = (t - a.t) / Math.max(0.0001, b.t - a.t);
+      return [
+        Math.round(a.c[0] + (b.c[0] - a.c[0]) * f),
+        Math.round(a.c[1] + (b.c[1] - a.c[1]) * f),
+        Math.round(a.c[2] + (b.c[2] - a.c[2]) * f)
+      ];
+    }
+  }
+  return THERMAL_STOPS[THERMAL_STOPS.length - 1].c;
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#38bdf8').replace('#', '');
+  if (clean.length === 3) {
+    return [
+      parseInt(clean[0] + clean[0], 16) || 56,
+      parseInt(clean[1] + clean[1], 16) || 189,
+      parseInt(clean[2] + clean[2], 16) || 248
+    ];
+  }
+  if (clean.length >= 6) {
+    return [
+      parseInt(clean.slice(0, 2), 16) || 56,
+      parseInt(clean.slice(2, 4), 16) || 189,
+      parseInt(clean.slice(4, 6), 16) || 248
+    ];
+  }
+  return [56, 189, 248];
+}
+
 function evalQuad(p0, ctrl, p1, t) {
   const mt = 1 - t;
   return {
@@ -54,7 +104,7 @@ function computeControlPoint(pStart, pEnd, idxSeed) {
   const dy = pEnd.y - pStart.y;
   const dist = Math.hypot(dx, dy) || 1;
   const curveSign = idxSeed % 2 === 0 ? 1 : -1;
-  const arcOffset = Math.min(110, dist * 0.22) * curveSign;
+  const arcOffset = Math.min(115, dist * 0.22) * curveSign;
   const nx = -dy / dist;
   const ny = dx / dist;
   return {
@@ -79,7 +129,6 @@ function formatShortCountryName(node, fallbackCode) {
   const raw = node?.name || fallbackCode || '';
   if (raw === 'Liên bang Nga') return 'Nga';
   if (raw === 'Vương quốc Anh') return 'Anh';
-  if (raw === 'Ả Rập Xê Út') return 'Ả Rập Xê Út';
   return raw;
 }
 
@@ -91,11 +140,11 @@ function formatBillionUsd(val) {
 }
 
 /**
- * Bản đồ Dòng chảy Rõ nét v3:
- * - Chế độ Toàn cầu (WORLD): Chỉ vẽ Top 28 siêu hành lang liên lục địa sắc nét, không chồng chéo chữ.
- * - Chế độ Focus Quốc gia (e.g. Nga RU, Việt Nam VN...): Làm mờ luồng không liên quan xuống 7% opacity;
- *   tô sáng luồng liên quan bằng 2 màu ngữ nghĩa (Cam = Dòng đi/Xuất khẩu, Xanh ngọc = Dòng vào/Nhập khẩu)
- *   kèm tối đa 6 nhãn chống chồng lấn rõ chữ + Hover Card chi tiết + Legend góc dưới trái.
+ * Động cơ Dòng chảy Windy.com v4:
+ * 1. Heatmap Nhiệt Kinh tế Nội suy IDW liên tục (5 tầng màu Windy Thermal, blend 'screen' 0.34)
+ * 2. Trường Vector 2D 48x30 + 1.400 hạt dòng chảy Jet-Stream chạy trên offscreen trail fade canvas (destination-in 0.91)
+ * 3. Hành lang Bezier phát sáng + xung năng lượng + Hover Tooltip Card + Nhãn chống chồng lấn
+ * 4. 4 nút bật/tắt lớp trực quan ngay trên HUD góc dưới trái.
  */
 export default function WindyFlowCanvas({
   map,
@@ -105,16 +154,34 @@ export default function WindyFlowCanvas({
   selectedProduct,
   allNodes = [],
   visibleMarkers = [],
+  lifecycleSummaryMap = null,
   isDarkBasemap = true,
   leftSafePx = 336,
   rightSafePx = 548,
   leftDockOpen = true,
+  showCountryBadges = true,
+  onToggleCountryBadges,
   onSelectFlowBadge
 }) {
   const heatCanvasRef = useRef(null);
   const canvasRef = useRef(null);
+  const trailCanvasRef = useRef(null);
+  const offHeatCanvasRef = useRef(null);
   const drawHeatmapRef = useRef(null);
+  const rebuildFieldRef = useRef(null);
+  const vectorFieldRef = useRef(null);
   const hitCurvesRef = useRef([]);
+
+  const [showWindy, setShowWindy] = useState(true);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showCorridors, setShowCorridors] = useState(true);
+
+  const showWindyRef = useRef(showWindy);
+  showWindyRef.current = showWindy;
+  const showHeatmapRef = useRef(showHeatmap);
+  showHeatmapRef.current = showHeatmap;
+  const showCorridorsRef = useRef(showCorridors);
+  showCorridorsRef.current = showCorridors;
 
   const flowsRef = useRef(flows);
   flowsRef.current = flows;
@@ -124,10 +191,10 @@ export default function WindyFlowCanvas({
   selectedProdRef.current = selectedProduct;
   const markersRef = useRef(visibleMarkers);
   markersRef.current = visibleMarkers;
+  const summaryMapRef = useRef(lifecycleSummaryMap);
+  summaryMapRef.current = lifecycleSummaryMap;
   const darkRef = useRef(isDarkBasemap);
   darkRef.current = isDarkBasemap;
-  const activeSectorRef = useRef(activeSector);
-  activeSectorRef.current = activeSector;
 
   const nodeMap = useMemo(() => {
     const m = new Map();
@@ -144,23 +211,20 @@ export default function WindyFlowCanvas({
   const [hoveredEdgeInfo, setHoveredEdgeInfo] = useState(null);
   const hoveredEdgeIdRef = useRef(null);
 
-  // Chuẩn hóa tập luồng hiển thị:
-  // - Toàn cầu (WORLD): Top 28 luồng lớn nhất theo VolumeBillionUsd
-  // - Quốc gia: Giữ toàn bộ luồng liên quan tới quốc gia + Top 24 luồng nền mờ 7%
   const displayFlows = useMemo(() => {
     const list = [...(flows || [])].sort(
       (a, b) => (b.volumeBillionUsd || 0) - (a.volumeBillionUsd || 0) || (b.flowIntensity || 0) - (a.flowIntensity || 0)
     );
     const sel = (selectedGeoCode || 'WORLD').toUpperCase();
     if (sel === 'WORLD' || sel.startsWith('REG-')) {
-      return list.slice(0, 28);
+      return list.slice(0, 32);
     }
 
     const connected = list.filter(
       (e) => e.sourceGeoCode?.toUpperCase() === sel || e.targetGeoCode?.toUpperCase() === sel
     );
     const connectedIds = new Set(connected.map((e) => e.id));
-    const background = list.filter((e) => !connectedIds.has(e.id)).slice(0, 24);
+    const background = list.filter((e) => !connectedIds.has(e.id)).slice(0, 22);
     return [...background, ...connected];
   }, [flows, selectedGeoCode]);
 
@@ -168,7 +232,10 @@ export default function WindyFlowCanvas({
   displayFlowsRef.current = displayFlows;
 
   const computeBadges = useCallback(() => {
-    if (!map) return;
+    if (!map || !showCorridorsRef.current) {
+      setCorridorBadges([]);
+      return;
+    }
     const size = map.getSize();
     const width = size.x;
     const height = size.y;
@@ -179,7 +246,7 @@ export default function WindyFlowCanvas({
     const minX = Math.min(width * 0.42, leftSafePx);
     const maxX = Math.max(minX + 160, width - rightSafePx);
     const minY = 98;
-    const maxY = Math.max(180, height - 122);
+    const maxY = Math.max(180, height - 132);
 
     const candidates = isFocusCountry
       ? currentFlows.filter(
@@ -195,7 +262,7 @@ export default function WindyFlowCanvas({
       .map((m) => {
         if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) return null;
         const pt = map.latLngToContainerPoint([m.lat, m.lng]);
-        return { x: pt.x - 52, y: pt.y - 14, w: 124, h: 26 };
+        return { x: pt.x - 56, y: pt.y - 16, w: 148, h: 30 };
       })
       .filter(Boolean);
 
@@ -216,7 +283,6 @@ export default function WindyFlowCanvas({
       if (dist < 64) continue;
 
       const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || i);
-      // Đặt nhãn dọc theo các vị trí trên cung để tránh trùng nhau và tránh đè marker
       const candidateTs = isFocusCountry ? [0.55, 0.42, 0.68, 0.30, 0.78] : [0.5, 0.38];
 
       const srcNode = nMap.get(edge.sourceGeoCode?.toUpperCase());
@@ -232,7 +298,7 @@ export default function WindyFlowCanvas({
         ? (isOutbound ? OUTBOUND_COLOR : isInbound ? INBOUND_COLOR : '#38bdf8')
         : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
 
-      const estW = Math.min(235, Math.max(122, label.length * 6.4 + 28));
+      const estW = Math.min(240, Math.max(122, label.length * 6.4 + 28));
       const estH = 24;
 
       for (const tPos of candidateTs) {
@@ -270,7 +336,8 @@ export default function WindyFlowCanvas({
   useEffect(() => {
     computeBadges();
     drawHeatmapRef.current?.();
-  }, [displayFlows, activeSector, selectedGeoCode, selectedProduct, visibleMarkers, computeBadges]);
+    rebuildFieldRef.current?.();
+  }, [displayFlows, activeSector, selectedGeoCode, selectedProduct, visibleMarkers, showCorridors, showHeatmap, showWindy, lifecycleSummaryMap, computeBadges]);
 
   useEffect(() => {
     if (!map || !canvasRef.current || !heatCanvasRef.current) return;
@@ -281,31 +348,270 @@ export default function WindyFlowCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx || !hCtx) return;
 
+    if (!trailCanvasRef.current) {
+      trailCanvasRef.current = document.createElement('canvas');
+    }
+    const trailCanvas = trailCanvasRef.current;
+    const tCtx = trailCanvas.getContext('2d');
+
+    if (!offHeatCanvasRef.current) {
+      offHeatCanvasRef.current = document.createElement('canvas');
+      offHeatCanvasRef.current.width = HEAT_COLS;
+      offHeatCanvasRef.current.height = HEAT_ROWS;
+    }
+    const offHeatCanvas = offHeatCanvasRef.current;
+    const ohCtx = offHeatCanvas.getContext('2d');
+
     let animId = 0;
     let tick = 0;
-    const particleOffsets = Array.from({ length: 12 }, (_, i) => i / 12);
+    const pulseOffsets = Array.from({ length: 12 }, (_, i) => i / 12);
 
-    // 160 hạt dòng chảy nhẹ nhàng chạy dọc hành lang (không làm rối bản đồ)
-    const WIND_COUNT = 160;
+    // 1.400 hạt Jet-Stream liên tục chạy theo trường vector 2D 48x30
     const windParticles = Array.from({ length: WIND_COUNT }, (_, i) => ({
-      x: ((i * 73) % 1600),
-      y: ((i * 137) % 1000),
-      age: (i * 17) % 85,
-      maxAge: 50 + (i % 45),
-      speedScale: 0.7 + (i % 6) * 0.14
+      x: ((i * 79) % 1600),
+      y: ((i * 149) % 1000),
+      age: (i * 13) % 90,
+      maxAge: 55 + (i % 50),
+      speedScale: 0.78 + (i % 7) * 0.14
     }));
 
-    let lastW = 0;
-    let lastH = 0;
+    let lastCssW = 0;
+    let lastCssH = 0;
+
+    // Xây dựng trường vector 2D (48x30) nội suy từ tất cả hành lang đang hiển thị
+    const rebuildVectorField = () => {
+      const size = map.getSize();
+      const width = Math.max(1, size.x);
+      const height = Math.max(1, size.y);
+      const currentFlows = displayFlowsRef.current || [];
+      const selGeo = (selectedGeoRef.current || 'WORLD').toUpperCase();
+      const isFocusCountry = selGeo !== 'WORLD' && !selGeo.startsWith('REG-');
+
+      // Thu thập các điểm tiếp tuyến dọc theo đường cong Bezier của mỗi luồng
+      const samples = [];
+      for (let i = 0; i < currentFlows.length; i++) {
+        const edge = currentFlows[i];
+        if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+            !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+          continue;
+        }
+        const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
+        const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
+        const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+        if (dist < 10) continue;
+
+        const isOutbound = isFocusCountry && edge.sourceGeoCode?.toUpperCase() === selGeo;
+        const isInbound = isFocusCountry && edge.targetGeoCode?.toUpperCase() === selGeo;
+        const matchesGeo = isOutbound || isInbound;
+
+        // Khi Focus 1 quốc gia, ưu tiên cực mạnh luồng Xuất (cam) và Nhập (xanh ngọc) của quốc gia đó
+        if (isFocusCountry && !matchesGeo && currentFlows.some((e) => e.sourceGeoCode?.toUpperCase() === selGeo || e.targetGeoCode?.toUpperCase() === selGeo)) {
+          continue;
+        }
+
+        const colorHex = isFocusCountry && matchesGeo
+          ? (isOutbound ? OUTBOUND_COLOR : INBOUND_COLOR)
+          : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
+        const rgb = hexToRgb(colorHex);
+
+        const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || i);
+        const volWeight = Math.max(0.6, Math.sqrt(Math.max(4, Number(edge.volumeBillionUsd || 15))) * 0.28) * (matchesGeo ? 2.4 : 1.0);
+        const speedBase = 1.45 + Math.min(2.2, (Number(edge.flowIntensity || 65) / 100) * 1.9);
+
+        for (let s = 0; s <= 6; s++) {
+          const t = s / 6;
+          const pt = evalQuad(pStart, ctrl, pEnd, t);
+          if (pt.x < -120 || pt.x > width + 120 || pt.y < -120 || pt.y > height + 120) continue;
+          const tan = evalQuadTangent(pStart, ctrl, pEnd, t);
+          const mag = Math.hypot(tan.dx, tan.dy) || 1;
+          samples.push({
+            x: pt.x,
+            y: pt.y,
+            ux: (tan.dx / mag) * speedBase,
+            uy: (tan.dy / mag) * speedBase,
+            w: volWeight,
+            rgb
+          });
+        }
+      }
+
+      const field = new Float32Array(FIELD_COLS * FIELD_ROWS * 6); // vx, vy, speed, r, g, b
+      const cellW = width / FIELD_COLS;
+      const cellH = height / FIELD_ROWS;
+      const sigma2 = Math.pow(Math.max(width, height) * 0.14, 2);
+
+      for (let gy = 0; gy < FIELD_ROWS; gy++) {
+        const py = (gy + 0.5) * cellH;
+        for (let gx = 0; gx < FIELD_COLS; gx++) {
+          const px = (gx + 0.5) * cellW;
+          let sumVx = 0;
+          let sumVy = 0;
+          let sumR = 0;
+          let sumG = 0;
+          let sumB = 0;
+          let sumW = 0;
+
+          if (samples.length > 0) {
+            for (let k = 0; k < samples.length; k++) {
+              const smp = samples[k];
+              const dx = px - smp.x;
+              const dy = py - smp.y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 > sigma2 * 6.5) continue;
+              const w = smp.w / (d2 + 1800);
+              sumVx += smp.ux * w;
+              sumVy += smp.uy * w;
+              sumR += smp.rgb[0] * w;
+              sumG += smp.rgb[1] * w;
+              sumB += smp.rgb[2] * w;
+              sumW += w;
+            }
+          }
+
+          const idx = (gy * FIELD_COLS + gx) * 6;
+          if (sumW > 1e-7) {
+            const vx = sumVx / sumW;
+            const vy = sumVy / sumW;
+            const spd = Math.hypot(vx, vy);
+            // Chuẩn hóa nhẹ tốc độ để hạt di chuyển mượt trên toàn bản đồ
+            const boost = spd > 0.01 ? Math.min(3.4, Math.max(0.85, spd * 1.15)) / spd : 0;
+            field[idx] = vx * boost;
+            field[idx + 1] = vy * boost;
+            field[idx + 2] = Math.min(3.4, spd * boost);
+            field[idx + 3] = Math.round(sumR / sumW);
+            field[idx + 4] = Math.round(sumG / sumW);
+            field[idx + 5] = Math.round(sumB / sumW);
+          } else {
+            // Dòng chảy khí quyển nền dịu mắt theo vĩ độ khi ở vùng đại dương trống
+            const latBias = Math.cos((py / height - 0.5) * Math.PI) * 0.75;
+            field[idx] = 0.65 + latBias * 0.4;
+            field[idx + 1] = Math.sin(px * 0.008) * 0.22;
+            field[idx + 2] = 0.75;
+            field[idx + 3] = 56;
+            field[idx + 4] = 189;
+            field[idx + 5] = 248;
+          }
+        }
+      }
+
+      vectorFieldRef.current = { width, height, cellW, cellH, field, hasSamples: samples.length > 0 };
+    };
+
+    const sampleField = (x, y) => {
+      const vf = vectorFieldRef.current;
+      if (!vf) return { vx: 0.8, vy: 0.1, speed: 0.8, rgb: '56,189,248' };
+      const fx = Math.max(0, Math.min(FIELD_COLS - 1.001, x / vf.cellW - 0.5));
+      const fy = Math.max(0, Math.min(FIELD_ROWS - 1.001, y / vf.cellH - 0.5));
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const x1 = Math.min(FIELD_COLS - 1, x0 + 1);
+      const y1 = Math.min(FIELD_ROWS - 1, y0 + 1);
+      const tx = fx - x0;
+      const ty = fy - y0;
+
+      const i00 = (y0 * FIELD_COLS + x0) * 6;
+      const i10 = (y0 * FIELD_COLS + x1) * 6;
+      const i01 = (y1 * FIELD_COLS + x0) * 6;
+      const i11 = (y1 * FIELD_COLS + x1) * 6;
+      const f = vf.field;
+
+      const vx = (f[i00] * (1 - tx) + f[i10] * tx) * (1 - ty) + (f[i01] * (1 - tx) + f[i11] * tx) * ty;
+      const vy = (f[i00 + 1] * (1 - tx) + f[i10 + 1] * tx) * (1 - ty) + (f[i01 + 1] * (1 - tx) + f[i11 + 1] * tx) * ty;
+      const speed = Math.hypot(vx, vy);
+      const r = Math.round(f[i00 + 3]);
+      const g = Math.round(f[i00 + 4]);
+      const b = Math.round(f[i00 + 5]);
+
+      return { vx, vy, speed, rgb: `${r},${g},${b}` };
+    };
+
+    // Heatmap IDW liên tục phong cách Windy Thermal (navy -> sapphire -> emerald -> amber -> coral)
+    const drawHeatmap = () => {
+      const size = map.getSize();
+      const width = size.x;
+      const height = size.y;
+      hCtx.clearRect(0, 0, width, height);
+
+      if (!showHeatmapRef.current || !ohCtx) return;
+
+      const nodes = markersRef.current || [];
+      const activeGeo = (selectedGeoRef.current || 'WORLD').toUpperCase();
+      const sumMap = summaryMapRef.current;
+
+      const hubs = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (!Number.isFinite(node.lat) || !Number.isFinite(node.lng)) continue;
+        const pt = map.latLngToContainerPoint([node.lat, node.lng]);
+        if (pt.x < -180 || pt.x > width + 180 || pt.y < -180 || pt.y > height + 180) continue;
+
+        const codeUpper = node.code?.toUpperCase() || '';
+        const isSel = codeUpper === activeGeo;
+        const lifeSum = sumMap instanceof Map ? sumMap.get(codeUpper) : null;
+        const growthBoost = lifeSum ? Math.min(1.0, Math.max(0.25, (lifeSum.topRisingGrowthPct || 15) / 28)) : 0.45;
+        const convBoost = lifeSum ? Math.min(1.0, (lifeSum.conversionRatePct || 65) / 85) : 0.65;
+        const weight = isSel ? 1.35 : (0.42 + growthBoost * 0.38 + convBoost * 0.25);
+
+        hubs.push({
+          gx: (pt.x / Math.max(1, width)) * HEAT_COLS,
+          gy: (pt.y / Math.max(1, height)) * HEAT_ROWS,
+          weight,
+          radius2: isSel ? 125 : 46
+        });
+      }
+
+      if (hubs.length === 0) return;
+
+      const img = ohCtx.createImageData(HEAT_COLS, HEAT_ROWS);
+      const data = img.data;
+
+      for (let y = 0; y < HEAT_ROWS; y++) {
+        for (let x = 0; x < HEAT_COLS; x++) {
+          let val = 0;
+          for (let k = 0; k < hubs.length; k++) {
+            const h = hubs[k];
+            const dx = x - h.gx;
+            const dy = y - h.gy;
+            const d2 = dx * dx + dy * dy;
+            val += h.weight * Math.exp(-d2 / h.radius2);
+          }
+
+          const norm = Math.max(0, Math.min(1, val / 1.45));
+          const pIdx = (y * HEAT_COLS + x) * 4;
+          if (norm < 0.06) {
+            data[pIdx] = 0;
+            data[pIdx + 1] = 0;
+            data[pIdx + 2] = 0;
+            data[pIdx + 3] = 0;
+          } else {
+            const [r, g, b] = sampleThermalRgb(norm);
+            data[pIdx] = r;
+            data[pIdx + 1] = g;
+            data[pIdx + 2] = b;
+            data[pIdx + 3] = Math.round(Math.min(245, norm * 235));
+          }
+        }
+      }
+
+      ohCtx.putImageData(img, 0, 0);
+
+      hCtx.save();
+      hCtx.imageSmoothingEnabled = true;
+      hCtx.imageSmoothingQuality = 'high';
+      hCtx.filter = 'blur(14px)';
+      hCtx.drawImage(offHeatCanvas, 0, 0, width, height);
+      hCtx.restore();
+    };
 
     const resize = () => {
       const size = map.getSize();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const targetW = Math.max(1, Math.round(size.x * dpr));
       const targetH = Math.max(1, Math.round(size.y * dpr));
-      if (targetW !== lastW || targetH !== lastH) {
-        lastW = targetW;
-        lastH = targetH;
+
+      if (size.x !== lastCssW || size.y !== lastCssH) {
+        lastCssW = size.x;
+        lastCssH = size.y;
         canvas.width = targetW;
         canvas.height = targetH;
         canvas.style.width = `${size.x}px`;
@@ -314,52 +620,28 @@ export default function WindyFlowCanvas({
         heatCanvas.height = targetH;
         heatCanvas.style.width = `${size.x}px`;
         heatCanvas.style.height = `${size.y}px`;
+
+        if (trailCanvas) {
+          trailCanvas.width = Math.max(1, size.x);
+          trailCanvas.height = Math.max(1, size.y);
+        }
+
+        for (let i = 0; i < WIND_COUNT; i++) {
+          windParticles[i].x = Math.random() * Math.max(300, size.x);
+          windParticles[i].y = Math.random() * Math.max(300, size.y);
+        }
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      for (let i = 0; i < WIND_COUNT; i++) {
-        windParticles[i].x = Math.random() * Math.max(300, size.x);
-        windParticles[i].y = Math.random() * Math.max(300, size.y);
-      }
+      rebuildVectorField();
       drawHeatmap();
       computeBadges();
     };
 
-    const drawHeatmap = () => {
-      const size = map.getSize();
-      const width = size.x;
-      const height = size.y;
-      hCtx.clearRect(0, 0, width, height);
-
-      const nodes = markersRef.current || [];
-      const activeGeo = (selectedGeoRef.current || 'WORLD').toUpperCase();
-
-      hCtx.save();
-      hCtx.globalCompositeOperation = 'lighter';
-
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        const pt = map.latLngToContainerPoint([node.lat, node.lng]);
-        if (pt.x < -140 || pt.x > width + 140 || pt.y < -140 || pt.y > height + 140) continue;
-        const isSel = node.code?.toUpperCase() === activeGeo;
-        const rad = isSel ? 130 : 62;
-        const g = hCtx.createRadialGradient(pt.x, pt.y, 4, pt.x, pt.y, rad);
-        g.addColorStop(0, isSel ? 'rgba(245, 158, 11, 0.42)' : 'rgba(56, 189, 248, 0.14)');
-        g.addColorStop(0.5, isSel ? 'rgba(16, 185, 129, 0.16)' : 'rgba(14, 165, 233, 0.06)');
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        hCtx.fillStyle = g;
-        hCtx.beginPath();
-        hCtx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
-        hCtx.fill();
-      }
-
-      hCtx.restore();
-    };
-
     const drawGridFallback = (width, height) => {
       ctx.save();
-      ctx.strokeStyle = darkRef.current ? 'rgba(56, 189, 248, 0.045)' : 'rgba(15, 23, 42, 0.045)';
+      ctx.strokeStyle = darkRef.current ? 'rgba(56, 189, 248, 0.04)' : 'rgba(15, 23, 42, 0.04)';
       ctx.lineWidth = 1;
       for (let lat = -60; lat <= 75; lat += 30) {
         const p1 = map.latLngToContainerPoint([lat, -170]);
@@ -372,41 +654,52 @@ export default function WindyFlowCanvas({
       ctx.restore();
     };
 
-    const drawWindParticleField = (width, height, activeProjectedFlows, advanceTick) => {
-      if (activeProjectedFlows.length === 0) return;
-      ctx.save();
-      ctx.lineCap = 'round';
+    const drawWindyTrailLayer = (width, height) => {
+      if (!tCtx || !trailCanvas || !showWindyRef.current) return;
 
+      // Làm mờ vệt đuôi hạt ở mỗi khung hình (hiệu ứng Windy.com đặc trưng)
+      tCtx.save();
+      tCtx.globalCompositeOperation = 'destination-in';
+      tCtx.fillStyle = 'rgba(0, 0, 0, 0.91)';
+      tCtx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+      tCtx.restore();
+
+      tCtx.save();
+      tCtx.lineCap = 'round';
       for (let i = 0; i < WIND_COUNT; i++) {
         const p = windParticles[i];
-        const anchor = activeProjectedFlows[i % activeProjectedFlows.length];
-        const dx = anchor.pEnd.x - anchor.pStart.x;
-        const dy = anchor.pEnd.y - anchor.pStart.y;
-        const mag = Math.hypot(dx, dy) || 1;
-        const nx = (dx / mag) * 1.4 * p.speedScale;
-        const ny = (dy / mag) * 1.4 * p.speedScale;
+        const prevX = p.x;
+        const prevY = p.y;
+        const vec = sampleField(p.x, p.y);
+        const stepX = vec.vx * p.speedScale;
+        const stepY = vec.vy * p.speedScale;
 
-        const lifeRatio = Math.sin((p.age / p.maxAge) * Math.PI);
-        ctx.beginPath();
-        ctx.moveTo(p.x - nx * 3.2, p.y - ny * 3.2);
-        ctx.lineTo(p.x, p.y);
-        ctx.strokeStyle = anchor.color;
-        ctx.globalAlpha = Math.max(0.05, lifeRatio * 0.28);
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
+        p.x += stepX;
+        p.y += stepY;
+        p.age += 1;
 
-        if (advanceTick) {
-          p.x += nx;
-          p.y += ny;
-          p.age += 1;
-          if (p.age >= p.maxAge || p.x < -20 || p.x > width + 20 || p.y < -20 || p.y > height + 20) {
-            const tSeed = ((i * 29) % 100) / 100;
-            p.x = anchor.pStart.x + dx * tSeed + (Math.random() - 0.5) * 32;
-            p.y = anchor.pStart.y + dy * tSeed + (Math.random() - 0.5) * 32;
-            p.age = 0;
-          }
+        const lifeAlpha = Math.sin((p.age / p.maxAge) * Math.PI);
+        const spdAlpha = Math.min(0.95, 0.28 + vec.speed * 0.24);
+        const alpha = Math.max(0.08, lifeAlpha * spdAlpha);
+
+        tCtx.beginPath();
+        tCtx.moveTo(prevX, prevY);
+        tCtx.lineTo(p.x, p.y);
+        tCtx.strokeStyle = `rgba(${vec.rgb}, ${alpha.toFixed(2)})`;
+        tCtx.lineWidth = vec.speed > 1.8 ? 1.9 : 1.35;
+        tCtx.stroke();
+
+        if (p.age >= p.maxAge || p.x < -16 || p.x > width + 16 || p.y < -16 || p.y > height + 16) {
+          p.x = Math.random() * width;
+          p.y = Math.random() * height;
+          p.age = 0;
         }
       }
+      tCtx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = darkRef.current ? 0.94 : 0.78;
+      ctx.drawImage(trailCanvas, 0, 0, width, height);
       ctx.restore();
     };
 
@@ -422,33 +715,33 @@ export default function WindyFlowCanvas({
         const pt = map.latLngToContainerPoint([node.lat, node.lng]);
         if (pt.x < -50 || pt.x > width + 50 || pt.y < -50 || pt.y > height + 50) continue;
 
-        const phase = (tick * 1.3) % 1;
-        const ringR = 8 + phase * 34;
+        const phase = (tick * 1.35) % 1;
+        const ringR = 8 + phase * 38;
 
         ctx.save();
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, ringR, 0, Math.PI * 2);
         ctx.strokeStyle = '#f59e0b';
-        ctx.globalAlpha = (1 - phase) * 0.82;
-        ctx.lineWidth = 2.2;
+        ctx.globalAlpha = (1 - phase) * 0.85;
+        ctx.lineWidth = 2.4;
         ctx.stroke();
         ctx.restore();
       }
     };
 
-    const drawScene = (advanceTick = true) => {
+    const drawScene = () => {
       const size = map.getSize();
       const width = size.x;
       const height = size.y;
       ctx.clearRect(0, 0, width, height);
 
       drawGridFallback(width, height);
+      tick += 0.011;
+
+      // 1. Vẽ lớp 1.400 hạt Windy Jet-Stream trước để các cung hành lang sắc nét nằm hài hòa bên trên
+      drawWindyTrailLayer(width, height);
 
       const currentFlows = displayFlowsRef.current || [];
-      if (advanceTick) {
-        tick += 0.011;
-      }
-
       const selGeo = (selectedGeoRef.current || 'WORLD').toUpperCase();
       const isFocusCountry = selGeo !== 'WORLD' && !selGeo.startsWith('REG-');
       const selProd = selectedProdRef.current;
@@ -458,163 +751,154 @@ export default function WindyFlowCanvas({
       const hoveredId = hoveredEdgeIdRef.current;
 
       const maxVol = Math.max(20, ...currentFlows.map((e) => Number(e.volumeBillionUsd || 0)));
-      const activeProjected = [];
       const newHitCurves = [];
 
-      // Vẽ từ dưới lên: luồng nền mờ trước, luồng nổi bật sau
-      const sortedForPaint = [...currentFlows].sort((a, b) => {
-        const aConn = a.sourceGeoCode?.toUpperCase() === selGeo || a.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
-        const bConn = b.sourceGeoCode?.toUpperCase() === selGeo || b.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
-        return aConn - bConn;
-      });
+      if (showCorridorsRef.current) {
+        const sortedForPaint = [...currentFlows].sort((a, b) => {
+          const aConn = a.sourceGeoCode?.toUpperCase() === selGeo || a.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
+          const bConn = b.sourceGeoCode?.toUpperCase() === selGeo || b.targetGeoCode?.toUpperCase() === selGeo ? 1 : 0;
+          return aConn - bConn;
+        });
 
-      for (let fIdx = 0; fIdx < sortedForPaint.length; fIdx++) {
-        const edge = sortedForPaint[fIdx];
-        if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
-            !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
-          continue;
-        }
-        const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
-        const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
-        const dx = pEnd.x - pStart.x;
-        const dy = pEnd.y - pStart.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 8) continue;
-
-        if (
-          Math.max(pStart.x, pEnd.x) < -140 ||
-          Math.min(pStart.x, pEnd.x) > width + 140 ||
-          Math.max(pStart.y, pEnd.y) < -140 ||
-          Math.min(pStart.y, pEnd.y) > height + 140
-        ) {
-          continue;
-        }
-
-        const isOutbound = edge.sourceGeoCode?.toUpperCase() === selGeo;
-        const isInbound = edge.targetGeoCode?.toUpperCase() === selGeo;
-        const matchesGeo = isOutbound || isInbound;
-        const matchesProd = selProd
-          ? (edge.sectorCode === selProd.sectorCode &&
-              (selRegions.includes(edge.sourceGeoCode?.toUpperCase()) ||
-                selRegions.includes(edge.targetGeoCode?.toUpperCase()) ||
-                edge.featuredProducts?.some((fp) => fp.code === selProd.code)))
-          : false;
-
-        // Focus mode: khi đang chọn 1 quốc gia, mọi luồng không liên quan mờ xuống đúng 7% opacity
-        const dimOther = isFocusCountry ? !matchesGeo : Boolean(selProd) && !matchesProd;
-        const isHovered = hoveredId === edge.id;
-        const isHighlighted = (isFocusCountry && matchesGeo) || matchesProd || isHovered;
-
-        const color = isFocusCountry && matchesGeo
-          ? (isOutbound ? OUTBOUND_COLOR : INBOUND_COLOR)
-          : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
-
-        const volRatio = Math.sqrt(Math.max(1, Number(edge.volumeBillionUsd || 10)) / maxVol);
-        const baseWidth = isFocusCountry && matchesGeo
-          ? 2.2 + volRatio * 4.2
-          : 1.6 + volRatio * 3.4;
-
-        const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || fIdx);
-
-        if (!dimOther) {
-          activeProjected.push({ pStart, pEnd, color });
-          const pts = [];
-          for (let s = 1; s <= 9; s++) {
-            pts.push(evalQuad(pStart, ctrl, pEnd, s / 10));
+        for (let fIdx = 0; fIdx < sortedForPaint.length; fIdx++) {
+          const edge = sortedForPaint[fIdx];
+          if (!Number.isFinite(edge.sourceLat) || !Number.isFinite(edge.sourceLng) ||
+              !Number.isFinite(edge.targetLat) || !Number.isFinite(edge.targetLng)) {
+            continue;
           }
-          newHitCurves.push({ edge, pts, color, isOutbound, isInbound });
-        }
+          const pStart = map.latLngToContainerPoint([edge.sourceLat, edge.sourceLng]);
+          const pEnd = map.latLngToContainerPoint([edge.targetLat, edge.targetLng]);
+          const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+          if (dist < 8) continue;
 
-        ctx.save();
+          if (
+            Math.max(pStart.x, pEnd.x) < -140 ||
+            Math.min(pStart.x, pEnd.x) > width + 140 ||
+            Math.max(pStart.y, pEnd.y) < -140 ||
+            Math.min(pStart.y, pEnd.y) > height + 140
+          ) {
+            continue;
+          }
 
-        if (dimOther) {
+          const isOutbound = edge.sourceGeoCode?.toUpperCase() === selGeo;
+          const isInbound = edge.targetGeoCode?.toUpperCase() === selGeo;
+          const matchesGeo = isOutbound || isInbound;
+          const matchesProd = selProd
+            ? (edge.sectorCode === selProd.sectorCode &&
+                (selRegions.includes(edge.sourceGeoCode?.toUpperCase()) ||
+                  selRegions.includes(edge.targetGeoCode?.toUpperCase()) ||
+                  edge.featuredProducts?.some((fp) => fp.code === selProd.code)))
+            : false;
+
+          const dimOther = isFocusCountry ? !matchesGeo : Boolean(selProd) && !matchesProd;
+          const isHovered = hoveredId === edge.id;
+          const isHighlighted = (isFocusCountry && matchesGeo) || matchesProd || isHovered;
+
+          const color = isFocusCountry && matchesGeo
+            ? (isOutbound ? OUTBOUND_COLOR : INBOUND_COLOR)
+            : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
+
+          const volRatio = Math.sqrt(Math.max(1, Number(edge.volumeBillionUsd || 10)) / maxVol);
+          const baseWidth = isFocusCountry && matchesGeo
+            ? 2.2 + volRatio * 4.2
+            : 1.5 + volRatio * 3.1;
+
+          const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || fIdx);
+
+          if (!dimOther) {
+            const pts = [];
+            for (let s = 1; s <= 9; s++) {
+              pts.push(evalQuad(pStart, ctrl, pEnd, s / 10));
+            }
+            newHitCurves.push({ edge, pts, color, isOutbound, isInbound });
+          }
+
+          ctx.save();
+
+          if (dimOther) {
+            ctx.beginPath();
+            ctx.moveTo(pStart.x, pStart.y);
+            ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
+            ctx.strokeStyle = darkRef.current ? '#64748b' : '#475569';
+            ctx.globalAlpha = 0.07;
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
+
+          // Vầng sáng bao quanh hành lang
           ctx.beginPath();
           ctx.moveTo(pStart.x, pStart.y);
           ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
-          ctx.strokeStyle = darkRef.current ? '#64748b' : '#475569';
-          ctx.globalAlpha = 0.07;
-          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = isHovered ? 16 : isHighlighted ? 12 : 6;
+          ctx.globalAlpha = isHovered ? 0.56 : isHighlighted ? 0.34 : 0.2;
+          ctx.lineWidth = baseWidth + (isHovered ? 4.5 : 2.6);
+          ctx.lineCap = 'round';
           ctx.stroke();
-          ctx.restore();
-          continue;
-        }
 
-        // Glow nhẹ phía ngoài cho luồng rõ nét
-        ctx.beginPath();
-        ctx.moveTo(pStart.x, pStart.y);
-        ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
-        ctx.strokeStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = isHovered ? 16 : isHighlighted ? 11 : 6;
-        ctx.globalAlpha = isHovered ? 0.55 : isHighlighted ? 0.34 : 0.22;
-        ctx.lineWidth = baseWidth + (isHovered ? 4.5 : 2.6);
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        // Đường chính sắc nét (uniform clean thickness scaled by $B)
-        ctx.shadowBlur = 0;
-        const coreGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
-        coreGrad.addColorStop(0, `${color}aa`);
-        coreGrad.addColorStop(0.55, color);
-        coreGrad.addColorStop(1, '#f8fafc');
-        ctx.beginPath();
-        ctx.moveTo(pStart.x, pStart.y);
-        ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
-        ctx.strokeStyle = coreGrad;
-        ctx.globalAlpha = isHovered ? 1 : isHighlighted ? 0.94 : 0.78;
-        ctx.lineWidth = baseWidth + (isHovered ? 1.4 : 0);
-        ctx.stroke();
-
-        // Mũi tên hướng dòng chảy
-        if (dist > 44) {
-          const arrowT = 0.78;
-          const pt = evalQuad(pStart, ctrl, pEnd, arrowT);
-          const tan = evalQuadTangent(pStart, ctrl, pEnd, arrowT);
-          const ang = Math.atan2(tan.dy, tan.dx);
-          drawArrowHead(
-            ctx,
-            pt.x,
-            pt.y,
-            ang,
-            isHighlighted ? 7.2 : 5.6,
-            color,
-            isHovered ? 1 : 0.92
-          );
-        }
-
-        // Chấm sáng chuyển động dọc hướng chảy
-        const intensity = Math.max(20, Math.min(100, edge.flowIntensity || 60));
-        const speedFactor = 0.28 + (intensity / 100) * 0.52;
-        const dotCount = isHighlighted ? 6 : 4;
-
-        for (let p = 0; p < dotCount; p++) {
-          const baseOffset = particleOffsets[p % particleOffsets.length];
-          const t = (baseOffset + tick * speedFactor + (fIdx % 7) * 0.09) % 1;
-          const head = evalQuad(pStart, ctrl, pEnd, t);
-
+          // Ruy-băng lõi sắc nét
+          ctx.shadowBlur = 0;
+          const coreGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
+          coreGrad.addColorStop(0, `${color}aa`);
+          coreGrad.addColorStop(0.55, color);
+          coreGrad.addColorStop(1, '#f8fafc');
           ctx.beginPath();
-          ctx.arc(head.x, head.y, isHighlighted ? 2.8 : 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.95;
-          ctx.fill();
-        }
+          ctx.moveTo(pStart.x, pStart.y);
+          ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
+          ctx.strokeStyle = coreGrad;
+          ctx.globalAlpha = isHovered ? 1 : isHighlighted ? 0.94 : 0.72;
+          ctx.lineWidth = baseWidth + (isHovered ? 1.4 : 0);
+          ctx.stroke();
 
-        ctx.restore();
+          if (dist > 44) {
+            const arrowT = 0.78;
+            const pt = evalQuad(pStart, ctrl, pEnd, arrowT);
+            const tan = evalQuadTangent(pStart, ctrl, pEnd, arrowT);
+            const ang = Math.atan2(tan.dy, tan.dx);
+            drawArrowHead(ctx, pt.x, pt.y, ang, isHighlighted ? 7.2 : 5.4, color, isHovered ? 1 : 0.92);
+          }
+
+          // Xung năng lượng chạy dọc hành lang
+          const intensity = Math.max(20, Math.min(100, edge.flowIntensity || 60));
+          const speedFactor = 0.3 + (intensity / 100) * 0.55;
+          const dotCount = isHighlighted ? 6 : 3;
+
+          for (let p = 0; p < dotCount; p++) {
+            const baseOffset = pulseOffsets[p % pulseOffsets.length];
+            const t = (baseOffset + tick * speedFactor + (fIdx % 7) * 0.09) % 1;
+            const head = evalQuad(pStart, ctrl, pEnd, t);
+
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, isHighlighted ? 2.8 : 2.0, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = 0.95;
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
       }
 
       hitCurvesRef.current = newHitCurves;
-
-      drawWindParticleField(width, height, activeProjected, advanceTick);
       drawRadarHubs(width, height);
     };
 
     drawHeatmapRef.current = drawHeatmap;
+    rebuildFieldRef.current = rebuildVectorField;
 
     const onMapMove = () => {
+      if (tCtx && trailCanvas) {
+        tCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+      }
+      rebuildVectorField();
       drawHeatmap();
     };
 
     const onMapSettle = () => {
+      rebuildVectorField();
       drawHeatmap();
       computeBadges();
     };
@@ -667,9 +951,11 @@ export default function WindyFlowCanvas({
 
     const renderFrame = () => {
       try {
-        drawScene(true);
-      } catch {
-        // Giữ vòng lặp vẽ mượt mà nếu resize tạm thời
+        drawScene();
+      } catch (err) {
+        if (typeof console !== 'undefined' && console.debug) {
+          console.debug('WindyFlowCanvas frame skipped:', err);
+        }
       }
       animId = requestAnimationFrame(renderFrame);
     };
@@ -678,6 +964,7 @@ export default function WindyFlowCanvas({
 
     return () => {
       drawHeatmapRef.current = null;
+      rebuildFieldRef.current = null;
       cancelAnimationFrame(animId);
       map.off('resize viewreset', resize);
       map.off('move zoom', onMapMove);
@@ -703,13 +990,14 @@ export default function WindyFlowCanvas({
           zIndex: 430,
           pointerEvents: 'none',
           mixBlendMode: 'screen',
-          opacity: 0.24
+          opacity: showHeatmap ? 0.34 : 0
         }}
       />
       <canvas
         ref={canvasRef}
         className="windy-flow-canvas"
         data-testid="windy-flow-canvas"
+        data-particle-count={WIND_COUNT}
         style={{
           position: 'absolute',
           inset: 0,
@@ -780,17 +1068,57 @@ export default function WindyFlowCanvas({
         </div>
       )}
 
-      {/* Chú giải bản đồ góc dưới trái rõ nghĩa */}
+      {/* HUD Lớp bản đồ Windy + Chú giải góc dưới trái */}
       <div
-        className="flow-map-legend glass-panel"
-        data-testid="flow-map-legend"
+        className="windy-hud-stack"
         style={{ left: `${leftDockOpen ? 330 : 14}px` }}
       >
-        <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>🟠 Dòng đi / Xuất khẩu</span>
-        <span style={{ color: '#64748b' }}>·</span>
-        <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>🟢 Dòng vào / Nhập khẩu</span>
-        <span style={{ color: '#64748b' }}>·</span>
-        <span style={{ color: '#cbd5e1' }}>Độ dày = $B</span>
+        <div className="windy-layer-toggles glass-panel" data-testid="windy-layer-toggles">
+          <button
+            type="button"
+            data-testid="toggle-windy-particles"
+            className={`hud-toggle-pill ${showWindy ? 'active' : ''}`}
+            onClick={() => setShowWindy((v) => !v)}
+            title="Bật/tắt 1.400 hạt dòng chảy Windy Jet-Stream"
+          >
+            🌊 Luồng Windy
+          </button>
+          <button
+            type="button"
+            data-testid="toggle-thermal-heatmap"
+            className={`hud-toggle-pill ${showHeatmap ? 'active' : ''}`}
+            onClick={() => setShowHeatmap((v) => !v)}
+            title="Bật/tắt Bản đồ Nhiệt tăng trưởng kinh tế"
+          >
+            🔥 Bản đồ Nhiệt
+          </button>
+          <button
+            type="button"
+            data-testid="toggle-corridors"
+            className={`hud-toggle-pill ${showCorridors ? 'active' : ''}`}
+            onClick={() => setShowCorridors((v) => !v)}
+            title="Bật/tắt Hành lang dòng vốn & thương mại $B"
+          >
+            🏹 Hành lang $B
+          </button>
+          <button
+            type="button"
+            data-testid="toggle-country-badges"
+            className={`hud-toggle-pill ${showCountryBadges ? 'active' : ''}`}
+            onClick={() => onToggleCountryBadges && onToggleCountryBadges()}
+            title="Bật/tắt Nhãn ngành đang lên trực tiếp trên bản đồ"
+          >
+            🏷️ Ngành QG
+          </button>
+        </div>
+
+        <div className="flow-map-legend glass-panel" data-testid="flow-map-legend">
+          <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>🟠 Dòng đi / Xuất khẩu</span>
+          <span style={{ color: '#64748b' }}>·</span>
+          <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>🟢 Dòng vào / Nhập khẩu</span>
+          <span style={{ color: '#64748b' }}>·</span>
+          <span style={{ color: '#cbd5e1' }}>1.400 hạt Windy · Độ dày = $B</span>
+        </div>
       </div>
     </>
   );

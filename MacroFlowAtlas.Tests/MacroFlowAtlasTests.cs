@@ -331,7 +331,8 @@ public class MacroFlowAtlasTests
         Assert.NotEmpty(enrichedFlows);
         Assert.Contains(enrichedFlows, f => f.FeaturedProducts.Count > 0);
 
-        var geoCtrl = new GeoController(geoSvc, productSvc, flowSvc, db);
+        var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
+        var geoCtrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db);
         var detailRes = Assert.IsType<OkObjectResult>(await geoCtrl.GetRegionDetail(code: null, id: "VN-HN-CG-DV", year: 2026));
         var detail = Assert.IsType<RegionDetailResponseDto>(detailRes.Value);
         Assert.Equal("VN-HN-CG-DV", detail.Region.Code);
@@ -485,7 +486,8 @@ public class MacroFlowAtlasTests
         var geoSvc = new GeoHierarchyService(db);
         var productSvc = new ProductCatalogService(db);
         var flowSvc = new MacroFlowService(db);
-        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, db);
+        var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
+        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db);
 
         // 1. WORLD aggregate
         var worldRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionIndustries("WORLD", 2026));
@@ -749,6 +751,82 @@ public class MacroFlowAtlasTests
         Assert.False(Program.IsAllowedCorsOrigin("http://macroflowatlas.onrender.com"));
         Assert.False(Program.IsAllowedCorsOrigin("https://evil-attacker.com"));
         Assert.False(Program.IsAllowedCorsOrigin(null));
+    }
+
+    [Fact]
+    public async Task RegionLifecycleEndpoint_ShouldReturn4StagesSankeyAndConversionRateForAllCountries()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+        var flowSvc = new MacroFlowService(db);
+        var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
+        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db);
+
+        foreach (var code in new[] { "RU", "VN", "US", "WORLD" })
+        {
+            var res = Assert.IsType<OkObjectResult>(await ctrl.GetRegionLifecycle(code, 2026));
+            var dto = Assert.IsType<CountryLifecycleResponseDto>(res.Value);
+            Assert.Equal(code, dto.GeoCode);
+            Assert.True(dto.ConversionSummary.OverallConversionRatePct > 0);
+            Assert.True(dto.ConversionSummary.CapitalShiftedUsdBn > 0);
+            Assert.NotEmpty(dto.Matured);
+            Assert.NotEmpty(dto.Rising);
+            Assert.NotEmpty(dto.Emerging);
+            Assert.NotEmpty(dto.Declining);
+            Assert.NotEmpty(dto.SankeyLinks);
+
+            Assert.All(dto.Rising, r => Assert.StartsWith("https://", r.EvidenceUrl));
+            Assert.All(dto.Emerging, e => Assert.StartsWith("https://", e.EvidenceUrl));
+        }
+
+        // Kiểm tra VN cấp phường kế thừa + tùy biến địa phương
+        var wardRes = Assert.IsType<OkObjectResult>(await ctrl.GetRegionLifecycle("VN-HN-CG-DV", 2026));
+        var wardDto = Assert.IsType<CountryLifecycleResponseDto>(wardRes.Value);
+        Assert.Equal("VN-HN-CG-DV", wardDto.GeoCode);
+        Assert.NotEmpty(wardDto.Rising);
+
+        // Kiểm tra ma trận summary 46+ quốc gia
+        var sumRes = Assert.IsType<OkObjectResult>(await ctrl.GetAllRegionLifecycleSummaries(2026));
+        var sumList = Assert.IsType<List<CountryLifecycleSummaryDto>>(sumRes.Value);
+        Assert.True(sumList.Count >= 47, $"Expected >= 47 summaries (WORLD + 46 countries), got {sumList.Count}");
+        Assert.Contains(sumList, x => x.GeoCode == "RU" && x.ConversionRatePct > 0);
+        Assert.Contains(sumList, x => x.GeoCode == "VN" && x.ConversionRatePct > 0);
+    }
+
+    [Fact]
+    public async Task MapConfigEndpoint_ShouldReadEnvWithoutHardcodingKey()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var geoSvc = new GeoHierarchyService(db);
+        var productSvc = new ProductCatalogService(db);
+        var flowSvc = new MacroFlowService(db);
+        var lifecycleSvc = new IndustryLifecycleService(db, geoSvc);
+        var ctrl = new GeoController(geoSvc, productSvc, flowSvc, lifecycleSvc, db);
+
+        var prev = Environment.GetEnvironmentVariable("MAPTILER_API_KEY");
+        try
+        {
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", null);
+            var noKeyRes = Assert.IsType<OkObjectResult>(ctrl.GetMapConfig());
+            var noKeyDto = Assert.IsType<MapConfigDto>(noKeyRes.Value);
+            Assert.False(noKeyDto.HasMapTiler);
+            Assert.Equal(string.Empty, noKeyDto.MapTilerKey);
+            Assert.Equal("esri-dark", noKeyDto.DefaultStyle);
+
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", "dummy-test-key");
+            var withKeyRes = Assert.IsType<OkObjectResult>(ctrl.GetMapConfig());
+            var withKeyDto = Assert.IsType<MapConfigDto>(withKeyRes.Value);
+            Assert.True(withKeyDto.HasMapTiler);
+            Assert.Equal("dummy-test-key", withKeyDto.MapTilerKey);
+            Assert.Equal("maptiler-dataviz-dark", withKeyDto.DefaultStyle);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("MAPTILER_API_KEY", prev);
+        }
     }
 
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)

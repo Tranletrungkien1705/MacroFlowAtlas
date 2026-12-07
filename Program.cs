@@ -26,6 +26,7 @@ builder.Services.AddScoped<IInvestmentAdvisorService, InvestmentAdvisorService>(
 builder.Services.AddScoped<IIndustryTransitionService, IndustryTransitionService>();
 builder.Services.AddScoped<IKnowledgeComprehensionService, KnowledgeComprehensionService>();
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
+builder.Services.AddScoped<IIndustryLifecycleService, IndustryLifecycleService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();
 builder.Services.AddSingleton<RealtimeFeedState>();

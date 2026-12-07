@@ -10,11 +10,14 @@ import {
   fetchHealth,
   fetchInvestmentAdvice,
   fetchKnowledgeDossiers,
+  fetchLifecycleSummary,
   fetchMacroEvents,
+  fetchMapConfig,
   fetchProducts,
   fetchRealtimeSnapshot,
   fetchRegionDetail,
   fetchRegionIndustries,
+  fetchRegionLifecycle,
   fetchScannerLogs,
   fetchScannerStatus,
   fetchSectors,
@@ -28,7 +31,7 @@ import {
   upsertFlowBatch
 } from './api';
 import {
-  FREE_BASEMAPS,
+  getAvailableBasemaps,
   resolveBasemapLayers,
   STORAGE_BASEMAP_ID,
   STORAGE_CUSTOM_KEY,
@@ -40,6 +43,7 @@ import ProductDock from './components/ProductDock';
 import TimelineScrubber, { TIMELINE_ANCHORS } from './components/TimelineScrubber';
 import IntelligenceDrawer from './components/IntelligenceDrawer';
 import ApiMapModal from './components/ApiMapModal';
+import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 
 function resolveLevelFromZoom(zoom) {
   if (zoom >= 12) return 4;
@@ -150,8 +154,9 @@ export default function App() {
   const [mapReady, setMapReady] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(2);
 
-  // Basemap state (Mặc định v3: 'dark' - Đêm Vĩ mô Sắc nét No-Labels)
-  const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, 'dark'));
+  // Basemap state v4: ưu tiên MapTiler HD khi máy chủ cấu hình MAPTILER_API_KEY, fallback Esri 0-key
+  const [serverMapConfig, setServerMapConfig] = useState({ hasMapTiler: false, mapTilerKey: '', defaultStyle: 'esri-dark' });
+  const [basemapId, setBasemapId] = useState(() => readStorage(STORAGE_BASEMAP_ID, ''));
   const [customProvider, setCustomProvider] = useState(() => readStorage(STORAGE_CUSTOM_PROVIDER, 'openfreemap'));
   const [customApiKey, setCustomApiKey] = useState(() => readStorage(STORAGE_CUSTOM_KEY, ''));
   const [apiModalOpen, setApiModalOpen] = useState(false);
@@ -164,6 +169,11 @@ export default function App() {
   const [childNodes, setChildNodes] = useState([]);
   const [regionDetail, setRegionDetail] = useState(null);
   const [regionIndustries, setRegionIndustries] = useState(null);
+  const [regionLifecycle, setRegionLifecycle] = useState(null);
+  const [lifecycleSummaries, setLifecycleSummaries] = useState([]);
+  const [matrixModalOpen, setMatrixModalOpen] = useState(false);
+  const [matrixModalLifecycle, setMatrixModalLifecycle] = useState(null);
+  const [showCountryBadges, setShowCountryBadges] = useState(true);
   const [realtimeSnapshot, setRealtimeSnapshot] = useState(null);
   const [signalRConnected, setSignalRConnected] = useState(false);
   const [tickerNewsIndex, setTickerNewsIndex] = useState(0);
@@ -206,7 +216,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
   );
-  const [activeTab, setActiveTab] = useState('country');
+  const [activeTab, setActiveTab] = useState('lifecycle');
   const [busyAction, setBusyAction] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
@@ -276,10 +286,46 @@ export default function App() {
     };
   }, []);
 
-  // 1b. Cập nhật lớp bản đồ nền (Satellite / Dark / Topo / Light / Custom API)
+  // 1b. Tải cấu hình MapTiler HD từ máy chủ & cập nhật lớp bản đồ nền
+  useEffect(() => {
+    let cancelled = false;
+    fetchMapConfig()
+      .then((cfg) => {
+        if (cancelled || !cfg) return;
+        setServerMapConfig(cfg);
+        const saved = readStorage(STORAGE_BASEMAP_ID, '');
+        if (!saved) {
+          setBasemapId(cfg.defaultStyle || (cfg.hasMapTiler ? 'maptiler-dataviz-dark' : 'esri-dark'));
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !readStorage(STORAGE_BASEMAP_ID, '')) {
+          setBasemapId('esri-dark');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const effectiveMapTilerKey = useMemo(() => {
+    if (serverMapConfig?.mapTilerKey) return serverMapConfig.mapTilerKey;
+    if (customProvider === 'maptiler_dark' || customProvider === 'maptiler_hybrid') {
+      return customApiKey || '';
+    }
+    return '';
+  }, [serverMapConfig, customProvider, customApiKey]);
+
+  const availableBasemaps = useMemo(
+    () => getAvailableBasemaps(effectiveMapTilerKey),
+    [effectiveMapTilerKey]
+  );
+
+  const effectiveBasemapId = basemapId || (effectiveMapTilerKey ? 'maptiler-dataviz-dark' : 'esri-dark');
+
   const resolvedBasemap = useMemo(
-    () => resolveBasemapLayers(basemapId, customProvider, customApiKey),
-    [basemapId, customProvider, customApiKey]
+    () => resolveBasemapLayers(effectiveBasemapId, customProvider, customApiKey, serverMapConfig?.mapTilerKey || ''),
+    [effectiveBasemapId, customProvider, customApiKey, serverMapConfig]
   );
 
   useEffect(() => {
@@ -293,7 +339,9 @@ export default function App() {
       });
       tl.addTo(group);
     });
-    writeStorage(STORAGE_BASEMAP_ID, basemapId);
+    if (basemapId) {
+      writeStorage(STORAGE_BASEMAP_ID, basemapId);
+    }
   }, [basemapId, resolvedBasemap]);
 
   // 2. Tải dữ liệu khởi tạo (GeoNodes, Sectors, SubIndustries, Products, Health, Scanner)
@@ -366,20 +414,33 @@ export default function App() {
       .catch((err) => showToast(`Lỗi lọc sản phẩm: ${err.message}`));
   }, [activeSector, productFilters]);
 
-  // 3. Tải breadcrumb, nút con, chi tiết sản phẩm & hồ sơ 8 ngành + 28 phân ngành của địa bàn đang chọn
+  // 3. Tải breadcrumb, nút con, chi tiết sản phẩm, hồ sơ 8 ngành + 28 phân ngành & Chu kỳ chuyển đổi 4 giai đoạn
   useEffect(() => {
     Promise.all([
       fetchBreadcrumb(selectedGeoCode).catch(() => []),
       fetchGeoNodes({ parentCode: selectedGeoCode }).catch(() => []),
       fetchRegionDetail(selectedGeoCode, year).catch(() => null),
-      fetchRegionIndustries(selectedGeoCode, year).catch(() => null)
-    ]).then(([crumb, children, detail, indData]) => {
+      fetchRegionIndustries(selectedGeoCode, year).catch(() => null),
+      fetchRegionLifecycle(selectedGeoCode, year).catch(() => null)
+    ]).then(([crumb, children, detail, indData, lifeData]) => {
       setBreadcrumb(crumb);
       setChildNodes(children);
       setRegionDetail(detail);
       setRegionIndustries(indData);
+      setRegionLifecycle(lifeData);
     });
   }, [selectedGeoCode, year]);
+
+  // 3a. Tải bảng tóm tắt Chu kỳ & Tỷ lệ chuyển đổi 46+ quốc gia cho nhãn bản đồ & Ma trận
+  useEffect(() => {
+    fetchLifecycleSummary(year)
+      .then((rows) => {
+        if (Array.isArray(rows)) setLifecycleSummaries(rows);
+      })
+      .catch(() => {
+        // Giữ nguyên danh sách trước đó nếu mạng tạm thời gián đoạn
+      });
+  }, [year]);
 
   // 3b. Kết nối SignalR Real-time Hub (/hubs/macro-live) + fallback snapshot tức thì
   useEffect(() => {
@@ -538,7 +599,7 @@ export default function App() {
     if (!resolvedCode) return;
 
     setSelectedGeoCode(resolvedCode);
-    setActiveTab('country');
+    setActiveTab('lifecycle');
     setDrawerOpen(true);
 
     if (mapInstanceRef.current) {
@@ -593,6 +654,14 @@ export default function App() {
     }
   };
 
+  const lifecycleSummaryMap = useMemo(() => {
+    const m = new Map();
+    (lifecycleSummaries || []).forEach((s) => {
+      if (s?.geoCode) m.set(s.geoCode.toUpperCase(), s);
+    });
+    return m;
+  }, [lifecycleSummaries]);
+
   const rightSafeInset = drawerOpen ? 548 : 172;
 
   useEffect(() => {
@@ -624,22 +693,39 @@ export default function App() {
         if (pt.x > safeRightX + 18 || pt.x < safeLeftX - 18 || pt.y < 86 || pt.y > mapSize.y - 86) {
           return;
         }
-        const nearRightEdge = pt.x > safeRightX - 115;
+        const nearRightEdge = pt.x > safeRightX - 135;
         const isSelected = node.code === selectedGeoCode;
 
         const shortLabel = formatMapNodeLabel(node);
-        const estW = Math.max(54, shortLabel.length * 6.8 + 26);
-        const pillBox = {
-          x: nearRightEdge ? pt.x - estW : pt.x - 10,
-          y: pt.y - 12,
-          w: estW,
-          h: 24
-        };
+        const lifeSum = lifecycleSummaryMap.get((node.code || '').toUpperCase());
+        const showBadgeAllowed = showCountryBadges && (isSelected || curZoom >= 3.2 || HUB_PRIORITY.has(node.code));
+        const rawTag = showBadgeAllowed && lifeSum?.topRisingShort ? lifeSum.topRisingShort : '';
+        const sectorTag = rawTag.length > 22 ? `${rawTag.slice(0, 21)}…` : rawTag;
 
-        const overlaps =
+        const estWWithBadge = sectorTag
+          ? Math.min(230, Math.max(115, shortLabel.length * 7.0 + sectorTag.length * 6.0 + 38))
+          : Math.max(58, shortLabel.length * 7.0 + 28);
+        const estWPlain = Math.max(58, shortLabel.length * 7.0 + 28);
+
+        const makeBox = (w) => ({
+          x: nearRightEdge ? pt.x - w : pt.x - 10,
+          y: pt.y - 12,
+          w,
+          h: 24
+        });
+
+        const boxWithBadge = makeBox(estWWithBadge);
+        const boxPlain = makeBox(estWPlain);
+        const MARKER_PAD = curZoom < 4.5 ? 12 : 6;
+
+        const canPlaceWithBadge =
+          Boolean(sectorTag) &&
+          (isSelected || !placedBoxes.some((b) => rectsOverlap(b, boxWithBadge, MARKER_PAD)));
+
+        const overlapsPlain =
           !isSelected &&
           curZoom < 4.5 &&
-          placedBoxes.some((b) => rectsOverlap(b, pillBox, 6));
+          placedBoxes.some((b) => rectsOverlap(b, boxPlain, MARKER_PAD));
 
         const matchingProd = allProducts.find((p) =>
           (p.primaryRegions || '')
@@ -652,22 +738,28 @@ export default function App() {
         );
         const safeCode = escapeHtml(node.code);
         const safeName = escapeHtml(shortLabel);
+        const safeSectorTag = escapeHtml(sectorTag);
+        const tooltipText = lifeSum
+          ? `${safeName} · ${escapeHtml(lifeSum.topRisingShort)} (Chuyển đổi ${Number(lifeSum.conversionRatePct || 0).toFixed(0)}%)`
+          : safeName;
 
         let icon;
-        if (overlaps) {
+        if (!canPlaceWithBadge && overlapsPlain) {
           icon = L.divIcon({
             className: '',
-            html: `<div class="geo-marker-dot-only" data-geo="${safeCode}" title="${safeName}" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></div>`,
+            html: `<div class="geo-marker-dot-only" data-geo="${safeCode}" title="${tooltipText}" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></div>`,
             iconSize: [12, 12],
             iconAnchor: [6, 6]
           });
         } else {
-          placedBoxes.push(pillBox);
+          const showBadgeHere = canPlaceWithBadge;
+          placedBoxes.push(showBadgeHere ? boxWithBadge : boxPlain);
           icon = L.divIcon({
             className: '',
-            html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''} ${nearRightEdge ? 'flip-left' : ''}" data-geo="${safeCode}">
+            html: `<div class="geo-marker-wrap ${isSelected ? 'selected' : ''} ${nearRightEdge ? 'flip-left' : ''}" data-geo="${safeCode}" title="${tooltipText}">
                      <span class="geo-marker-dot" style="background:${dotColor};box-shadow:0 0 8px ${dotColor}"></span>
                      <span>${safeName}</span>
+                     ${showBadgeHere ? `<span class="geo-sector-mini">· ${safeSectorTag}</span>` : ''}
                    </div>`,
             iconSize: null,
             iconAnchor: nearRightEdge ? [8, 12] : [14, 12]
@@ -675,8 +767,8 @@ export default function App() {
         }
 
         const marker = L.marker([node.lat, node.lng], { icon });
-        if (overlaps) {
-          marker.bindTooltip(safeName, { direction: 'top', offset: [0, -6] });
+        if (!canPlaceWithBadge && overlapsPlain) {
+          marker.bindTooltip(tooltipText, { direction: 'top', offset: [0, -6] });
         }
         marker.on('click', () => handleSelectGeo(node));
         marker.addTo(layer);
@@ -689,7 +781,7 @@ export default function App() {
       map.off('moveend zoomend resize', renderMarkers);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleMarkers, selectedGeoCode, allProducts, rightSafeInset, leftDockOpen]);
+  }, [visibleMarkers, selectedGeoCode, allProducts, rightSafeInset, leftDockOpen, lifecycleSummaryMap, showCountryBadges]);
 
   const selectedGeo = useMemo(
     () => allNodes.find((n) => n.code === selectedGeoCode) || { code: 'WORLD', name: 'Toàn cầu', population: 8_160_000_000, currencyCode: 'USD' },
@@ -801,6 +893,20 @@ export default function App() {
     showToast(`Đã chuyển bản đồ sang ${provider === 'openfreemap' ? 'OpenFreeMap (0 Key)' : provider}.`);
   };
 
+  const handleOpenMatrixModal = () => {
+    setMatrixModalLifecycle(regionLifecycle);
+    setMatrixModalOpen(true);
+  };
+
+  const handleInspectGeoInModal = async (code) => {
+    try {
+      const data = await fetchRegionLifecycle(code, year);
+      if (data) setMatrixModalLifecycle(data);
+    } catch (err) {
+      showToast(`Lỗi tải Sankey ${code}: ${err.message}`);
+    }
+  };
+
   const windyRailRightPx = drawerOpen ? 394 : 14;
   const fxList = realtimeSnapshot?.fxRates || [];
   const fxEur = fxList.find((x) => x.currency === 'EUR')?.ratePerUsd;
@@ -829,10 +935,13 @@ export default function App() {
         selectedProduct={selectedProduct}
         allNodes={allNodes}
         visibleMarkers={visibleMarkers}
+        lifecycleSummaryMap={lifecycleSummaryMap}
         isDarkBasemap={resolvedBasemap.isDark}
         leftSafePx={leftDockOpen ? 336 : 36}
         rightSafePx={rightSafeInset}
         leftDockOpen={leftDockOpen}
+        showCountryBadges={showCountryBadges}
+        onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
         onSelectFlowBadge={handleSelectFlowBadge}
       />
 
@@ -915,13 +1024,23 @@ export default function App() {
         </div>
 
         <div className="topbar-right">
+          <button
+            type="button"
+            data-testid="topbar-matrix-btn"
+            className="pill-btn primary"
+            onClick={handleOpenMatrixModal}
+            title="Mở Toàn cảnh Sankey & Ma trận Chu kỳ 46+ Quốc gia"
+          >
+            📊 Ma trận 46 QG
+          </button>
+
           <div className="basemap-switcher" data-testid="basemap-switcher">
-            {FREE_BASEMAPS.map((bm) => (
+            {availableBasemaps.map((bm) => (
               <button
                 key={bm.id}
                 type="button"
                 data-testid={`basemap-btn-${bm.id}`}
-                className={`basemap-btn ${basemapId === bm.id ? 'active' : ''}`}
+                className={`basemap-btn ${effectiveBasemapId === bm.id ? 'active' : ''}`}
                 title={bm.label}
                 onClick={() => setBasemapId(bm.id)}
               >
@@ -931,7 +1050,7 @@ export default function App() {
             <button
               type="button"
               data-testid="basemap-btn-custom"
-              className={`basemap-btn ${basemapId === 'custom' ? 'active' : ''}`}
+              className={`basemap-btn ${effectiveBasemapId === 'custom' ? 'active' : ''}`}
               onClick={() => setApiModalOpen(true)}
             >
               🔑 API Free
@@ -1037,6 +1156,8 @@ export default function App() {
         onSelectProduct={handleSelectProduct}
         regionDetail={regionDetail}
         regionIndustries={regionIndustries}
+        regionLifecycle={regionLifecycle}
+        onOpenMatrixModal={handleOpenMatrixModal}
         realtimeSnapshot={realtimeSnapshot}
         signalRConnected={signalRConnected}
         onRefreshRealtime={handleRefreshRealtime}
@@ -1069,6 +1190,17 @@ export default function App() {
         customProvider={customProvider}
         customApiKey={customApiKey}
         onApplyCustomMap={handleApplyCustomMap}
+      />
+
+      <LifecycleMatrixModal
+        isOpen={matrixModalOpen}
+        onClose={() => setMatrixModalOpen(false)}
+        summaries={lifecycleSummaries}
+        activeLifecycle={matrixModalLifecycle || regionLifecycle}
+        selectedGeoCode={selectedGeoCode}
+        year={year}
+        onInspectGeoInModal={handleInspectGeoInModal}
+        onFlyToGeo={(code) => handleSelectGeo(code)}
       />
 
       {toastMsg && (

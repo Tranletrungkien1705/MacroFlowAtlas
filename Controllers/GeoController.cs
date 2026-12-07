@@ -16,6 +16,7 @@ public class GeoController : ControllerBase
     private readonly IGeoHierarchyService _geoService;
     private readonly IProductCatalogService _productService;
     private readonly IMacroFlowService _flowService;
+    private readonly IIndustryLifecycleService _lifecycleService;
     private readonly AppDbContext _db;
 
     /// <summary>Khởi tạo GeoController.</summary>
@@ -23,12 +24,30 @@ public class GeoController : ControllerBase
         IGeoHierarchyService geoService,
         IProductCatalogService productService,
         IMacroFlowService flowService,
+        IIndustryLifecycleService lifecycleService,
         AppDbContext db)
     {
         _geoService = geoService;
         _productService = productService;
         _flowService = flowService;
+        _lifecycleService = lifecycleService;
         _db = db;
+    }
+
+    /// <summary>
+    /// Trả cấu hình bản đồ nền từ biến môi trường MAPTILER_API_KEY (tuyệt đối không lưu cứng key trong mã nguồn).
+    /// </summary>
+    [HttpGet("/api/v1/map/config")]
+    public IActionResult GetMapConfig()
+    {
+        var key = Environment.GetEnvironmentVariable("MAPTILER_API_KEY")?.Trim() ?? string.Empty;
+        var hasKey = !string.IsNullOrWhiteSpace(key);
+        return Ok(new MapConfigDto
+        {
+            HasMapTiler = hasKey,
+            MapTilerKey = hasKey ? key : string.Empty,
+            DefaultStyle = hasKey ? "maptiler-dataviz-dark" : "esri-dark"
+        });
     }
 
     /// <summary>Lấy danh sách nút địa lý theo cấp hành chính, địa bàn cha hoặc vùng nhìn bản đồ.</summary>
@@ -323,5 +342,40 @@ public class GeoController : ControllerBase
             InboundFlows = enrichedIn,
             TopProducts = topProducts
         });
+    }
+
+    /// <summary>
+    /// Lấy hồ sơ Chu kỳ Ngành 4 Giai đoạn (Đã lên / Đang lên / Có thể lên / Thu hẹp), Tỷ lệ chuyển đổi (%) và Sankey của một quốc gia/địa bàn.
+    /// </summary>
+    [HttpGet("/api/v1/regions/{code}/lifecycle")]
+    public async Task<IActionResult> GetRegionLifecycle(
+        string code,
+        [FromQuery] int year = 2026,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return BadRequest(new { message = "Mã địa bàn không được để trống." });
+        }
+
+        var result = await _lifecycleService.GetCountryLifecycleAsync(code, year, ct);
+        if (result == null)
+        {
+            return NotFound(new { message = $"Không tìm thấy địa bàn '{code}'." });
+        }
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Lấy tóm tắt Chu kỳ Ngành và Tỷ lệ chuyển đổi (%) của Toàn cầu và toàn bộ 46+ quốc gia cho nhãn bản đồ &amp; Ma trận so sánh.
+    /// </summary>
+    [HttpGet("/api/v1/regions/lifecycle-summary")]
+    public async Task<IActionResult> GetAllRegionLifecycleSummaries(
+        [FromQuery] int year = 2026,
+        CancellationToken ct = default)
+    {
+        var list = await _lifecycleService.GetAllCountrySummariesAsync(year, ct);
+        return Ok(list);
     }
 }
