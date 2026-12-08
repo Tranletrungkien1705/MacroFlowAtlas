@@ -350,4 +350,146 @@ public class MacroFlowService : IMacroFlowService
 
     private static string Truncate(string input, int maxLen) =>
         input.Length <= maxLen ? input : input[..maxLen];
+
+    /// <inheritdoc />
+    public async Task<MacroPagedResponseDto<SectorFlowEdge>> GetCorridorsPagedAsync(
+        int? year = null,
+        string? sectorCode = null,
+        string? q = null,
+        int page = 1,
+        int pageSize = 15,
+        CancellationToken ct = default)
+    {
+        var query = _db.SectorFlowEdges.AsNoTracking().AsQueryable();
+
+        if (year.HasValue)
+        {
+            query = query.Where(x => x.Year == year.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(sectorCode) && !sectorCode.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var sec = sectorCode.Trim().ToUpperInvariant();
+            query = query.Where(x => x.SectorCode == sec);
+        }
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pattern = DbUtil.BuildContainsPattern(q.Trim());
+            query = _db.Database.IsNpgsql()
+                ? query.Where(x =>
+                    EF.Functions.ILike(x.DirectionLabel, pattern, "\\") ||
+                    EF.Functions.ILike(x.Narrative, pattern, "\\") ||
+                    EF.Functions.ILike(x.SourceGeoCode, pattern, "\\") ||
+                    EF.Functions.ILike(x.TargetGeoCode, pattern, "\\"))
+                : query.Where(x =>
+                    EF.Functions.Like(x.DirectionLabel, pattern, "\\") ||
+                    EF.Functions.Like(x.Narrative, pattern, "\\") ||
+                    EF.Functions.Like(x.SourceGeoCode, pattern, "\\") ||
+                    EF.Functions.Like(x.TargetGeoCode, pattern, "\\"));
+        }
+
+        var safeSize = pageSize is 15 or 25 or 50 ? pageSize : 15;
+        var total = await query.CountAsync(ct);
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)safeSize));
+        var safePage = Math.Clamp(page, 1, totalPages);
+
+        var items = await query
+            .OrderByDescending(x => x.VolumeBillionUsd)
+            .ThenByDescending(x => x.Id)
+            .Skip((safePage - 1) * safeSize)
+            .Take(safeSize)
+            .ToListAsync(ct);
+
+        return new MacroPagedResponseDto<SectorFlowEdge>
+        {
+            Items = items,
+            TotalCount = total,
+            Page = safePage,
+            PageSize = safeSize,
+            TotalPages = totalPages
+        };
+    }
+
+    /// <inheritdoc />
+    public async Task<SectorFlowEdge> CreateCorridorAsync(FlowEdgeUpsertRequest req, CancellationToken ct = default)
+    {
+        var nodes = await _db.GeoNodes.AsNoTracking()
+            .ToDictionaryAsync(x => x.Code, StringComparer.OrdinalIgnoreCase, ct);
+
+        var srcCode = Truncate((req.SourceGeoCode ?? string.Empty).Trim().ToUpperInvariant(), 64);
+        var tgtCode = Truncate((req.TargetGeoCode ?? string.Empty).Trim().ToUpperInvariant(), 64);
+        nodes.TryGetValue(srcCode, out var srcNode);
+        nodes.TryGetValue(tgtCode, out var tgtNode);
+
+        var sector = Truncate(string.IsNullOrWhiteSpace(req.SectorCode)
+            ? "SERVICES"
+            : req.SectorCode.Trim().ToUpperInvariant(), 32);
+
+        var created = new SectorFlowEdge
+        {
+            Year = req.Year,
+            SectorCode = sector,
+            SubIndustryCode = string.IsNullOrWhiteSpace(req.SubIndustryCode) ? null : Truncate(req.SubIndustryCode.Trim().ToUpperInvariant(), 48),
+            SourceGeoCode = srcCode,
+            TargetGeoCode = tgtCode,
+            SourceLat = req.SourceLat ?? srcNode?.Lat ?? 21.0285,
+            SourceLng = req.SourceLng ?? srcNode?.Lng ?? 105.8542,
+            TargetLat = req.TargetLat ?? tgtNode?.Lat ?? 10.7769,
+            TargetLng = req.TargetLng ?? tgtNode?.Lng ?? 106.7009,
+            FlowIntensity = Math.Clamp(req.FlowIntensity, 1, 100),
+            VolumeBillionUsd = Math.Max(0, req.VolumeBillionUsd),
+            GrowthRatePct = req.GrowthRatePct,
+            DirectionLabel = Truncate(string.IsNullOrWhiteSpace(req.DirectionLabel) ? $"{srcNode?.Name ?? srcCode} -> {tgtNode?.Name ?? tgtCode}" : req.DirectionLabel.Trim(), 200),
+            Narrative = Truncate(string.IsNullOrWhiteSpace(req.Narrative) ? $"Hành lang {sector} năm {req.Year}." : req.Narrative.Trim(), 600)
+        };
+
+        _db.SectorFlowEdges.Add(created);
+        await _db.SaveChangesAsync(ct);
+        return created;
+    }
+
+    /// <inheritdoc />
+    public async Task<SectorFlowEdge?> UpdateCorridorAsync(int id, FlowEdgeUpsertRequest req, CancellationToken ct = default)
+    {
+        var entity = await _db.SectorFlowEdges.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (entity == null) return null;
+
+        var nodes = await _db.GeoNodes.AsNoTracking()
+            .ToDictionaryAsync(x => x.Code, StringComparer.OrdinalIgnoreCase, ct);
+
+        var srcCode = Truncate((req.SourceGeoCode ?? entity.SourceGeoCode).Trim().ToUpperInvariant(), 64);
+        var tgtCode = Truncate((req.TargetGeoCode ?? entity.TargetGeoCode).Trim().ToUpperInvariant(), 64);
+        nodes.TryGetValue(srcCode, out var srcNode);
+        nodes.TryGetValue(tgtCode, out var tgtNode);
+
+        entity.Year = req.Year;
+        entity.SectorCode = Truncate(string.IsNullOrWhiteSpace(req.SectorCode) ? entity.SectorCode : req.SectorCode.Trim().ToUpperInvariant(), 32);
+        entity.SubIndustryCode = string.IsNullOrWhiteSpace(req.SubIndustryCode) ? entity.SubIndustryCode : Truncate(req.SubIndustryCode.Trim().ToUpperInvariant(), 48);
+        entity.SourceGeoCode = srcCode;
+        entity.TargetGeoCode = tgtCode;
+        entity.SourceLat = req.SourceLat ?? srcNode?.Lat ?? entity.SourceLat;
+        entity.SourceLng = req.SourceLng ?? srcNode?.Lng ?? entity.SourceLng;
+        entity.TargetLat = req.TargetLat ?? tgtNode?.Lat ?? entity.TargetLat;
+        entity.TargetLng = req.TargetLng ?? tgtNode?.Lng ?? entity.TargetLng;
+        entity.FlowIntensity = Math.Clamp(req.FlowIntensity, 1, 100);
+        entity.VolumeBillionUsd = Math.Max(0, req.VolumeBillionUsd);
+        entity.GrowthRatePct = req.GrowthRatePct;
+        entity.DirectionLabel = Truncate(string.IsNullOrWhiteSpace(req.DirectionLabel) ? $"{srcNode?.Name ?? srcCode} -> {tgtNode?.Name ?? tgtCode}" : req.DirectionLabel.Trim(), 200);
+        entity.Narrative = Truncate(string.IsNullOrWhiteSpace(req.Narrative) ? entity.Narrative : req.Narrative.Trim(), 600);
+
+        await _db.SaveChangesAsync(ct);
+        return entity;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> DeleteCorridorAsync(int id, CancellationToken ct = default)
+    {
+        var entity = await _db.SectorFlowEdges.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (entity == null) return false;
+
+        _db.SectorFlowEdges.Remove(entity);
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
 }

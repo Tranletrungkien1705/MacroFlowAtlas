@@ -12,9 +12,11 @@ public interface IMacroExportService
 {
     Task<byte[]> ExportExcelAsync(CancellationToken ct = default);
     Task<byte[]> ExportPdfAsync(CancellationToken ct = default);
+    Task<byte[]> ExportScenarioExcelAsync(MacroShockRequest? shock = null, CancellationToken ct = default);
+    Task<byte[]> ExportExecutiveBriefPdfAsync(MacroShockRequest? shock = null, CancellationToken ct = default);
 }
 
-public sealed class MacroExportService(AppDbContext db) : IMacroExportService
+public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realtimeState = null) : IMacroExportService
 {
     private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private const string TealHex = "#0F766E";
@@ -27,8 +29,27 @@ public sealed class MacroExportService(AppDbContext db) : IMacroExportService
     }
 
     public async Task<byte[]> ExportExcelAsync(CancellationToken ct = default)
+        => await ExportScenarioExcelAsync(null, ct);
+
+    public async Task<byte[]> ExportScenarioExcelAsync(MacroShockRequest? shock = null, CancellationToken ct = default)
     {
         var data = await LoadSnapshotAsync(ct);
+        var effectiveShock = shock ?? new MacroShockRequest
+        {
+            GeoCode = "VN",
+            Year = 2026,
+            UsdVndChangePct = 5.0,
+            CnyVndChangePct = 3.0,
+            FreightSpikePct = 30.0,
+            TariffShockPct = 15.0,
+            OilPriceChangePct = 8.0,
+            InterestRateBps = 50
+        };
+        var simulator = new MacroScenarioSimulatorService(db);
+        var simResult = await simulator.SimulateAsync(effectiveShock, ct);
+        var watchlist = new MacroWatchlistService(db, realtimeState);
+        var evalReport = await watchlist.EvaluateAllRulesAsync(ct);
+        var products = await db.EconomicProducts.AsNoTracking().OrderByDescending(p => p.Cagr2026To2036Pct).ToListAsync(ct);
 
         using var wb = new XLWorkbook();
 
@@ -143,14 +164,84 @@ public sealed class MacroExportService(AppDbContext db) : IMacroExportService
         }
         StyleDataRows(wsGeo, data.GeoItems.Count, 11);
 
+        // Sheet 6: Sản phẩm & Mã HS (Commodity / Value Chain Master)
+        var wsProd = wb.Worksheets.Add("Sản phẩm & Mã HS");
+        WriteHeaderRow(wsProd,
+            new[] { "Mã SP", "Tên sản phẩm", "HS Code", "Ngành", "Quy mô ($B)", "Biên LN (%)", "CAGR 26-36 (%)", "Khuyến nghị", "Trung tâm XK", "Thị trường NK" },
+            new double[] { 18, 34, 14, 16, 14, 14, 15, 22, 24, 24 });
+        for (var i = 0; i < products.Count; i++)
+        {
+            var p = products[i];
+            var row = i + 2;
+            wsProd.Cell(row, 1).Value = p.Code;
+            wsProd.Cell(row, 2).Value = p.NameVi;
+            wsProd.Cell(row, 3).Value = string.IsNullOrWhiteSpace(p.HsCode) ? "Dịch vụ" : p.HsCode;
+            wsProd.Cell(row, 4).Value = p.SectorCode;
+            wsProd.Cell(row, 5).Value = Math.Round(p.MarketSizeUsdBn, 1);
+            wsProd.Cell(row, 6).Value = Math.Round(p.GrossMarginPct, 1);
+            wsProd.Cell(row, 7).Value = Math.Round(p.Cagr2026To2036Pct, 1);
+            wsProd.Cell(row, 8).Value = p.InvestmentVerdict;
+            wsProd.Cell(row, 9).Value = p.ExportHub;
+            wsProd.Cell(row, 10).Value = p.ImportHub;
+        }
+        StyleDataRows(wsProd, products.Count, 10);
+
+        // Sheet 7: Watchlist & Mô phỏng Sốc Vĩ mô
+        var wsShock = wb.Worksheets.Add("Watchlist & Sốc Vĩ mô");
+        WriteHeaderRow(wsShock,
+            new[] { "Nhóm", "Mã / Ngành", "Chỉ tiêu / Quy tắc", "Giá trị Gốc / Ngưỡng", "Sau Sốc / Đo thực tế", "Chênh lệch / Trạng thái", "Kênh truyền dẫn / Khuyến nghị" },
+            new double[] { 16, 18, 34, 18, 18, 22, 54 });
+        var sr = 2;
+        foreach (var sec in simResult.ImpactedSectors)
+        {
+            wsShock.Cell(sr, 1).Value = $"Sốc {simResult.GeoCode} ({simResult.Year})";
+            wsShock.Cell(sr, 2).Value = sec.SectorCode;
+            wsShock.Cell(sr, 3).Value = sec.SectorName;
+            wsShock.Cell(sr, 4).Value = $"{sec.BaselineGrowthPct:F2}% ({sec.BaselineGdpUsdBn:N1}$B)";
+            wsShock.Cell(sr, 5).Value = $"{sec.SimulatedGrowthPct:F2}% ({sec.SimulatedGdpUsdBn:N1}$B)";
+            wsShock.Cell(sr, 6).Value = $"{sec.GrowthDeltaPct:+0.00;-0.00;0.00}đ% · {sec.ImpactVerdict}";
+            wsShock.Cell(sr, 7).Value = sec.TransmissionChannel;
+            sr++;
+        }
+        foreach (var ev in evalReport.Evaluations)
+        {
+            wsShock.Cell(sr, 1).Value = "Watchlist";
+            wsShock.Cell(sr, 2).Value = ev.AssetOrMetricCode;
+            wsShock.Cell(sr, 3).Value = ev.RuleName;
+            wsShock.Cell(sr, 4).Value = $"{ev.Comparator} {ev.ThresholdValue:N2} {ev.Unit}";
+            wsShock.Cell(sr, 5).Value = $"{ev.MeasuredValue:N2} {ev.Unit}";
+            wsShock.Cell(sr, 6).Value = ev.Triggered ? $"VƯỢT NGƯỠNG ({ev.Severity})" : "Trong ngưỡng";
+            wsShock.Cell(sr, 7).Value = ev.Message;
+            sr++;
+        }
+        StyleDataRows(wsShock, Math.Max(0, sr - 2), 7);
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
     }
 
     public async Task<byte[]> ExportPdfAsync(CancellationToken ct = default)
+        => await ExportExecutiveBriefPdfAsync(null, ct);
+
+    public async Task<byte[]> ExportExecutiveBriefPdfAsync(MacroShockRequest? shock = null, CancellationToken ct = default)
     {
         var data = await LoadSnapshotAsync(ct);
+        var effectiveShock = shock ?? new MacroShockRequest
+        {
+            GeoCode = "VN",
+            Year = 2026,
+            UsdVndChangePct = 5.0,
+            CnyVndChangePct = 3.0,
+            FreightSpikePct = 30.0,
+            TariffShockPct = 15.0,
+            OilPriceChangePct = 8.0,
+            InterestRateBps = 50
+        };
+        var simulator = new MacroScenarioSimulatorService(db);
+        var simResult = await simulator.SimulateAsync(effectiveShock, ct);
+        var watchlist = new MacroWatchlistService(db, realtimeState);
+        var evalReport = await watchlist.EvaluateAllRulesAsync(ct);
 
         var countryCount = data.GeoItems.Count(x => x.Node.Level == 1);
         var regionCount = data.GeoItems.Count(x => x.Node.Level == 0);
@@ -315,6 +406,57 @@ public sealed class MacroExportService(AppDbContext db) : IMacroExportService
                             PdfCell(table, g.Node.CurrencyCode);
                             PdfCell(table, g.Gdp2026UsdBn.ToString("N1"));
                             PdfCell(table, $"{g.AvgGrowth2026Pct:F2}%");
+                        }
+                    });
+
+                    // 5. Executive Macro Brief: Stress Test Sốc Vĩ mô & Cảnh báo Watchlist
+                    col.Item().Text($"5. Executive Brief: Sốc Vĩ mô ({simResult.GeoCode} {simResult.Year} · Shock Index {simResult.ShockSeverityScore}/100)")
+                        .FontSize(11).Bold().FontColor(TealHex);
+                    col.Item().Border(0.75f).BorderColor(BorderHex).Background(TealLightHex).Padding(7)
+                        .Text(simResult.SummaryNarrativeVi).FontSize(8.2f);
+                    col.Item().Table(table =>
+                    {
+                        table.ColumnsDefinition(c =>
+                        {
+                            c.RelativeColumn(2.1f);
+                            c.ConstantColumn(58);
+                            c.ConstantColumn(58);
+                            c.ConstantColumn(60);
+                            c.ConstantColumn(68);
+                            c.ConstantColumn(72);
+                        });
+                        PdfTableHeader(table, new[] { "Ngành bị tác động", "Gốc (%)", "Sau Sốc", "Chênh (%)", "GDP Sốc ($B)", "Đánh giá" });
+                        foreach (var sec in simResult.ImpactedSectors)
+                        {
+                            PdfCell(table, sec.SectorName);
+                            PdfCell(table, $"{sec.BaselineGrowthPct:F2}%");
+                            PdfCell(table, $"{sec.SimulatedGrowthPct:F2}%");
+                            PdfCell(table, $"{sec.GrowthDeltaPct:+0.00;-0.00;0.00}%");
+                            PdfCell(table, $"{sec.SimulatedGdpUsdBn:N1}");
+                            PdfCell(table, sec.ImpactVerdict);
+                        }
+                    });
+
+                    col.Item().Text($"6. Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cước Biển ({evalReport.TriggeredCount} đang kích hoạt)")
+                        .FontSize(11).Bold().FontColor(TealHex);
+                    col.Item().Table(table =>
+                    {
+                        table.ColumnsDefinition(c =>
+                        {
+                            c.ConstantColumn(80);
+                            c.RelativeColumn(2f);
+                            c.ConstantColumn(82);
+                            c.ConstantColumn(82);
+                            c.RelativeColumn(1.4f);
+                        });
+                        PdfTableHeader(table, new[] { "Chỉ báo", "Quy tắc Watchlist", "Đo hiện tại", "Ngưỡng", "Tình trạng" });
+                        foreach (var ev in evalReport.Evaluations.Take(10))
+                        {
+                            PdfCell(table, ev.AssetOrMetricCode);
+                            PdfCell(table, ev.RuleName);
+                            PdfCell(table, $"{ev.MeasuredValue:N2} {ev.Unit}");
+                            PdfCell(table, $"{ev.Comparator} {ev.ThresholdValue:N2}");
+                            PdfCell(table, ev.Triggered ? $"CẢNH BÁO ({ev.Severity})" : "Bình thường");
                         }
                     });
                 });

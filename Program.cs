@@ -29,6 +29,8 @@ builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddScoped<IIndustryLifecycleService, IndustryLifecycleService>();
 builder.Services.AddScoped<IYearlyStructuralShiftService, YearlyStructuralShiftService>();
 builder.Services.AddScoped<IMacroExportService, MacroExportService>();
+builder.Services.AddScoped<MacroScenarioSimulatorService>();
+builder.Services.AddScoped<MacroWatchlistService>();
 builder.Services.AddSingleton<AdminAtlasService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();
@@ -188,6 +190,14 @@ app.UseStaticFiles();
 
 app.MapControllers();
 app.MapHub<MacroLiveHub>("/hubs/macro-live");
+app.MapGet("/healthz", (DatabaseSeedState state) => Results.Ok(new
+{
+    status = "healthy",
+    service = "MacroFlowAtlas",
+    seedReady = state.IsReady,
+    seedError = state.LastError,
+    timestampUtc = DateTime.UtcNow
+})).AllowAnonymous();
 app.MapFallbackToFile("index.html");
 
 app.Run();

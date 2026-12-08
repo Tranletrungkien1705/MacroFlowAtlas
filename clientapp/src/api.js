@@ -23,7 +23,9 @@ async function requestJson(url, options = {}) {
     }
     throw new Error(`HTTP ${resp.status}: ${detail}`);
   }
-  return resp.json();
+  if (resp.status === 204) return null;
+  const text = await resp.text();
+  return text ? JSON.parse(text) : null;
 }
 
 /** Lấy danh sách nút địa lý theo cấp hành chính hoặc mã cha. */
@@ -282,4 +284,109 @@ export async function downloadMacroExport(endpoint, fallbackName) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Thêm mới sản phẩm kinh tế (Master CRUD). */
+export function createProduct(payload) {
+  return requestJson('/products', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Cập nhật sản phẩm kinh tế theo mã Code (Master CRUD). */
+export function updateProduct(code, payload) {
+  return requestJson(`/products/${encodeURIComponent(code)}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+/** Xóa sản phẩm kinh tế theo mã Code (Master CRUD). */
+export function deleteProduct(code) {
+  return requestJson(`/products/${encodeURIComponent(code)}`, { method: 'DELETE' });
+}
+
+/** Danh sách Hành lang dòng vốn phân trang chuẩn 15 / 25 / 50 (Master Corridors). */
+export function fetchCorridorsPaged({ year = '', sector = 'ALL', q = '', page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (year !== '' && year !== null && year !== undefined) params.set('year', String(year));
+  if (sector && sector !== 'ALL') params.set('sector', sector);
+  if (q && q.trim()) params.set('q', q.trim());
+  return requestJson(`/flows/corridors?${params.toString()}`);
+}
+
+export function createCorridor(payload) {
+  return requestJson('/flows', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateCorridor(id, payload) {
+  return requestJson(`/flows/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function deleteCorridor(id) {
+  return requestJson(`/flows/${id}`, { method: 'DELETE' });
+}
+
+/** Simulator Cú sốc Vĩ mô Tương tác. */
+export function fetchShockPresets() {
+  return requestJson('/simulator/presets');
+}
+
+export function runShockSimulation(payload) {
+  return requestJson('/simulator/shock', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Watchlist Tỷ giá / Hàng hóa / Cước & Cảnh báo ngưỡng. */
+export function fetchWatchlistTelemetry() {
+  return requestJson('/watchlist/telemetry');
+}
+
+export function fetchWatchlistRules({ q = '', category = 'ALL', page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (category && category !== 'ALL') params.set('category', category);
+  if (q && q.trim()) params.set('q', q.trim());
+  return requestJson(`/watchlist/rules?${params.toString()}`);
+}
+
+export function createWatchlistRule(payload) {
+  return requestJson('/watchlist/rules', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateWatchlistRule(id, payload) {
+  return requestJson(`/watchlist/rules/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function toggleWatchlistRule(id) {
+  return requestJson(`/watchlist/rules/${id}/toggle`, { method: 'POST' });
+}
+
+export function deleteWatchlistRule(id) {
+  return requestJson(`/watchlist/rules/${id}`, { method: 'DELETE' });
+}
+
+export function evaluateWatchlist() {
+  return requestJson('/watchlist/evaluate', { method: 'POST' });
+}
+
+export function fetchWatchlistAlerts({ page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return requestJson(`/watchlist/alerts?${params.toString()}`);
+}
+
+export function acknowledgeWatchlistAlert(id) {
+  return requestJson(`/watchlist/alerts/${id}/ack`, { method: 'POST' });
+}
+
+/** Tải Executive Macro Brief PDF hoặc Multi-Sheet Excel kèm tham số kịch bản Sốc. */
+export function downloadScenarioExport(kind, shockParams) {
+  const params = new URLSearchParams({
+    geoCode: shockParams?.geoCode || 'VN',
+    year: String(shockParams?.year ?? 2026),
+    usdVndPct: String(shockParams?.usdVndChangePct ?? 5),
+    cnyVndPct: String(shockParams?.cnyVndChangePct ?? 3),
+    freightPct: String(shockParams?.freightSpikePct ?? 30),
+    tariffPct: String(shockParams?.tariffShockPct ?? 15),
+    oilPct: String(shockParams?.oilPriceChangePct ?? 8),
+    rateBps: String(shockParams?.interestRateBps ?? 50)
+  });
+  const ext = kind === 'pdf' ? 'executive-brief.pdf' : 'scenario-brief.xlsx';
+  const fallback = kind === 'pdf'
+    ? `executive-macro-brief-${(shockParams?.geoCode || 'vn').toLowerCase()}.pdf`
+    : `macro-scenario-brief-${(shockParams?.geoCode || 'vn').toLowerCase()}.xlsx`;
+  return downloadMacroExport(`${ext}?${params.toString()}`, fallback);
 }

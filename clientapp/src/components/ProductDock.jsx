@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { createProduct, deleteProduct, updateProduct } from '../api';
+import PaginationBar from './PaginationBar';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 
 const VERDICT_OPTIONS = [
@@ -24,8 +27,8 @@ export function getVerdictStyle(verdict) {
 }
 
 /**
- * Thanh dock bên trái (310px, mở mặc định trên desktop) hiển thị danh mục 64+ sản phẩm & chuỗi giá trị
- * kết hợp bộ lọc Ngành / Phân ngành / Khuyến nghị đầu tư theo phong cách Bloomberg/OEC.
+ * Thanh dock bên trái (310px, mở mặc định trên desktop) hiển thị danh mục sản phẩm & chuỗi giá trị
+ * với phân trang chuẩn 15/25/50 + CRUD Master Thêm/Sửa/Xóa trực tiếp xuống DB.
  */
 export default function ProductDock({
   isOpen,
@@ -41,14 +44,90 @@ export default function ProductDock({
   activeSubIndustry,
   onSelectSector,
   onSelectSubIndustry,
-  flowCount
+  flowCount,
+  onProductsChanged
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [editingProd, setEditingProd] = useState(null);
+  const [crudMsg, setCrudMsg] = useState('');
+  const [saving, setSaving] = useState(false);
+
   const items = productsCatalog?.items || [];
   const totalCatalog = productsCatalog?.catalogTotalCount || items.length;
   const filteredSubs =
     activeSector === 'ALL'
       ? subIndustries
       : subIndustries.filter((s) => s.sectorCode === activeSector);
+
+  useEffect(() => {
+    setPage(1);
+  }, [items.length, activeSector, productFilters.q, productFilters.verdict]);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const openCreateForm = () => {
+    setCrudMsg('');
+    setEditingProd({
+      isNew: true,
+      code: `SP-${Date.now().toString().slice(-4)}`,
+      nameVi: '',
+      nameEn: '',
+      hsCode: '',
+      sectorCode: activeSector !== 'ALL' ? activeSector : sectors[0]?.code || 'SCIENCE',
+      subIndustryCode: filteredSubs[0]?.code || subIndustries[0]?.code || 'SEMICONDUCTOR',
+      eraTag: 'Hiện đại 2026',
+      primaryRegions: 'VN,WORLD',
+      exportHub: 'Việt Nam',
+      importHub: 'Hoa Kỳ / EU',
+      marketSizeUsdBn: 28,
+      grossMarginPct: 30,
+      cagr2026To2036Pct: 16,
+      replacesProduct: '',
+      nextGenReplacement: '',
+      valueChainSummary: '',
+      actionableOpportunityVi: 'Khai thác lợi thế RVC FTA & xuất khẩu trực tiếp biên cao.',
+      investmentVerdict: 'TÍCH LŨY',
+      evidenceUrl: 'https://www.worldbank.org/en/country/vietnam',
+      summaryVi: 'Sản phẩm chiến lược mới bổ sung vào chuỗi giá trị 2026–2036.'
+    });
+  };
+
+  const handleSaveProduct = async (e) => {
+    e.preventDefault();
+    if (!editingProd) return;
+    setSaving(true);
+    setCrudMsg('');
+    try {
+      if (editingProd.isNew) {
+        await createProduct(editingProd);
+        setCrudMsg(`Đã thêm SP ${editingProd.code}`);
+      } else {
+        await updateProduct(editingProd.code, editingProd);
+        setCrudMsg(`Đã cập nhật ${editingProd.code}`);
+      }
+      setEditingProd(null);
+      if (onProductsChanged) await onProductsChanged();
+    } catch (err) {
+      setCrudMsg(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteProd = async (p, evt) => {
+    evt.stopPropagation();
+    try {
+      await deleteProduct(p.code);
+      if (selectedProduct?.code === p.code) onSelectProduct(null);
+      setCrudMsg(`Đã xóa ${p.code}`);
+      if (onProductsChanged) await onProductsChanged();
+    } catch (err) {
+      setCrudMsg(err.message);
+    }
+  };
 
   return (
     <>
@@ -79,15 +158,27 @@ export default function ProductDock({
               Quy mô lọc: <strong>${(productsCatalog?.totalMarketSizeUsdBn ?? 0).toLocaleString('en-US')}B</strong> · {flowCount} luồng
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="product-dock-close-btn"
-            className="icon-close-btn"
-            title="Thu gọn bảng Sản phẩm"
-            onClick={onToggleOpen}
-          >
-            ◀
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <button
+              type="button"
+              data-testid="product-add-btn"
+              className="crumb-btn"
+              style={{ fontSize: 10, padding: '3px 7px', color: '#4ade80', borderColor: 'rgba(74,222,128,0.45)' }}
+              onClick={openCreateForm}
+              title="Thêm mới Sản phẩm / Hàng hóa Master"
+            >
+              + Thêm SP
+            </button>
+            <button
+              type="button"
+              data-testid="product-dock-close-btn"
+              className="icon-close-btn"
+              title="Thu gọn bảng Sản phẩm"
+              onClick={onToggleOpen}
+            >
+              ◀
+            </button>
+          </div>
         </div>
 
         <div className="dock-controls">
@@ -184,7 +275,92 @@ export default function ProductDock({
               </button>
             </div>
           )}
+
+          {crudMsg && <div style={{ fontSize: 10.5, color: '#6ee7b7', marginTop: 2 }}>{crudMsg}</div>}
         </div>
+
+        {editingProd && (
+          <form
+            data-testid="product-crud-form"
+            onSubmit={handleSaveProduct}
+            style={{
+              margin: '0 10px 8px',
+              padding: 8,
+              borderRadius: 9,
+              background: 'rgba(15,23,42,0.95)',
+              border: '1px solid rgba(56,189,248,0.45)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 5,
+              flexShrink: 0
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8' }}>
+              {editingProd.isNew ? 'Thêm Sản phẩm Master' : `Sửa SP: ${editingProd.code}`}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+              <input
+                required
+                disabled={!editingProd.isNew}
+                className="atlas-input"
+                style={{ fontSize: 10.5, padding: 4 }}
+                placeholder="Mã SP"
+                value={editingProd.code}
+                onChange={(e) => setEditingProd({ ...editingProd, code: e.target.value.toUpperCase() })}
+              />
+              <input
+                className="atlas-input"
+                style={{ fontSize: 10.5, padding: 4 }}
+                placeholder="HS Code"
+                value={editingProd.hsCode}
+                onChange={(e) => setEditingProd({ ...editingProd, hsCode: e.target.value })}
+              />
+            </div>
+            <input
+              required
+              className="atlas-input"
+              style={{ fontSize: 10.5, padding: 4 }}
+              placeholder="Tên sản phẩm (Tiếng Việt)..."
+              value={editingProd.nameVi}
+              onChange={(e) => setEditingProd({ ...editingProd, nameVi: e.target.value })}
+            />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+              <input
+                type="number"
+                step="0.1"
+                className="atlas-input"
+                style={{ fontSize: 10, padding: 4 }}
+                title="Quy mô $B"
+                value={editingProd.marketSizeUsdBn}
+                onChange={(e) => setEditingProd({ ...editingProd, marketSizeUsdBn: Number(e.target.value) })}
+              />
+              <input
+                type="number"
+                step="0.1"
+                className="atlas-input"
+                style={{ fontSize: 10, padding: 4 }}
+                title="Biên LN %"
+                value={editingProd.grossMarginPct}
+                onChange={(e) => setEditingProd({ ...editingProd, grossMarginPct: Number(e.target.value) })}
+              />
+              <input
+                type="number"
+                step="0.1"
+                className="atlas-input"
+                style={{ fontSize: 10, padding: 4 }}
+                title="CAGR %"
+                value={editingProd.cagr2026To2036Pct}
+                onChange={(e) => setEditingProd({ ...editingProd, cagr2026To2036Pct: Number(e.target.value) })}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 5 }}>
+              <button type="button" className="crumb-btn" onClick={() => setEditingProd(null)}>Hủy</button>
+              <button type="submit" disabled={saving} className="pill-btn primary" style={{ fontSize: 10.5, padding: '4px 9px' }}>
+                {saving ? 'Đang lưu...' : 'Lưu DB'}
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="dock-list" data-testid="product-cards-list">
           {items.length === 0 && (
@@ -193,19 +369,21 @@ export default function ProductDock({
             </div>
           )}
 
-          {items.map((p) => {
+          {pagedItems.map((p) => {
             const secColor = SECTOR_COLORS[p.sectorCode] || '#38bdf8';
             const vStyle = getVerdictStyle(p.investmentVerdict);
             const isSelected = selectedProduct?.code === p.code;
 
             return (
-              <button
+              <div
                 key={p.code}
-                type="button"
+                role="button"
+                tabIndex={0}
                 data-testid={`product-card-${p.code}`}
                 className={`product-card ${isSelected ? 'selected' : ''}`}
                 style={{ '--prod-color': secColor }}
                 onClick={() => onSelectProduct(p)}
+                onKeyDown={(e) => e.key === 'Enter' && onSelectProduct(p)}
               >
                 <div className="product-card-top">
                   <span className="product-sector-tag">
@@ -213,12 +391,35 @@ export default function ProductDock({
                     <span>{p.sectorCode}</span>
                     {p.hsCode && <span className="hs-code-pill">HS {p.hsCode}</span>}
                   </span>
-                  <span
-                    className="verdict-pill"
-                    style={{ background: vStyle.bg, borderColor: vStyle.border, color: vStyle.color }}
-                  >
-                    {p.investmentVerdict}
-                  </span>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span
+                      className="verdict-pill"
+                      style={{ background: vStyle.bg, borderColor: vStyle.border, color: vStyle.color }}
+                    >
+                      {p.investmentVerdict}
+                    </span>
+                    <button
+                      type="button"
+                      className="crumb-btn"
+                      style={{ padding: '1px 4px', fontSize: 9.5 }}
+                      title="Sửa SP"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProd({ ...p, isNew: false });
+                      }}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      className="crumb-btn"
+                      style={{ padding: '1px 4px', fontSize: 9.5, color: '#fda4af' }}
+                      title="Xóa SP"
+                      onClick={(e) => handleDeleteProd(p, e)}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
 
                 <div className="product-card-name">{p.nameVi}</div>
@@ -244,9 +445,21 @@ export default function ProductDock({
                   <br />
                   <span style={{ color: '#c084fc' }}>Tương lai:</span> {p.nextGenReplacement}
                 </div>
-              </button>
+              </div>
             );
           })}
+        </div>
+
+        <div style={{ padding: '0 8px 6px', flexShrink: 0 }}>
+          <PaginationBar
+            compact
+            page={safePage}
+            pageSize={pageSize}
+            totalCount={items.length}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            unit="SP"
+          />
         </div>
       </aside>
     </>

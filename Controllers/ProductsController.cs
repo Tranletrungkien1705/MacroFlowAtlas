@@ -1,4 +1,5 @@
 using MacroFlowAtlas.Interfaces;
+using MacroFlowAtlas.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -52,5 +53,51 @@ public class ProductsController : ControllerBase
         }
 
         return Ok(item);
+    }
+
+    /// <summary>Tạo mới sản phẩm / hàng hóa kinh tế (Master CRUD).</summary>
+    [HttpPost]
+    public async Task<IActionResult> CreateProduct([FromBody] UpsertEconomicProductRequest request, CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        try
+        {
+            var created = await _productService.CreateProductAsync(request, ct);
+            return CreatedAtAction(nameof(GetByCode), new { code = created.Code }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Cập nhật sản phẩm / hàng hóa theo mã Code (Master CRUD).</summary>
+    [HttpPut("{code}")]
+    public async Task<IActionResult> UpdateProduct(string code, [FromBody] UpsertEconomicProductRequest request, CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        try
+        {
+            var updated = await _productService.UpdateProductAsync(code, request, ct);
+            if (updated == null) return NotFound(new { message = $"Không tìm thấy sản phẩm '{code}'." });
+            return Ok(updated);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Xóa sản phẩm / hàng hóa theo mã Code (Master CRUD).</summary>
+    [HttpDelete("{code}")]
+    public async Task<IActionResult> DeleteProduct(string code, CancellationToken ct = default)
+    {
+        var deleted = await _productService.DeleteProductAsync(code, ct);
+        if (!deleted) return NotFound(new { message = $"Không tìm thấy sản phẩm '{code}'." });
+        return NoContent();
     }
 }

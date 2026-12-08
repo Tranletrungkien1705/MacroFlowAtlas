@@ -6,6 +6,9 @@ import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
 import YearlyShiftPanel from './YearlyShiftPanel';
 import AdminAtlasPanel from './AdminAtlasPanel';
+import PaginationBar from './PaginationBar';
+import ShockSimulatorPanel from './ShockSimulatorPanel';
+import { CorridorsPanel, WatchlistPanel } from './WatchlistCorridorsPanel';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
@@ -34,6 +37,9 @@ const TIME_PRESETS = [
 
 const DRAWER_TABS = [
   { id: 'lifecycle', label: 'Chu kỳ & Chuyển đổi' },
+  { id: 'shock-sim', label: '⚡ Sốc Vĩ mô' },
+  { id: 'watchlist', label: '🔔 Watchlist' },
+  { id: 'corridors', label: '🌐 Hành lang' },
   { id: 'yearly-shift', label: 'Dự báo 26–36' },
   { id: 'admin-atlas', label: 'Xã/Phường & Vốn' },
   { id: 'country', label: 'Chi tiết QG' },
@@ -240,10 +246,13 @@ export default function IntelligenceDrawer({
   onScenarioChange,
   onFocusAdminTarget,
   onClearAdminTarget,
-  onOpenYearlyShiftForTarget
+  onOpenYearlyShiftForTarget,
+  onCorridorsChanged
 }) {
   const [subFilterQuery, setSubFilterQuery] = useState('');
   const [subSectorFilter, setSubSectorFilter] = useState('ALL');
+  const [countrySubPage, setCountrySubPage] = useState(1);
+  const [countrySubSize, setCountrySubSize] = useState(15);
   const [flowForm, setFlowForm] = useState({
     sourceGeoCode: 'VN-HN',
     targetGeoCode: 'VN-HN-CG-DV',
@@ -280,6 +289,16 @@ export default function IntelligenceDrawer({
   const [screenerMinMargin, setScreenerMinMargin] = useState(20);
   const [screenerSector, setScreenerSector] = useState('ALL');
   const [screenerVerdict, setScreenerVerdict] = useState('ALL');
+  const [screenerPage, setScreenerPage] = useState(1);
+  const [screenerPageSize, setScreenerPageSize] = useState(15);
+
+  useEffect(() => {
+    setScreenerPage(1);
+  }, [screenerMinCagr, screenerMinMargin, screenerSector, screenerVerdict, allProducts.length]);
+
+  useEffect(() => {
+    setCountrySubPage(1);
+  }, [subFilterQuery, subSectorFilter, selectedGeo?.code]);
 
   useEffect(() => {
     if (activeTab !== 'compare') return;
@@ -481,6 +500,15 @@ export default function IntelligenceDrawer({
   const countryOutbound = regionIndustries?.outboundFlows || [];
   const countryInbound = regionIndustries?.inboundFlows || [];
 
+  const pagedCountrySubs = countrySubs.slice(
+    (Math.min(countrySubPage, Math.max(1, Math.ceil(countrySubs.length / countrySubSize))) - 1) * countrySubSize,
+    Math.min(countrySubPage, Math.max(1, Math.ceil(countrySubs.length / countrySubSize))) * countrySubSize
+  );
+  const pagedScreenerProducts = screenerProducts.slice(
+    (Math.min(screenerPage, Math.max(1, Math.ceil(screenerProducts.length / screenerPageSize))) - 1) * screenerPageSize,
+    Math.min(screenerPage, Math.max(1, Math.ceil(screenerProducts.length / screenerPageSize))) * screenerPageSize
+  );
+
   const getNodeLabel = (code) => {
     const found = allNodes.find((n) => n.code?.toUpperCase() === code?.toUpperCase());
     return found?.name || code;
@@ -563,6 +591,16 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
+          {activeTab === 'shock-sim' && (
+            <ShockSimulatorPanel selectedGeoCode={selectedGeo?.code || 'VN'} year={year} />
+          )}
+
+          {activeTab === 'watchlist' && <WatchlistPanel />}
+
+          {activeTab === 'corridors' && (
+            <CorridorsPanel sectors={sectors} year={year} onCorridorsChanged={onCorridorsChanged} />
+          )}
+
           {/* TAB MẶC ĐỊNH: CHU KỲ 4 GIAI ĐOẠN, TỶ LỆ CHUYỂN ĐỔI & SANKEY */}
           {activeTab === 'lifecycle' && (
             <>
@@ -886,8 +924,8 @@ export default function IntelligenceDrawer({
                     ))}
                   </select>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
-                  {countrySubs.map((sub) => {
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {pagedCountrySubs.map((sub) => {
                     const st = getStatusPillStyle(sub.statusLabel);
                     return (
                       <div
@@ -925,6 +963,15 @@ export default function IntelligenceDrawer({
                     );
                   })}
                 </div>
+                <PaginationBar
+                  compact
+                  page={countrySubPage}
+                  pageSize={countrySubSize}
+                  totalCount={countrySubs.length}
+                  onPageChange={setCountrySubPage}
+                  onPageSizeChange={setCountrySubSize}
+                  unit="ngành con"
+                />
               </div>
 
               {/* Luồng Dịch chuyển Ngành nghề của quốc gia này */}
@@ -1737,7 +1784,7 @@ export default function IntelligenceDrawer({
                     </tr>
                   </thead>
                   <tbody>
-                    {screenerProducts.slice(0, 20).map((p) => (
+                    {pagedScreenerProducts.map((p) => (
                       <tr
                         key={p.code}
                         style={{ cursor: 'pointer' }}
@@ -1751,6 +1798,15 @@ export default function IntelligenceDrawer({
                     ))}
                   </tbody>
                 </table>
+                <PaginationBar
+                  compact
+                  page={screenerPage}
+                  pageSize={screenerPageSize}
+                  totalCount={screenerProducts.length}
+                  onPageChange={setScreenerPage}
+                  onPageSizeChange={setScreenerPageSize}
+                  unit="SP"
+                />
               </div>
             </>
           )}

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import PaginationBar from './PaginationBar';
 import SankeyConversionChart from './SankeyConversionChart';
 
 /**
@@ -18,6 +19,8 @@ export default function LifecycleMatrixModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('conversionRatePct'); // conversionRatePct | capitalShiftedUsdBn | topRisingGrowthPct | geoName
   const [sortDir, setSortDir] = useState('desc');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -42,6 +45,14 @@ export default function LifecycleMatrixModal({
       return sortDir === 'asc' ? va - vb : vb - va;
     });
   }, [summaries, searchQuery, sortBy, sortDir]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, sortBy, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   if (!isOpen) return null;
 
@@ -181,7 +192,7 @@ export default function LifecycleMatrixModal({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRows.map((row) => {
+                  {pagedRows.map((row) => {
                     const isActive = (activeLifecycle?.geoCode || selectedGeoCode)?.toUpperCase() === row.geoCode?.toUpperCase();
                     return (
                       <tr
@@ -243,6 +254,14 @@ export default function LifecycleMatrixModal({
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalCount={filteredRows.length}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              unit="quốc gia"
+            />
           </div>
         </div>
       </div>

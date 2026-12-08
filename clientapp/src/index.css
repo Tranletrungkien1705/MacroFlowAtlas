@@ -1944,23 +1944,30 @@ html, body, #root {
   }
 }
 
+.mini-stat-box {
+  background: rgba(6, 11, 20, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
 @media (max-width: 1520px) {
   .top-hud {
     padding: 0 9px;
-    gap: 7px;
-  }
-  .topbar-left {
-    gap: 7px;
-  }
-  .topbar-right {
     gap: 6px;
   }
+  .topbar-left {
+    gap: 6px;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
   .pill-btn {
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 4px 7px;
+    font-size: 10.5px;
   }
   .basemap-btn {
     padding: 4px 6px;
-    font-size: 10.5px;
+    font-size: 10px;
   }
 }

@@ -585,4 +585,115 @@ public static partial class MacroSeeder
             EvidenceUrl = "https://www.who.int/health-topics/digital-health"
         }
     };
+
+    private static async Task SeedWatchlistRulesAsync(AppDbContext db)
+    {
+        if (await db.MacroWatchAlertRules.AnyAsync())
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        db.MacroWatchAlertRules.AddRange(
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-FX-USDVND",
+                RuleName = "USD/VND Vượt Ngưỡng Phòng Hộ Nhập Khẩu",
+                AssetOrMetricCode = "USD/VND",
+                Category = "FX",
+                Comparator = "GT",
+                ThresholdValue = 25600,
+                Unit = "VND",
+                Severity = "Warning",
+                IsEnabled = true,
+                Notes = "Cảnh báo áp lực chi phí nhập khẩu linh kiện, máy móc & thanh toán USD.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-FX-CNYVND",
+                RuleName = "CNY/VND Tăng Mạnh (Giá Vốn Nguồn Hàng 1688)",
+                AssetOrMetricCode = "CNY/VND",
+                Category = "FX",
+                Comparator = "GT",
+                ThresholdValue = 3500,
+                Unit = "VND",
+                Severity = "Critical",
+                IsEnabled = true,
+                Notes = "Kích hoạt kiểm tra giá vốn Dropship & chốt tỷ giá thanh toán RMB.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-OIL-BRENT",
+                RuleName = "Dầu Brent Vượt Ngưỡng Lạm Phát Năng Lượng",
+                AssetOrMetricCode = "BRENT_OIL",
+                Category = "Commodity",
+                Comparator = "GT",
+                ThresholdValue = 82,
+                Unit = "USD/thùng",
+                Severity = "Warning",
+                IsEnabled = true,
+                Notes = "Tác động trực tiếp chi phí vận tải nội địa, nhựa, phân bón & điện.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-GOLD-XAU",
+                RuleName = "Vàng Thế Giới (XAU) Kịch Trần Trú Ẩn Vĩ Mô",
+                AssetOrMetricCode = "GOLD_XAU",
+                Category = "Commodity",
+                Comparator = "GTE",
+                ThresholdValue = 2650,
+                Unit = "USD/oz",
+                Severity = "Info",
+                IsEnabled = true,
+                Notes = "Chỉ báo tâm lý phòng thủ toàn cầu & kỳ vọng nới lỏng tiền tệ.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-FREIGHT-TEU",
+                RuleName = "Cước Container Đường Biển (FEU) Biến Động Mạnh",
+                AssetOrMetricCode = "FREIGHT_TEU",
+                Category = "Freight",
+                Comparator = "GT",
+                ThresholdValue = 3000,
+                Unit = "USD/FEU",
+                Severity = "Critical",
+                IsEnabled = true,
+                Notes = "Cảnh báo tắc nghẽn Biển Đỏ / kênh Suez & siết biên xuất khẩu.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-VN-SRV-GR",
+                RuleName = "Tăng Trưởng Ngành Dịch Vụ VN Dưới Mục Tiêu",
+                AssetOrMetricCode = "VN_SERVICES_GROWTH",
+                Category = "Macro",
+                Comparator = "LT",
+                ThresholdValue = 6.0,
+                Unit = "% YoY",
+                Severity = "Warning",
+                IsEnabled = true,
+                Notes = "Theo dõi sức cầu tiêu dùng & dịch vụ xuất khẩu tại Việt Nam.",
+                CreatedAtUtc = now
+            },
+            new MacroWatchAlertRule
+            {
+                RuleCode = "RULE-CRYPTO-BTC",
+                RuleName = "Bitcoin Vượt Ngưỡng Thanh Khoản Web3 Toàn Cầu",
+                AssetOrMetricCode = "BTC",
+                Category = "FX",
+                Comparator = "GT",
+                ThresholdValue = 88000,
+                Unit = "USD",
+                Severity = "Info",
+                IsEnabled = true,
+                Notes = "Chỉ báo thanh khoản dòng tiền tài sản số & RWA toàn cầu.",
+                CreatedAtUtc = now
+            });
+
+        await db.SaveChangesAsync();
+    }
 }

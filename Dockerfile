@@ -13,7 +13,7 @@ COPY MacroFlowAtlas.csproj ./
 RUN dotnet restore MacroFlowAtlas.csproj -m:1 /nr:false /p:UseSharedCompilation=false
 COPY . ./
 COPY --from=frontend /src/wwwroot ./wwwroot
-RUN dotnet publish MacroFlowAtlas.csproj -c Release -o /app/publish --no-restore \
+RUN dotnet publish MacroFlowAtlas.csproj -c Release -p:LangVersion=12.0 -o /app/publish --no-restore \
     -m:1 /nr:false /p:UseSharedCompilation=false
 
 # Stage 3: Runtime nhẹ gọn
@@ -22,8 +22,10 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_PROCESSOR_COUNT=1
 ENV DOTNET_GCServer=0
-ENV DOTNET_GCHeapHardLimit=0x16000000
+ENV DOTNET_GCHeapHardLimit=0x10000000
+ENV DOTNET_TieredPGO=0
 ENV DOTNET_hostBuilder__reloadConfigOnChange=false
 
 COPY --from=backend /app/publish ./

@@ -52,6 +52,12 @@ public class AppDbContext : DbContext
     /// <summary>Bảng danh mục sản phẩm, hàng hóa và dịch vụ kinh tế chiến lược toàn cầu và Việt Nam.</summary>
     public DbSet<EconomicProduct> EconomicProducts => Set<EconomicProduct>();
 
+    /// <summary>Bảng quy tắc cảnh báo Watchlist tỷ giá, hàng hóa, cước vận tải và vĩ mô.</summary>
+    public DbSet<MacroWatchAlertRule> MacroWatchAlertRules => Set<MacroWatchAlertRule>();
+
+    /// <summary>Bảng lịch sử kích hoạt cảnh báo Watchlist.</summary>
+    public DbSet<MacroTriggeredAlert> MacroTriggeredAlerts => Set<MacroTriggeredAlert>();
+
     /// <summary>Cấu hình khóa và chỉ mục truy vấn nhanh.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,6 +135,18 @@ public class AppDbContext : DbContext
             entity.HasIndex(x => new { x.SectorCode, x.SubIndustryCode });
             entity.HasIndex(x => x.InvestmentVerdict);
             entity.HasIndex(x => x.EraTag);
+        });
+
+        modelBuilder.Entity<MacroWatchAlertRule>(entity =>
+        {
+            entity.HasIndex(x => x.RuleCode).IsUnique();
+            entity.HasIndex(x => new { x.Category, x.IsEnabled });
+        });
+
+        modelBuilder.Entity<MacroTriggeredAlert>(entity =>
+        {
+            entity.HasIndex(x => x.TriggeredAtUtc);
+            entity.HasIndex(x => new { x.RuleId, x.IsAcknowledged });
         });
     }
 }

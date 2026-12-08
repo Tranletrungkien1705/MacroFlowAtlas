@@ -134,4 +134,48 @@ public class FlowsController : ControllerBase
         var years = await _flowService.GetTimelineYearsAsync(ct);
         return Ok(years);
     }
+
+    /// <summary>Danh sách Hành lang dòng vốn phân trang chuẩn 15 / 25 / 50 (Master CRUD).</summary>
+    [HttpGet("corridors")]
+    public async Task<IActionResult> GetCorridorsPaged(
+        [FromQuery] int? year = null,
+        [FromQuery] string? sector = null,
+        [FromQuery] string? q = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 15,
+        CancellationToken ct = default)
+    {
+        var paged = await _flowService.GetCorridorsPagedAsync(year, sector, q, page, pageSize, ct);
+        return Ok(paged);
+    }
+
+    /// <summary>Tạo mới một hành lang dòng vốn (Master CRUD).</summary>
+    [HttpPost]
+    public async Task<IActionResult> CreateCorridor([FromBody] FlowEdgeUpsertRequest request, CancellationToken ct = default)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.SourceGeoCode) || string.IsNullOrWhiteSpace(request.TargetGeoCode))
+        {
+            return BadRequest(new { message = "Mã địa bàn nguồn và đích là bắt buộc." });
+        }
+        var created = await _flowService.CreateCorridorAsync(request, ct);
+        return Ok(created);
+    }
+
+    /// <summary>Cập nhật hành lang dòng vốn theo Id (Master CRUD).</summary>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateCorridor(int id, [FromBody] FlowEdgeUpsertRequest request, CancellationToken ct = default)
+    {
+        var updated = await _flowService.UpdateCorridorAsync(id, request, ct);
+        if (updated == null) return NotFound(new { message = $"Không tìm thấy hành lang #{id}." });
+        return Ok(updated);
+    }
+
+    /// <summary>Xóa hành lang dòng vốn theo Id (Master CRUD).</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteCorridor(int id, CancellationToken ct = default)
+    {
+        var deleted = await _flowService.DeleteCorridorAsync(id, ct);
+        if (!deleted) return NotFound(new { message = $"Không tìm thấy hành lang #{id}." });
+        return NoContent();
+    }
 }

@@ -399,4 +399,108 @@ public class ProductCatalogService : IProductCatalogService
         var dash = geoCode.IndexOf('-');
         return dash > 0 ? geoCode[..dash] : geoCode;
     }
+
+    /// <inheritdoc />
+    public async Task<EconomicProduct> CreateProductAsync(UpsertEconomicProductRequest req, CancellationToken ct = default)
+    {
+        var code = (req.Code ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 48)
+        {
+            throw new ArgumentException("Mã sản phẩm phải từ 1–48 ký tự.");
+        }
+
+        if (await _db.EconomicProducts.AnyAsync(p => p.Code == code, ct))
+        {
+            throw new InvalidOperationException($"Mã sản phẩm '{code}' đã tồn tại.");
+        }
+
+        var safeUrl = ValidateEvidenceHttpsUrl(req.EvidenceUrl);
+        var entity = new EconomicProduct
+        {
+            Code = code,
+            NameVi = req.NameVi.Trim(),
+            NameEn = string.IsNullOrWhiteSpace(req.NameEn) ? req.NameVi.Trim() : req.NameEn.Trim(),
+            HsCode = (req.HsCode ?? string.Empty).Trim(),
+            SectorCode = req.SectorCode.Trim().ToUpperInvariant(),
+            SubIndustryCode = req.SubIndustryCode.Trim().ToUpperInvariant(),
+            EraTag = string.IsNullOrWhiteSpace(req.EraTag) ? "Hiện đại 2026" : req.EraTag.Trim(),
+            PrimaryRegions = string.IsNullOrWhiteSpace(req.PrimaryRegions) ? "VN,WORLD" : req.PrimaryRegions.Trim().ToUpperInvariant(),
+            ExportHub = (req.ExportHub ?? string.Empty).Trim(),
+            ImportHub = (req.ImportHub ?? string.Empty).Trim(),
+            MarketSizeUsdBn = req.MarketSizeUsdBn,
+            GrossMarginPct = req.GrossMarginPct,
+            Cagr2026To2036Pct = req.Cagr2026To2036Pct,
+            ReplacesProduct = (req.ReplacesProduct ?? string.Empty).Trim(),
+            NextGenReplacement = (req.NextGenReplacement ?? string.Empty).Trim(),
+            ValueChainSummary = (req.ValueChainSummary ?? string.Empty).Trim(),
+            ActionableOpportunityVi = req.ActionableOpportunityVi.Trim(),
+            InvestmentVerdict = string.IsNullOrWhiteSpace(req.InvestmentVerdict) ? "TÍCH LŨY" : req.InvestmentVerdict.Trim().ToUpperInvariant(),
+            EvidenceUrl = safeUrl,
+            SummaryVi = req.SummaryVi.Trim()
+        };
+
+        _db.EconomicProducts.Add(entity);
+        await _db.SaveChangesAsync(ct);
+        return entity;
+    }
+
+    /// <inheritdoc />
+    public async Task<EconomicProduct?> UpdateProductAsync(string code, UpsertEconomicProductRequest req, CancellationToken ct = default)
+    {
+        var clean = (code ?? string.Empty).Trim().ToUpperInvariant();
+        var entity = await _db.EconomicProducts.FirstOrDefaultAsync(p => p.Code == clean, ct);
+        if (entity == null) return null;
+
+        var safeUrl = ValidateEvidenceHttpsUrl(req.EvidenceUrl);
+        entity.NameVi = req.NameVi.Trim();
+        entity.NameEn = string.IsNullOrWhiteSpace(req.NameEn) ? req.NameVi.Trim() : req.NameEn.Trim();
+        entity.HsCode = (req.HsCode ?? string.Empty).Trim();
+        entity.SectorCode = req.SectorCode.Trim().ToUpperInvariant();
+        entity.SubIndustryCode = req.SubIndustryCode.Trim().ToUpperInvariant();
+        entity.EraTag = string.IsNullOrWhiteSpace(req.EraTag) ? entity.EraTag : req.EraTag.Trim();
+        entity.PrimaryRegions = string.IsNullOrWhiteSpace(req.PrimaryRegions) ? entity.PrimaryRegions : req.PrimaryRegions.Trim().ToUpperInvariant();
+        entity.ExportHub = (req.ExportHub ?? string.Empty).Trim();
+        entity.ImportHub = (req.ImportHub ?? string.Empty).Trim();
+        entity.MarketSizeUsdBn = req.MarketSizeUsdBn;
+        entity.GrossMarginPct = req.GrossMarginPct;
+        entity.Cagr2026To2036Pct = req.Cagr2026To2036Pct;
+        entity.ReplacesProduct = (req.ReplacesProduct ?? string.Empty).Trim();
+        entity.NextGenReplacement = (req.NextGenReplacement ?? string.Empty).Trim();
+        entity.ValueChainSummary = (req.ValueChainSummary ?? string.Empty).Trim();
+        entity.ActionableOpportunityVi = req.ActionableOpportunityVi.Trim();
+        entity.InvestmentVerdict = string.IsNullOrWhiteSpace(req.InvestmentVerdict) ? entity.InvestmentVerdict : req.InvestmentVerdict.Trim().ToUpperInvariant();
+        entity.EvidenceUrl = safeUrl;
+        entity.SummaryVi = req.SummaryVi.Trim();
+
+        await _db.SaveChangesAsync(ct);
+        return entity;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> DeleteProductAsync(string code, CancellationToken ct = default)
+    {
+        var clean = (code ?? string.Empty).Trim().ToUpperInvariant();
+        var entity = await _db.EconomicProducts.FirstOrDefaultAsync(p => p.Code == clean, ct);
+        if (entity == null) return false;
+
+        _db.EconomicProducts.Remove(entity);
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    private static string ValidateEvidenceHttpsUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "https://www.worldbank.org/en/country/vietnam";
+        }
+        var trimmed = raw.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
+            !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            uri.IsLoopback)
+        {
+            throw new ArgumentException("EvidenceUrl bắt buộc là URL https:// công khai hợp lệ.");
+        }
+        return trimmed.Length > 490 ? trimmed[..490] : trimmed;
+    }
 }

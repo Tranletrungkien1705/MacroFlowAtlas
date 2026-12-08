@@ -29,4 +29,13 @@ public interface IProductCatalogService
     Task<List<EnrichedFlowEdgeDto>> EnrichFlowEdgesAsync(
         IReadOnlyList<SectorFlowEdge> edges,
         CancellationToken ct = default);
+
+    /// <summary>Tạo mới một sản phẩm kinh tế (Master CRUD).</summary>
+    Task<EconomicProduct> CreateProductAsync(UpsertEconomicProductRequest request, CancellationToken ct = default);
+
+    /// <summary>Cập nhật thông tin sản phẩm theo mã Code (Master CRUD).</summary>
+    Task<EconomicProduct?> UpdateProductAsync(string code, UpsertEconomicProductRequest request, CancellationToken ct = default);
+
+    /// <summary>Xóa sản phẩm theo mã Code (Master CRUD).</summary>
+    Task<bool> DeleteProductAsync(string code, CancellationToken ct = default);
 }

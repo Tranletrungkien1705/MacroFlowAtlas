@@ -36,4 +36,22 @@ public interface IMacroFlowService
 
     /// <summary>Lấy danh sách các mốc năm có sẵn trên trục thời gian từ Cổ đại đến 2036.</summary>
     Task<List<int>> GetTimelineYearsAsync(CancellationToken ct = default);
+
+    /// <summary>Truy vấn danh sách Hành lang dòng vốn phân trang chuẩn 15/25/50 (Master Corridors).</summary>
+    Task<MacroPagedResponseDto<SectorFlowEdge>> GetCorridorsPagedAsync(
+        int? year = null,
+        string? sectorCode = null,
+        string? q = null,
+        int page = 1,
+        int pageSize = 15,
+        CancellationToken ct = default);
+
+    /// <summary>Tạo mới một hành lang dòng vốn (Master CRUD).</summary>
+    Task<SectorFlowEdge> CreateCorridorAsync(FlowEdgeUpsertRequest req, CancellationToken ct = default);
+
+    /// <summary>Cập nhật hành lang dòng vốn theo Id (Master CRUD).</summary>
+    Task<SectorFlowEdge?> UpdateCorridorAsync(int id, FlowEdgeUpsertRequest req, CancellationToken ct = default);
+
+    /// <summary>Xóa hành lang dòng vốn theo Id (Master CRUD).</summary>
+    Task<bool> DeleteCorridorAsync(int id, CancellationToken ct = default);
 }

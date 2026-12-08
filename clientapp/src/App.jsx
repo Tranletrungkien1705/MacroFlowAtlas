@@ -474,6 +474,20 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 2a. Reload danh mục sản phẩm (dùng sau CRUD ProductDock)
+  const reloadProducts = async () => {
+    try {
+      const [allRes, filteredRes] = await Promise.all([
+        fetchProducts({}),
+        fetchProducts({ sectorCode: activeSector, q: productFilters.q, verdict: productFilters.verdict })
+      ]);
+      setAllProducts(allRes?.items || []);
+      setProductsCatalog(filteredRes);
+    } catch (err) {
+      showToast(`Lỗi tải lại sản phẩm: ${err.message}`);
+    }
+  };
+
   // 2b. Lọc danh mục sản phẩm theo ngành, từ khóa và khuyến nghị
   useEffect(() => {
     let cancelled = false;
@@ -1273,6 +1287,46 @@ export default function App() {
         <div className="topbar-right">
           <button
             type="button"
+            data-testid="topbar-shock-btn"
+            className="pill-btn"
+            style={{
+              padding: '5px 8px',
+              fontSize: 10.5,
+              borderColor: 'rgba(245, 158, 11, 0.5)',
+              color: '#fbbf24',
+              whiteSpace: 'nowrap'
+            }}
+            onClick={() => {
+              setActiveTab('shock-sim');
+              setDrawerOpen(true);
+            }}
+            title="Mở Interactive Macro Scenario & Shock Simulator"
+          >
+            ⚡ Sốc
+          </button>
+
+          <button
+            type="button"
+            data-testid="topbar-watchlist-btn"
+            className="pill-btn"
+            style={{
+              padding: '5px 8px',
+              fontSize: 10.5,
+              borderColor: 'rgba(244, 63, 94, 0.45)',
+              color: '#fda4af',
+              whiteSpace: 'nowrap'
+            }}
+            onClick={() => {
+              setActiveTab('watchlist');
+              setDrawerOpen(true);
+            }}
+            title="Mở Custom Watchlist & Ngưỡng Cảnh báo Tỷ giá/Hàng hóa"
+          >
+            🔔 Watch
+          </button>
+
+          <button
+            type="button"
             data-testid="topbar-admin-atlas-btn"
             className="pill-btn"
             style={{
@@ -1414,6 +1468,7 @@ export default function App() {
         onSelectSector={setActiveSector}
         onSelectSubIndustry={setActiveSubIndustry}
         flowCount={flows.length}
+        onProductsChanged={reloadProducts}
       />
 
       {/* ICONIC WINDY FLOATING SECTOR LAYER SWITCHER (ALWAYS VISIBLE ON MAP!) */}
@@ -1481,6 +1536,7 @@ export default function App() {
         onFocusAdminTarget={handleFocusAdminTarget}
         onClearAdminTarget={() => setActiveAdminTarget(null)}
         onOpenYearlyShiftForTarget={handleOpenYearlyShiftForTarget}
+        onCorridorsChanged={reloadFlows}
       />
 
       {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}
