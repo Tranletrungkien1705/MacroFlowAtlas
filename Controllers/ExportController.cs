@@ -60,7 +60,7 @@ public class ExportController(IMacroExportService exportService) : ControllerBas
         return File(bytes, "application/pdf", $"executive-macro-brief-{geoCode.ToLowerInvariant()}-{DateTime.UtcNow:yyyyMMdd}.pdf");
     }
 
-    /// <summary>Xuất Multi-Sheet Excel (7 sheet) theo bộ tham số Sốc Vĩ mô tùy chỉnh.</summary>
+    /// <summary>Xuất Multi-Sheet Excel (8 sheet gồm Lãi suất &amp; Lợi suất NHTW) theo bộ tham số Sốc Vĩ mô tùy chỉnh.</summary>
     [HttpGet("scenario-brief.xlsx")]
     [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     public async Task<IActionResult> ExportScenarioExcel(

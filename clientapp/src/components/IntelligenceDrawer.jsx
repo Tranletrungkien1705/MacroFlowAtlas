@@ -9,6 +9,7 @@ import AdminAtlasPanel from './AdminAtlasPanel';
 import PaginationBar from './PaginationBar';
 import ShockSimulatorPanel from './ShockSimulatorPanel';
 import { CorridorsPanel, WatchlistPanel } from './WatchlistCorridorsPanel';
+import YieldCurvePolicyPanel from './YieldCurvePolicyPanel';
 
 const TRANSITION_REGIONS = [
   { code: 'WORLD', label: 'Toàn cầu (Lịch sử)' },
@@ -37,6 +38,7 @@ const TIME_PRESETS = [
 
 const DRAWER_TABS = [
   { id: 'lifecycle', label: 'Chu kỳ & Chuyển đổi' },
+  { id: 'yield-policy', label: '📈 Lãi suất NHTW' },
   { id: 'shock-sim', label: '⚡ Sốc Vĩ mô' },
   { id: 'watchlist', label: '🔔 Watchlist' },
   { id: 'corridors', label: '🌐 Hành lang' },
@@ -591,6 +593,10 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
+          {activeTab === 'yield-policy' && (
+            <YieldCurvePolicyPanel onSelectGeo={onSelectGeo} />
+          )}
+
           {activeTab === 'shock-sim' && (
             <ShockSimulatorPanel selectedGeoCode={selectedGeo?.code || 'VN'} year={year} />
           )}
@@ -1774,30 +1780,32 @@ export default function IntelligenceDrawer({
 
               <div className="card-box">
                 <div className="card-title"><span>Sản phẩm Đạt Chuẩn Lọc ({screenerProducts.length})</span></div>
-                <table className="data-table" data-testid="screener-results-table">
-                  <thead>
-                    <tr>
-                      <th>Sản phẩm</th>
-                      <th>Biên LN</th>
-                      <th>CAGR</th>
-                      <th>Verdict</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedScreenerProducts.map((p) => (
-                      <tr
-                        key={p.code}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => onSelectProduct && onSelectProduct(p)}
-                      >
-                        <td style={{ fontWeight: 600, color: '#f1f5f9' }}>{p.nameVi}</td>
-                        <td style={{ color: '#38bdf8' }}>{p.grossMarginPct}%</td>
-                        <td style={{ color: '#4ade80', fontWeight: 700 }}>+{p.cagr2026To2036Pct}%</td>
-                        <td style={{ fontSize: 9.5, color: '#fbbf24' }}>{p.investmentVerdict}</td>
+                <div className="table-wrap">
+                  <table className="data-table" data-testid="screener-results-table">
+                    <thead>
+                      <tr>
+                        <th>Sản phẩm</th>
+                        <th>Biên LN</th>
+                        <th>CAGR</th>
+                        <th>Verdict</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {pagedScreenerProducts.map((p) => (
+                        <tr
+                          key={p.code}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => onSelectProduct && onSelectProduct(p)}
+                        >
+                          <td style={{ fontWeight: 600, color: '#f1f5f9' }}>{p.nameVi}</td>
+                          <td style={{ color: '#38bdf8' }}>{p.grossMarginPct}%</td>
+                          <td style={{ color: '#4ade80', fontWeight: 700 }}>+{p.cagr2026To2036Pct}%</td>
+                          <td style={{ fontSize: 9.5, color: '#fbbf24' }}>{p.investmentVerdict}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <PaginationBar
                   compact
                   page={screenerPage}
@@ -1945,24 +1953,26 @@ export default function IntelligenceDrawer({
 
               <div className="card-box">
                 <div className="card-title"><span>Bảng dự báo P10 / P50 / P90</span></div>
-                <table className="data-table" data-testid="forecast-table">
-                  <thead>
-                    <tr><th>Năm</th><th>P10</th><th>P50</th><th>P90</th><th>YoY</th></tr>
-                  </thead>
-                  <tbody>
-                    {(forecast?.points || []).filter((p) => p.isForecast).map((p) => (
-                      <tr key={p.year}>
-                        <td style={{ fontWeight: 700, color: '#d8b4fe' }}>{p.year}</td>
-                        <td>{p.p10.toFixed(1)}</td>
-                        <td style={{ fontWeight: 700, color: '#f8fafc' }}>{p.p50.toFixed(1)}</td>
-                        <td>{p.p90.toFixed(1)}</td>
-                        <td style={{ color: p.growthRatePct >= 0 ? '#4ade80' : '#f87171' }}>
-                          {p.growthRatePct >= 0 ? '+' : ''}{p.growthRatePct.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="data-table" data-testid="forecast-table">
+                    <thead>
+                      <tr><th>Năm</th><th>P10</th><th>P50</th><th>P90</th><th>YoY</th></tr>
+                    </thead>
+                    <tbody>
+                      {(forecast?.points || []).filter((p) => p.isForecast).map((p) => (
+                        <tr key={p.year}>
+                          <td style={{ fontWeight: 700, color: '#d8b4fe' }}>{p.year}</td>
+                          <td>{p.p10.toFixed(1)}</td>
+                          <td style={{ fontWeight: 700, color: '#f8fafc' }}>{p.p50.toFixed(1)}</td>
+                          <td>{p.p90.toFixed(1)}</td>
+                          <td style={{ color: p.growthRatePct >= 0 ? '#4ade80' : '#f87171' }}>
+                            {p.growthRatePct >= 0 ? '+' : ''}{p.growthRatePct.toFixed(1)}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </>
           )}

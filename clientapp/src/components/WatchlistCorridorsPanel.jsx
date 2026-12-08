@@ -487,44 +487,46 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
 
       {msg && <div style={{ fontSize: 10.5, color: '#6ee7b7', marginBottom: 6 }}>{msg}</div>}
 
-      <table className="data-table" data-testid="corridors-master-table">
-        <thead>
-          <tr>
-            <th>Tuyến</th>
-            <th>Ngành</th>
-            <th>$B</th>
-            <th>TT</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(paged.items || []).map((c) => (
-            <tr key={c.id}>
-              <td style={{ fontSize: 10, color: '#f1f5f9', fontWeight: 600 }}>
-                {c.sourceGeoCode} → {c.targetGeoCode}
-              </td>
-              <td style={{ fontSize: 9.5, color: '#38bdf8' }}>{c.sectorCode}</td>
-              <td style={{ fontSize: 10, color: '#fbbf24' }}>{c.volumeBillionUsd}</td>
-              <td style={{ fontSize: 10, color: '#4ade80' }}>+{c.growthRatePct}%</td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                <button type="button" className="crumb-btn" style={{ fontSize: 9, padding: '1px 5px', marginRight: 3 }} onClick={() => setEditing(c)}>Sửa</button>
-                <button
-                  type="button"
-                  className="crumb-btn"
-                  style={{ fontSize: 9, padding: '1px 5px', color: '#fda4af' }}
-                  onClick={async () => {
-                    await deleteCorridor(c.id);
-                    await loadCorridors(page, pageSize);
-                    if (onCorridorsChanged) onCorridorsChanged();
-                  }}
-                >
-                  Xóa
-                </button>
-              </td>
+      <div className="table-wrap">
+        <table className="data-table" data-testid="corridors-master-table">
+          <thead>
+            <tr>
+              <th>Tuyến</th>
+              <th>Ngành</th>
+              <th>$B</th>
+              <th>TT</th>
+              <th>Thao tác</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(paged.items || []).map((c) => (
+              <tr key={c.id}>
+                <td style={{ fontSize: 10, color: '#f1f5f9', fontWeight: 600 }}>
+                  {c.sourceGeoCode} → {c.targetGeoCode}
+                </td>
+                <td style={{ fontSize: 9.5, color: '#38bdf8' }}>{c.sectorCode}</td>
+                <td style={{ fontSize: 10, color: '#fbbf24' }}>{c.volumeBillionUsd}</td>
+                <td style={{ fontSize: 10, color: '#4ade80' }}>+{c.growthRatePct}%</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button type="button" className="crumb-btn" style={{ fontSize: 9, padding: '1px 5px', marginRight: 3 }} onClick={() => setEditing(c)}>Sửa</button>
+                  <button
+                    type="button"
+                    className="crumb-btn"
+                    style={{ fontSize: 9, padding: '1px 5px', color: '#fda4af' }}
+                    onClick={async () => {
+                      await deleteCorridor(c.id);
+                      await loadCorridors(page, pageSize);
+                      if (onCorridorsChanged) onCorridorsChanged();
+                    }}
+                  >
+                    Xóa
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <PaginationBar
         compact

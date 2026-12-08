@@ -31,6 +31,7 @@ builder.Services.AddScoped<IYearlyStructuralShiftService, YearlyStructuralShiftS
 builder.Services.AddScoped<IMacroExportService, MacroExportService>();
 builder.Services.AddScoped<MacroScenarioSimulatorService>();
 builder.Services.AddScoped<MacroWatchlistService>();
+builder.Services.AddScoped<MonetaryYieldService>();
 builder.Services.AddSingleton<AdminAtlasService>();
 builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();

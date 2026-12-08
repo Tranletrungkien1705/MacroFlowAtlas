@@ -70,7 +70,7 @@ export default function LifecycleMatrixModal({
   return (
     <div className="atlas-modal-backdrop" data-testid="lifecycle-matrix-modal" onClick={onClose}>
       <div className="matrix-modal glass-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="dock-header" style={{ padding: '12px 18px', borderBottom: '1px solid rgba(148,163,184,0.2)' }}>
+        <div className="dock-header matrix-modal-header" style={{ padding: '12px 18px', borderBottom: '1px solid rgba(148,163,184,0.2)', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div>
               <div style={{ fontSize: 15.5, fontWeight: 800, color: '#f8fafc' }}>

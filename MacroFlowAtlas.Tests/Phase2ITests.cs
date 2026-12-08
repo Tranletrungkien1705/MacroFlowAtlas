@@ -262,17 +262,22 @@ public class Phase2ITests
         using (var ms = new MemoryStream(xlsxBytes))
         using (var wb = new XLWorkbook(ms))
         {
-            Assert.True(wb.Worksheets.Count >= 7);
+            Assert.True(wb.Worksheets.Count >= 8);
             Assert.True(wb.Worksheets.Contains("Sản phẩm & Mã HS"));
             Assert.True(wb.Worksheets.Contains("Watchlist & Sốc Vĩ mô"));
+            Assert.True(wb.Worksheets.Contains("Lãi suất & Lợi suất NHTW"));
         }
 
         var pdfRes = await ctrl.ExportExecutiveBriefPdf("VN", 2026, 5, 3, 30, 15, 8, 50) as FileContentResult;
         Assert.NotNull(pdfRes);
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfRes!.FileContents, 0, 5));
 
-        // Pure React & Brand Hygiene audit + /healthz route verification
+        // Pure React & Brand Hygiene audit + /healthz route verification + PdfSharpCore check
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var csprojText = File.ReadAllText(Path.Combine(repoRoot, "MacroFlowAtlas.csproj"));
+        Assert.Contains("PdfSharpCore", csprojText);
+        Assert.DoesNotContain("QuestPDF", csprojText, StringComparison.OrdinalIgnoreCase);
+
         var programText = File.ReadAllText(Path.Combine(repoRoot, "Program.cs"));
         Assert.Contains("MapGet(\"/healthz\"", programText);
 
@@ -296,5 +301,36 @@ public class Phase2ITests
             .Where(p => !p.Contains("\\obj\\", StringComparison.OrdinalIgnoreCase) && !p.Contains("\\bin\\", StringComparison.OrdinalIgnoreCase))
             .ToArray();
         Assert.Empty(cshtmlFiles);
+    }
+
+    [Fact]
+    public async Task MonetaryYieldCurveTracker_Seeds10Regions_SimulatesShift_AndExportsPdfExcel()
+    {
+        await using var db = await CreateSeededContextAsync();
+        var svc = new MonetaryYieldService(db);
+        var ctrl = new MonetaryPolicyController(svc);
+
+        var listRes = await ctrl.GetYieldCurves(null, "ALL", 1, 15) as OkObjectResult;
+        Assert.NotNull(listRes);
+        var payload = Assert.IsType<YieldCurveTrackerResponseDto>(listRes!.Value);
+        Assert.Equal(10, payload.TotalRegions);
+        Assert.Contains(payload.Items, x => x.GeoCode == "VN" && x.CentralBank.Contains("SBV"));
+        Assert.Contains(payload.Items, x => x.GeoCode == "US" && x.CentralBank.Contains("Fed"));
+
+        var simRes = await ctrl.SimulateShift(new YieldShiftSimulationRequest(FedShiftBps: 75, SbvShiftBps: 0, InflationSurprisePct: 0.5)) as OkObjectResult;
+        Assert.NotNull(simRes);
+        var sim = Assert.IsType<YieldShiftSimulationResultDto>(simRes!.Value);
+        Assert.True(sim.VnUsCarrySpreadBps < 0);
+        Assert.True(sim.EstimatedUsdVndPressurePct > 0);
+        Assert.Equal(10, sim.SimulatedCurves.Count);
+
+        var xlsxRes = await ctrl.ExportExcel() as FileContentResult;
+        Assert.NotNull(xlsxRes);
+        Assert.Equal((byte)'P', xlsxRes!.FileContents[0]);
+        Assert.Equal((byte)'K', xlsxRes.FileContents[1]);
+
+        var pdfRes = await ctrl.ExportPdf() as FileContentResult;
+        Assert.NotNull(pdfRes);
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfRes!.FileContents, 0, 5));
     }
 }

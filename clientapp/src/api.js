@@ -390,3 +390,36 @@ export function downloadScenarioExport(kind, shockParams) {
     : `macro-scenario-brief-${(shockParams?.geoCode || 'vn').toLowerCase()}.xlsx`;
   return downloadMacroExport(`${ext}?${params.toString()}`, fallback);
 }
+
+/** Đường cong Lợi suất Trái phiếu & Chính sách Lãi suất NHTW Đa khu vực. */
+export function fetchYieldCurves({ q = '', stance = 'ALL', page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (stance && stance !== 'ALL') params.set('stance', stance);
+  if (q && q.trim()) params.set('q', q.trim());
+  return requestJson(`/monetary/yield-curves?${params.toString()}`);
+}
+
+export function simulateYieldShift(payload) {
+  return requestJson('/monetary/simulate-shift', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function downloadMonetaryExport(kind) {
+  const ext = kind === 'pdf' ? 'export.pdf' : 'export.xlsx';
+  const fallbackName = kind === 'pdf' ? 'macro-yield-curves.pdf' : 'macro-yield-curves.xlsx';
+  const resp = await fetch(`${BASE}/monetary/${ext}`, { credentials: 'same-origin' });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}: Không thể xuất báo cáo Lãi suất NHTW`);
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

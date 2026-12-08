@@ -239,6 +239,7 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
   );
   const [activeTab, setActiveTab] = useState('lifecycle');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [busyAction, setBusyAction] = useState('');
   const [exportingType, setExportingType] = useState('');
   const [toastMsg, setToastMsg] = useState('');
@@ -1209,6 +1210,15 @@ export default function App() {
       {/* COMPACT EXECUTIVE TOPBAR (52px) */}
       <header className="top-hud glass-panel" data-testid="executive-topbar">
         <div className="topbar-left">
+          <button
+            type="button"
+            className="mobile-hud-menu-btn"
+            data-testid="mobile-menu-btn"
+            aria-label="Mở menu"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            ☰
+          </button>
           <div className="brand-logo">MF</div>
           <div className="brand-text">
             <div className="brand-title">MacroFlow Atlas</div>
@@ -1287,8 +1297,28 @@ export default function App() {
         <div className="topbar-right">
           <button
             type="button"
+            data-testid="topbar-yield-btn"
+            className="pill-btn desktop-only-pill"
+            style={{
+              padding: '5px 8px',
+              fontSize: 10.5,
+              borderColor: 'rgba(16, 185, 129, 0.5)',
+              color: '#34d399',
+              whiteSpace: 'nowrap'
+            }}
+            onClick={() => {
+              setActiveTab('yield-policy');
+              setDrawerOpen(true);
+            }}
+            title="Theo dõi Đường cong Lợi suất & Lãi suất NHTW Đa khu vực"
+          >
+            📈 Lãi suất
+          </button>
+
+          <button
+            type="button"
             data-testid="topbar-shock-btn"
-            className="pill-btn"
+            className="pill-btn desktop-only-pill"
             style={{
               padding: '5px 8px',
               fontSize: 10.5,
@@ -1308,7 +1338,7 @@ export default function App() {
           <button
             type="button"
             data-testid="topbar-watchlist-btn"
-            className="pill-btn"
+            className="pill-btn desktop-only-pill"
             style={{
               padding: '5px 8px',
               fontSize: 10.5,
@@ -1328,7 +1358,7 @@ export default function App() {
           <button
             type="button"
             data-testid="topbar-admin-atlas-btn"
-            className="pill-btn"
+            className="pill-btn desktop-only-pill"
             style={{
               padding: '5px 9px',
               fontSize: 11,
@@ -1357,7 +1387,7 @@ export default function App() {
             }}
             disabled={!!exportingType}
             onClick={() => handleExportReport('xlsx')}
-            title="Xuất Excel đa sheet (9 ngành, 45 tiểu ngành, 2026-2036, 46 quốc gia)"
+            title="Xuất Excel đa sheet (9 ngành, 45 tiểu ngành, 2026-2036, 46 quốc gia, NHTW)"
           >
             {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
           </button>
@@ -1382,7 +1412,7 @@ export default function App() {
           <button
             type="button"
             data-testid="topbar-matrix-btn"
-            className="pill-btn primary"
+            className="pill-btn primary desktop-only-pill"
             style={{ whiteSpace: 'nowrap' }}
             onClick={handleOpenMatrixModal}
             title="Mở Toàn cảnh Sankey & Ma trận Chu kỳ 46+ Quốc gia"
@@ -1418,12 +1448,159 @@ export default function App() {
             target="_blank"
             rel="noopener noreferrer"
             data-testid="portal-link"
-            className="pill-btn portal-btn"
+            className="pill-btn portal-btn desktop-only-pill"
           >
             Portal ↗
           </a>
         </div>
       </header>
+
+      {mobileMenuOpen && (
+        <div
+          className="mobile-nav-backdrop"
+          data-testid="mobile-nav-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`mobile-hud-drawer glass-panel ${mobileMenuOpen ? 'mobile-open' : ''}`}
+        data-testid="mobile-hud-drawer"
+      >
+        <div className="dock-header">
+          <div className="dock-title">
+            <span className="brand-logo" style={{ width: 26, height: 26, fontSize: 11 }}>MF</span>
+            <span>MacroFlow Atlas</span>
+          </div>
+          <button
+            type="button"
+            className="icon-close-btn"
+            aria-label="Đóng menu"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="mobile-hud-drawer-body">
+          <div className="mobile-hud-section-title">Điều hướng Vĩ mô</div>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('yield-policy');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            📈 Lãi suất NHTW &amp; Lợi suất
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('shock-sim');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            ⚡ Simulator Sốc Vĩ mô
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('watchlist');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🔔 Watchlist Cảnh báo
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('corridors');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🌐 Hành lang Dòng vốn
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('admin-atlas');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🗺️ 10.051 Xã/Phường &amp; 46 QG
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setDrawerOpen(false);
+              setLeftDockOpen(true);
+              setMobileMenuOpen(false);
+            }}
+          >
+            📦 Danh mục 92 Sản phẩm
+          </button>
+          <button
+            type="button"
+            className="pill-btn primary"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              handleOpenMatrixModal();
+            }}
+          >
+            📊 Ma trận Chu kỳ 46 QG
+          </button>
+
+          <div className="mobile-hud-section-title">Xuất Báo cáo &amp; Bản đồ</div>
+          <button
+            type="button"
+            className="pill-btn"
+            disabled={!!exportingType}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              handleExportReport('xlsx');
+            }}
+          >
+            Xuất Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            disabled={!!exportingType}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              handleExportReport('pdf');
+            }}
+          >
+            In / Tải PDF
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setApiModalOpen(true);
+            }}
+          >
+            🔑 Bản đồ API Free
+          </button>
+        </div>
+      </aside>
 
       {/* LIVE REALTIME WORLD ECONOMY TICKER STRIP (26px) */}
       <div

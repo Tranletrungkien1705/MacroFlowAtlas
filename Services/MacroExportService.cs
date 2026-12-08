@@ -2,9 +2,6 @@ using ClosedXML.Excel;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Models;
 using Microsoft.EntityFrameworkCore;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace MacroFlowAtlas.Services;
 
@@ -18,15 +15,9 @@ public interface IMacroExportService
 
 public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realtimeState = null) : IMacroExportService
 {
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private const string TealHex = "#0F766E";
     private const string TealLightHex = "#F0FDFA";
     private const string BorderHex = "#CBD5E1";
-
-    static MacroExportService()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
 
     public async Task<byte[]> ExportExcelAsync(CancellationToken ct = default)
         => await ExportScenarioExcelAsync(null, ct);
@@ -49,6 +40,8 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
         var simResult = await simulator.SimulateAsync(effectiveShock, ct);
         var watchlist = new MacroWatchlistService(db, realtimeState);
         var evalReport = await watchlist.EvaluateAllRulesAsync(ct);
+        var monetary = new MonetaryYieldService(db);
+        var yieldData = await monetary.GetYieldCurvesAsync(null, null, 1, 50, ct);
         var products = await db.EconomicProducts.AsNoTracking().OrderByDescending(p => p.Cagr2026To2036Pct).ToListAsync(ct);
 
         using var wb = new XLWorkbook();
@@ -216,6 +209,28 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
         }
         StyleDataRows(wsShock, Math.Max(0, sr - 2), 7);
 
+        // Sheet 8: Lãi suất & Lợi suất Trái phiếu NHTW Đa khu vực
+        var wsYield = wb.Worksheets.Add("Lãi suất & Lợi suất NHTW");
+        WriteHeaderRow(wsYield,
+            new[] { "Mã QG", "Quốc gia", "Ngân hàng Trung ương", "Lãi suất ĐH (%)", "Lạm phát (%)", "Real Rate (%)", "2Y (%)", "10Y (%)", "Spread 2s10s (bps)", "Lập trường" },
+            new double[] { 12, 22, 30, 16, 15, 15, 12, 12, 18, 24 });
+        for (var i = 0; i < yieldData.Items.Count; i++)
+        {
+            var y = yieldData.Items[i];
+            var row = i + 2;
+            wsYield.Cell(row, 1).Value = y.GeoCode;
+            wsYield.Cell(row, 2).Value = y.GeoName;
+            wsYield.Cell(row, 3).Value = y.CentralBank;
+            wsYield.Cell(row, 4).Value = y.PolicyRatePct;
+            wsYield.Cell(row, 5).Value = y.InflationPct;
+            wsYield.Cell(row, 6).Value = y.RealPolicyRatePct;
+            wsYield.Cell(row, 7).Value = y.Yield2Y;
+            wsYield.Cell(row, 8).Value = y.Yield10Y;
+            wsYield.Cell(row, 9).Value = y.Spread2Y10YBps;
+            wsYield.Cell(row, 10).Value = y.PolicyStance;
+        }
+        StyleDataRows(wsYield, yieldData.Items.Count, 10);
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
@@ -242,6 +257,8 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
         var simResult = await simulator.SimulateAsync(effectiveShock, ct);
         var watchlist = new MacroWatchlistService(db, realtimeState);
         var evalReport = await watchlist.EvaluateAllRulesAsync(ct);
+        var monetary = new MonetaryYieldService(db);
+        var yieldData = await monetary.GetYieldCurvesAsync(null, null, 1, 50, ct);
 
         var countryCount = data.GeoItems.Count(x => x.Node.Level == 1);
         var regionCount = data.GeoItems.Count(x => x.Node.Level == 0);
@@ -270,208 +287,142 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
             .Take(16)
             .ToList();
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
+        using var pdf = new PdfLayoutWriter(
+            topLabel: "BÁO CÁO ĐIỀU HÀNH BẢN ĐỒ DÒNG VỐN VĨ MÔ",
+            title: "BÁO CÁO BẢN ĐỒ DÒNG VỐN VĨ MÔ 10 NĂM 2026–2036 & TOP NGÀNH TĂNG TRƯỞNG",
+            subtitle: $"MacroFlow Atlas · {data.Sectors.Count} Ngành vĩ mô · {data.SubIndustries.Count} Tiểu ngành · {countryCount} Quốc gia & {regionCount} Khu vực",
+            metaRight:
+            [
+                $"UTC: {data.GeneratedAtUtc:dd/MM/yyyy HH:mm}",
+                $"Sốc {simResult.GeoCode}: {simResult.ShockSeverityScore}/100"
+            ],
+            footerLeft: "MacroFlow Atlas · Bản đồ Dòng vốn Vĩ mô 2026–2036",
+            landscape: false);
+
+        pdf.AddKpiRow([
+            ("Ngành vĩ mô", data.Sectors.Count.ToString(), "Chuỗi chỉ số 2026–2036", "teal"),
+            ("Tiểu ngành", data.SubIndustries.Count.ToString(), "Chấm điểm 2 trục", "slate"),
+            ("Quốc gia / KV", $"{countryCount} / {regionCount}", "Phạm vi toàn cầu", "ok"),
+            ("Hành lang vốn", data.FlowCorridors.Count.ToString("N0"), "Giai đoạn 2026–2036", "warn")
+        ]);
+
+        // 1. 9 Ngành kinh tế vĩ mô (2026 -> 2036)
+        pdf.AddSectionHeading("1. Tổng quan 9 Ngành Kinh tế Vĩ mô & Dự báo 2026–2036 (Toàn cầu)");
+        pdf.AddTable(
+            headers: ["Mã", "Tên ngành", "GDP 2026 ($B)", "TT 2026", "GDP 2036 ($B)", "TT 2036"],
+            weights: [1.0f, 2.5f, 1.1f, 0.9f, 1.1f, 0.9f],
+            rows: data.Sectors.Select(s =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(9).FontColor("#0F172A"));
+                data.WorldSector2026.TryGetValue(s.Code, out var m26);
+                data.WorldSector2036.TryGetValue(s.Code, out var m36);
+                return (IReadOnlyList<string>)
+                [
+                    s.Code,
+                    s.Name,
+                    m26 != null ? m26.GdpBillionUsd.ToString("N1") : "—",
+                    m26 != null ? $"{m26.GrowthRatePct:F1}%" : "—",
+                    m36 != null ? m36.GdpBillionUsd.ToString("N1") : "—",
+                    m36 != null ? $"{m36.GrowthRatePct:F1}%" : "—"
+                ];
+            }).ToList(),
+            rightAlign: [false, false, true, true, true, true]);
 
-                page.Header().Background(TealHex).Padding(12).Row(row =>
-                {
-                    row.RelativeItem().Column(left =>
-                    {
-                        left.Item().Text("BÁO CÁO BẢN ĐỒ DÒNG VỐN VĨ MÔ 10 NĂM 2026–2036 & TOP NGÀNH TĂNG TRƯỞNG")
-                            .FontSize(12.5f).Bold().FontColor(Colors.White);
-                        left.Item().PaddingTop(2)
-                            .Text($"MacroFlow Atlas · {data.Sectors.Count} Ngành vĩ mô · {data.SubIndustries.Count} Tiểu ngành · {countryCount} Quốc gia & {regionCount} Khu vực")
-                            .FontSize(8.5f).FontColor("#CCFBF1");
-                    });
-                    row.ConstantItem(120).AlignRight().AlignMiddle().Column(right =>
-                    {
-                        right.Item().AlignRight().Text("Ngày xuất (UTC)").FontSize(7.5f).FontColor("#CCFBF1");
-                        right.Item().AlignRight().Text(data.GeneratedAtUtc.ToString("dd/MM/yyyy HH:mm"))
-                            .FontSize(9).Bold().FontColor(Colors.White);
-                    });
-                });
+        // 2. Top Tiểu ngành tăng trưởng
+        pdf.AddSectionHeading("2. Top Tiểu ngành Tăng trưởng & Quỹ đạo Đầu tư (Top 16)");
+        pdf.AddTable(
+            headers: ["Tiểu ngành", "Ngành", "Tăng trưởng", "Đầu tư", "Toàn cầu", "Khuyến nghị"],
+            weights: [2.5f, 1.0f, 0.9f, 0.8f, 0.8f, 1.4f],
+            rows: topSubIndustries.Select(item => (IReadOnlyList<string>)
+            [
+                item.Sub.Name,
+                item.Sub.SectorCode,
+                $"{item.Growth:F1}%",
+                $"{item.InvScore:F1}",
+                $"{item.GlobalScore:F1}",
+                item.Rec
+            ]).ToList(),
+            rightAlign: [false, false, true, true, true, false]);
 
-                page.Content().PaddingVertical(10).Column(col =>
-                {
-                    col.Spacing(10);
+        // 3. Top Hành lang dòng vốn 2026–2036
+        pdf.AddSectionHeading("3. Top Hành lang Dòng vốn Vĩ mô 2026–2036 (Top 12 theo Quy mô)");
+        pdf.AddTable(
+            headers: ["Năm", "Ngành", "Tuyến / Hướng dòng vốn", "Quy mô ($B)", "Tăng trưởng"],
+            weights: [0.6f, 1.0f, 2.6f, 1.0f, 0.9f],
+            rows: data.FlowCorridors.Take(12).Select(f => (IReadOnlyList<string>)
+            [
+                f.Year.ToString(),
+                f.SectorCode,
+                string.IsNullOrWhiteSpace(f.DirectionLabel) ? $"{f.SourceGeoCode} -> {f.TargetGeoCode}" : f.DirectionLabel,
+                f.VolumeBillionUsd.ToString("N1"),
+                $"{f.GrowthRatePct:F1}%"
+            ]).ToList(),
+            rightAlign: [false, false, false, true, true]);
 
-                    col.Item().Row(row =>
-                    {
-                        row.Spacing(8);
-                        KpiCard(row.RelativeItem(), "Ngành vĩ mô", data.Sectors.Count.ToString(), "Chuỗi chỉ số 2026–2036");
-                        KpiCard(row.RelativeItem(), "Tiểu ngành", data.SubIndustries.Count.ToString(), "Chấm điểm 2 trục");
-                        KpiCard(row.RelativeItem(), "Quốc gia / KV", $"{countryCount} / {regionCount}", "Phạm vi toàn cầu");
-                        KpiCard(row.RelativeItem(), "Hành lang vốn", data.FlowCorridors.Count.ToString("N0"), "Giai đoạn 2026–2036");
-                    });
+        // 4. Top Quốc gia trọng điểm
+        pdf.AddSectionHeading("4. Top Quốc gia Trọng điểm theo Quy mô GDP 2026 (Top 16)");
+        pdf.AddTable(
+            headers: ["Mã", "Quốc gia", "Khu vực", "Tiền tệ", "GDP 2026 ($B)", "TT TB 2026"],
+            weights: [0.6f, 2.0f, 1.0f, 0.8f, 1.1f, 0.9f],
+            rows: topCountries.Select(g => (IReadOnlyList<string>)
+            [
+                g.Node.Code,
+                g.Node.Name,
+                g.Node.ParentCode ?? "—",
+                g.Node.CurrencyCode,
+                g.Gdp2026UsdBn.ToString("N1"),
+                $"{g.AvgGrowth2026Pct:F2}%"
+            ]).ToList(),
+            rightAlign: [false, false, false, false, true, true]);
 
-                    // 1. 9 Ngành kinh tế vĩ mô (2026 -> 2036)
-                    col.Item().Text("1. Tổng quan 9 Ngành Kinh tế Vĩ mô & Dự báo 2026–2036 (Toàn cầu)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.ConstantColumn(72);
-                            c.RelativeColumn(2.1f);
-                            c.ConstantColumn(74);
-                            c.ConstantColumn(60);
-                            c.ConstantColumn(74);
-                            c.ConstantColumn(60);
-                        });
-                        PdfTableHeader(table, new[] { "Mã", "Tên ngành", "GDP 2026 ($B)", "TT 2026", "GDP 2036 ($B)", "TT 2036" });
-                        foreach (var s in data.Sectors)
-                        {
-                            data.WorldSector2026.TryGetValue(s.Code, out var m26);
-                            data.WorldSector2036.TryGetValue(s.Code, out var m36);
-                            PdfCell(table, s.Code);
-                            PdfCell(table, s.Name);
-                            PdfCell(table, m26 != null ? m26.GdpBillionUsd.ToString("N1") : "—");
-                            PdfCell(table, m26 != null ? $"{m26.GrowthRatePct:F1}%" : "—");
-                            PdfCell(table, m36 != null ? m36.GdpBillionUsd.ToString("N1") : "—");
-                            PdfCell(table, m36 != null ? $"{m36.GrowthRatePct:F1}%" : "—");
-                        }
-                    });
+        // 5. Executive Macro Brief: Stress Test Sốc Vĩ mô & Cảnh báo Watchlist
+        pdf.AddSectionHeading($"5. Executive Brief: Sốc Vĩ mô ({simResult.GeoCode} {simResult.Year} · Shock Index {simResult.ShockSeverityScore}/100)");
+        pdf.AddBulletBox("Diễn giải tác động truyền dẫn", [simResult.SummaryNarrativeVi], "teal");
+        pdf.AddTable(
+            headers: ["Ngành bị tác động", "Gốc (%)", "Sau Sốc", "Chênh (%)", "GDP Sốc ($B)", "Đánh giá"],
+            weights: [2.1f, 0.8f, 0.8f, 0.9f, 1.0f, 1.1f],
+            rows: simResult.ImpactedSectors.Select(sec => (IReadOnlyList<string>)
+            [
+                sec.SectorName,
+                $"{sec.BaselineGrowthPct:F2}%",
+                $"{sec.SimulatedGrowthPct:F2}%",
+                $"{sec.GrowthDeltaPct:+0.00;-0.00;0.00}%",
+                $"{sec.SimulatedGdpUsdBn:N1}",
+                sec.ImpactVerdict
+            ]).ToList(),
+            rightAlign: [false, true, true, true, true, false]);
 
-                    // 2. Top Tiểu ngành tăng trưởng
-                    col.Item().Text("2. Top Tiểu ngành Tăng trưởng & Quỹ đạo Đầu tư (Top 16)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(2.5f);
-                            c.ConstantColumn(70);
-                            c.ConstantColumn(55);
-                            c.ConstantColumn(58);
-                            c.ConstantColumn(58);
-                            c.RelativeColumn(1.4f);
-                        });
-                        PdfTableHeader(table, new[] { "Tiểu ngành", "Ngành", "Tăng trưởng", "Đầu tư", "Toàn cầu", "Khuyến nghị" });
-                        foreach (var item in topSubIndustries)
-                        {
-                            PdfCell(table, item.Sub.Name);
-                            PdfCell(table, item.Sub.SectorCode);
-                            PdfCell(table, $"{item.Growth:F1}%");
-                            PdfCell(table, $"{item.InvScore:F1}");
-                            PdfCell(table, $"{item.GlobalScore:F1}");
-                            PdfCell(table, item.Rec);
-                        }
-                    });
+        pdf.AddSectionHeading($"6. Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cước Biển ({evalReport.TriggeredCount} đang kích hoạt)");
+        pdf.AddTable(
+            headers: ["Chỉ báo", "Quy tắc Watchlist", "Đo hiện tại", "Ngưỡng", "Tình trạng"],
+            weights: [1.0f, 2.2f, 1.1f, 1.0f, 1.4f],
+            rows: evalReport.Evaluations.Take(10).Select(ev => (IReadOnlyList<string>)
+            [
+                ev.AssetOrMetricCode,
+                ev.RuleName,
+                $"{ev.MeasuredValue:N2} {ev.Unit}",
+                $"{ev.Comparator} {ev.ThresholdValue:N2}",
+                ev.Triggered ? $"CẢNH BÁO ({ev.Severity})" : "Bình thường"
+            ]).ToList(),
+            rightAlign: [false, false, true, true, false]);
 
-                    // 3. Top Hành lang dòng vốn 2026–2036
-                    col.Item().Text("3. Top Hành lang Dòng vốn Vĩ mô 2026–2036 (Top 12 theo Quy mô)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.ConstantColumn(36);
-                            c.ConstantColumn(68);
-                            c.RelativeColumn(2.4f);
-                            c.ConstantColumn(68);
-                            c.ConstantColumn(58);
-                        });
-                        PdfTableHeader(table, new[] { "Năm", "Ngành", "Tuyến / Hướng dòng vốn", "Quy mô ($B)", "Tăng trưởng" });
-                        foreach (var f in data.FlowCorridors.Take(12))
-                        {
-                            PdfCell(table, f.Year.ToString());
-                            PdfCell(table, f.SectorCode);
-                            PdfCell(table, string.IsNullOrWhiteSpace(f.DirectionLabel) ? $"{f.SourceGeoCode} -> {f.TargetGeoCode}" : f.DirectionLabel);
-                            PdfCell(table, f.VolumeBillionUsd.ToString("N1"));
-                            PdfCell(table, $"{f.GrowthRatePct:F1}%");
-                        }
-                    });
+        // 7. Lãi suất NHTW & Đường cong Lợi suất Đa khu vực
+        pdf.AddSectionHeading($"7. Lãi suất NHTW & Đường cong Lợi suất Đa khu vực (VN-US: {yieldData.VnUsPolicySpreadBps:+0.#;-0.#;0} bps)");
+        pdf.AddTable(
+            headers: ["QG", "Ngân hàng Trung ương", "Lãi suất", "2Y (%)", "10Y (%)", "2s10s (bps)", "Lập trường"],
+            weights: [0.6f, 2.2f, 0.8f, 0.8f, 0.8f, 0.9f, 1.5f],
+            rows: yieldData.Items.Select(y => (IReadOnlyList<string>)
+            [
+                y.GeoCode,
+                y.CentralBank,
+                $"{y.PolicyRatePct:F2}%",
+                $"{y.Yield2Y:F2}%",
+                $"{y.Yield10Y:F2}%",
+                $"{y.Spread2Y10YBps:+0;-0;0}",
+                y.PolicyStance
+            ]).ToList(),
+            rightAlign: [false, false, true, true, true, true, false]);
 
-                    // 4. Top Quốc gia trọng điểm
-                    col.Item().Text("4. Top Quốc gia Trọng điểm theo Quy mô GDP 2026 (Top 16)").FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.ConstantColumn(44);
-                            c.RelativeColumn(1.9f);
-                            c.ConstantColumn(75);
-                            c.ConstantColumn(55);
-                            c.ConstantColumn(75);
-                            c.ConstantColumn(68);
-                        });
-                        PdfTableHeader(table, new[] { "Mã", "Quốc gia", "Khu vực", "Tiền tệ", "GDP 2026 ($B)", "TT TB 2026" });
-                        foreach (var g in topCountries)
-                        {
-                            PdfCell(table, g.Node.Code);
-                            PdfCell(table, g.Node.Name);
-                            PdfCell(table, g.Node.ParentCode ?? "—");
-                            PdfCell(table, g.Node.CurrencyCode);
-                            PdfCell(table, g.Gdp2026UsdBn.ToString("N1"));
-                            PdfCell(table, $"{g.AvgGrowth2026Pct:F2}%");
-                        }
-                    });
-
-                    // 5. Executive Macro Brief: Stress Test Sốc Vĩ mô & Cảnh báo Watchlist
-                    col.Item().Text($"5. Executive Brief: Sốc Vĩ mô ({simResult.GeoCode} {simResult.Year} · Shock Index {simResult.ShockSeverityScore}/100)")
-                        .FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Border(0.75f).BorderColor(BorderHex).Background(TealLightHex).Padding(7)
-                        .Text(simResult.SummaryNarrativeVi).FontSize(8.2f);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.RelativeColumn(2.1f);
-                            c.ConstantColumn(58);
-                            c.ConstantColumn(58);
-                            c.ConstantColumn(60);
-                            c.ConstantColumn(68);
-                            c.ConstantColumn(72);
-                        });
-                        PdfTableHeader(table, new[] { "Ngành bị tác động", "Gốc (%)", "Sau Sốc", "Chênh (%)", "GDP Sốc ($B)", "Đánh giá" });
-                        foreach (var sec in simResult.ImpactedSectors)
-                        {
-                            PdfCell(table, sec.SectorName);
-                            PdfCell(table, $"{sec.BaselineGrowthPct:F2}%");
-                            PdfCell(table, $"{sec.SimulatedGrowthPct:F2}%");
-                            PdfCell(table, $"{sec.GrowthDeltaPct:+0.00;-0.00;0.00}%");
-                            PdfCell(table, $"{sec.SimulatedGdpUsdBn:N1}");
-                            PdfCell(table, sec.ImpactVerdict);
-                        }
-                    });
-
-                    col.Item().Text($"6. Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cước Biển ({evalReport.TriggeredCount} đang kích hoạt)")
-                        .FontSize(11).Bold().FontColor(TealHex);
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(c =>
-                        {
-                            c.ConstantColumn(80);
-                            c.RelativeColumn(2f);
-                            c.ConstantColumn(82);
-                            c.ConstantColumn(82);
-                            c.RelativeColumn(1.4f);
-                        });
-                        PdfTableHeader(table, new[] { "Chỉ báo", "Quy tắc Watchlist", "Đo hiện tại", "Ngưỡng", "Tình trạng" });
-                        foreach (var ev in evalReport.Evaluations.Take(10))
-                        {
-                            PdfCell(table, ev.AssetOrMetricCode);
-                            PdfCell(table, ev.RuleName);
-                            PdfCell(table, $"{ev.MeasuredValue:N2} {ev.Unit}");
-                            PdfCell(table, $"{ev.Comparator} {ev.ThresholdValue:N2}");
-                            PdfCell(table, ev.Triggered ? $"CẢNH BÁO ({ev.Severity})" : "Bình thường");
-                        }
-                    });
-                });
-
-                page.Footer().AlignCenter().Text(txt =>
-                {
-                    txt.Span("MacroFlow Atlas · Bản đồ Dòng vốn Vĩ mô 2026–2036 · Trang ").FontSize(8).FontColor("#64748B");
-                    txt.CurrentPageNumber().FontSize(8).FontColor("#64748B");
-                    txt.Span(" / ").FontSize(8).FontColor("#64748B");
-                    txt.TotalPages().FontSize(8).FontColor("#64748B");
-                });
-            });
-        });
-
-        return doc.GeneratePdf();
+        return pdf.Build();
     }
 
     private async Task<MacroExportSnapshot> LoadSnapshotAsync(CancellationToken ct)
@@ -592,34 +543,6 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
                 if (r % 2 == 1) cell.Style.Fill.BackgroundColor = XLColor.FromHtml(TealLightHex);
             }
         }
-    }
-
-    private static void KpiCard(IContainer container, string label, string value, string sub)
-    {
-        container.Border(0.75f).BorderColor(BorderHex).Background("#F8FAFC").Padding(8).Column(c =>
-        {
-            c.Item().Text(label).FontSize(7.5f).FontColor("#64748B");
-            c.Item().PaddingTop(2).Text(value).FontSize(13).Bold().FontColor(TealHex);
-            c.Item().PaddingTop(1).Text(sub).FontSize(7).FontColor("#475569");
-        });
-    }
-
-    private static void PdfTableHeader(TableDescriptor table, string[] headers)
-    {
-        table.Header(header =>
-        {
-            foreach (var h in headers)
-            {
-                header.Cell().Background(TealHex).Padding(5)
-                    .Text(h).FontSize(8.2f).Bold().FontColor(Colors.White);
-            }
-        });
-    }
-
-    private static void PdfCell(TableDescriptor table, string text)
-    {
-        table.Cell().BorderBottom(0.5f).BorderColor(BorderHex).Padding(4)
-            .Text(text).FontSize(8f);
     }
 
     private sealed record GeoExportRow(GeoNode Node, double Gdp2026UsdBn, double AvgGrowth2026Pct);

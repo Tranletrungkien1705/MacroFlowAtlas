@@ -270,34 +270,36 @@ export default function ShockSimulatorPanel({ selectedGeoCode = 'VN', year = 202
             <div className="card-title">
               <span>Biên Lợi nhuận Hàng hóa Chịu Sốc ({impactedProducts.length})</span>
             </div>
-            <table className="data-table" data-testid="shock-products-table">
-              <thead>
-                <tr>
-                  <th>Sản phẩm</th>
-                  <th>Gốc</th>
-                  <th>Sau sốc</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedProducts.map((p) => (
-                  <tr key={p.productCode}>
-                    <td>
-                      <div style={{ fontWeight: 600, color: '#f1f5f9', fontSize: 10.5 }}>{p.nameVi}</div>
-                      <div style={{ fontSize: 9.5, color: '#94a3b8' }}>{p.hsCode || p.sectorCode}</div>
-                    </td>
-                    <td style={{ color: '#94a3b8' }}>{p.baselineGrossMarginPct}%</td>
-                    <td style={{ fontWeight: 700, color: p.marginDeltaPct >= 0 ? '#4ade80' : '#fda4af' }}>
-                      {p.simulatedGrossMarginPct}% ({p.marginDeltaPct >= 0 ? '+' : ''}
-                      {p.marginDeltaPct}%)
-                    </td>
-                    <td style={{ fontSize: 9.5, color: p.stressVerdict === 'Báo động biên' ? '#fda4af' : p.stressVerdict === 'Hưởng lợi' ? '#4ade80' : '#fbbf24' }}>
-                      {p.stressVerdict}
-                    </td>
+            <div className="table-wrap">
+              <table className="data-table" data-testid="shock-products-table">
+                <thead>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th>Gốc</th>
+                    <th>Sau sốc</th>
+                    <th>Trạng thái</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {pagedProducts.map((p) => (
+                    <tr key={p.productCode}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#f1f5f9', fontSize: 10.5 }}>{p.nameVi}</div>
+                        <div style={{ fontSize: 9.5, color: '#94a3b8' }}>{p.hsCode || p.sectorCode}</div>
+                      </td>
+                      <td style={{ color: '#94a3b8' }}>{p.baselineGrossMarginPct}%</td>
+                      <td style={{ fontWeight: 700, color: p.marginDeltaPct >= 0 ? '#4ade80' : '#fda4af' }}>
+                        {p.simulatedGrossMarginPct}% ({p.marginDeltaPct >= 0 ? '+' : ''}
+                        {p.marginDeltaPct}%)
+                      </td>
+                      <td style={{ fontSize: 9.5, color: p.stressVerdict === 'Báo động biên' ? '#fda4af' : p.stressVerdict === 'Hưởng lợi' ? '#4ade80' : '#fbbf24' }}>
+                        {p.stressVerdict}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <PaginationBar
               compact
               page={page}
