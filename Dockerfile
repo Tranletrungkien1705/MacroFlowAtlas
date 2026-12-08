@@ -6,8 +6,8 @@ RUN npm ci --no-audit --no-fund
 COPY clientapp/ ./
 RUN npm run build
 
-# Stage 2: Build Backend .NET 8 với tối ưu RAM cho Render Free (512MB)
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS backend
+# Stage 2: Build Backend .NET 8 vá»›i tá»‘i Æ°u RAM cho Render Free (512MB)
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
 WORKDIR /src
 COPY MacroFlowAtlas.csproj ./
 COPY Platform/VinaCore.Core/VinaCore.Core.csproj ./Platform/VinaCore.Core/
@@ -17,7 +17,7 @@ COPY --from=frontend /src/wwwroot ./wwwroot
 RUN dotnet publish MacroFlowAtlas.csproj -c Release -p:LangVersion=12.0 -o /app/publish --no-restore \
     -m:1 /nr:false /p:UseSharedCompilation=false
 
-# Stage 3: Runtime nhẹ gọn
+# Stage 3: Runtime nháº¹ gá»n
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
