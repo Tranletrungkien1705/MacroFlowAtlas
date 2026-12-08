@@ -2261,3 +2261,27 @@ html, body, #root {
     padding: 5px 8px;
   }
 }
+
+/* VinaCore Copilot & Consent Integration in MacroFlowAtlas Dark HUD */
+.vc-copilot-fab {
+  bottom: 96px;
+  right: 16px;
+  z-index: 1250;
+}
+
+.vc-copilot-drawer {
+  z-index: 1360;
+  color: #0f172a;
+}
+
+.vc-copilot-drawer .vc-table-wrap,
+.vc-copilot-drawer .vc-table {
+  color: #0f172a;
+}
+
+@media (max-width: 768px) {
+  .vc-copilot-fab {
+    bottom: 92px;
+    right: 12px;
+  }
+}

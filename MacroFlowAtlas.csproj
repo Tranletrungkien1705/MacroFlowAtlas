@@ -11,6 +11,9 @@
   <ItemGroup>
     <Compile Remove="MacroFlowAtlas.Tests/**/*.cs" />
     <Content Remove="MacroFlowAtlas.Tests/**/*" />
+    <Compile Remove="Platform/**/*.cs" />
+    <Content Remove="Platform/**/*" />
+    <None Remove="Platform/**/*" />
     <Compile Remove="clientapp/**/*" />
     <Content Remove="clientapp/**/*" />
     <None Remove="clientapp/**/*" />
@@ -20,6 +23,10 @@
     <None Update="Data\AdminAtlas\*.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Platform\VinaCore.Core\VinaCore.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

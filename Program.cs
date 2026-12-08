@@ -4,6 +4,10 @@ using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using VinaCore.Core;
+using VinaCore.Core.Copilot;
+
+PdfLayoutWriter.EnsureFontResolver();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +41,30 @@ builder.Services.AddSingleton<AutoScannerRuntimeState>();
 builder.Services.AddSingleton<DatabaseSeedState>();
 builder.Services.AddSingleton<RealtimeFeedState>();
 builder.Services.AddSingleton<RealtimeMacroFeedService>();
+
+builder.Services.AddSingleton<IVinaCopilotTool, GetYieldCurveAndCentralBankRatesTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, ListMacroCapitalFlowSignalsTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, RunMacroShockSimulationTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, AddWatchlistAlertDraftTool>();
+builder.Services.AddVinaCorePlatform(opts =>
+{
+    opts.ConnectionString = resolvedConn;
+    opts.SystemCode = "MacroFlowAtlas";
+    opts.ResolveActor = MacroCopilotHelper.ResolveActor;
+    opts.Persona = new VinaCopilotPersona(
+        BotName: "MacroCopilot",
+        SystemCode: "MacroFlowAtlas",
+        RoleTitle: "Nhà phân tích vĩ mô · Quản lý danh mục · Admin",
+        WelcomeMessage: "Xin chào! Tôi là MacroCopilot — trợ lý AI Vĩ mô & Dòng vốn Toàn cầu. Tôi có thể tra cứu đường cong lợi suất 10 nền kinh tế, liệt kê tín hiệu dòng vốn & FX Live, chạy mô phỏng cú sốc vĩ mô hoặc thêm cảnh báo Watchlist mới (qua Thẻ Xác Nhận).",
+        SuggestedPrompts:
+        [
+            "Xem đường cong lợi suất và lãi suất NHTW 10 nền kinh tế (Fed, SBV, ECB, BOJ)",
+            "Liệt kê tín hiệu dòng vốn vĩ mô, tỷ giá FX và tin tức Live mới nhất",
+            "Mô phỏng cú sốc vĩ mô VN khi USD/VND +5%, cước biển +30%, thuế quan +15%",
+            "Thêm cảnh báo Watchlist tỷ giá CNY/VND vượt 3600 VND"
+        ],
+        SystemInstruction: "Bạn là MacroCopilot của MacroFlowAtlas. Luôn trả lời bằng tiếng Việt súc tích dựa trên dữ liệu thực từ MonetaryYieldService, MacroFlowService, RealtimeFeedState, MacroScenarioSimulatorService và MacroWatchlistService.");
+});
 
 builder.Services.AddSignalR();
 
@@ -190,6 +218,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapControllers();
+app.UseVinaCorePlatform();
 app.MapHub<MacroLiveHub>("/hubs/macro-live");
 app.MapGet("/healthz", (DatabaseSeedState state) => Results.Ok(new
 {

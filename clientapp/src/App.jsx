@@ -47,6 +47,9 @@ import TimelineScrubber, { TIMELINE_ANCHORS } from './components/TimelineScrubbe
 import IntelligenceDrawer from './components/IntelligenceDrawer';
 import ApiMapModal from './components/ApiMapModal';
 import LifecycleMatrixModal from './components/LifecycleMatrixModal';
+import PrivacyConsentModal from './components/PrivacyConsentModal';
+import './vinacore-ui/styles/vinacore-responsive.css';
+import { VinaCopilotDrawer } from './vinacore-ui';
 
 function resolveLevelFromZoom(zoom) {
   if (zoom >= 12) return 4;
@@ -176,6 +179,7 @@ export default function App() {
   const [customProvider, setCustomProvider] = useState(() => readStorage(STORAGE_CUSTOM_PROVIDER, 'openfreemap'));
   const [customApiKey, setCustomApiKey] = useState(() => readStorage(STORAGE_CUSTOM_KEY, ''));
   const [apiModalOpen, setApiModalOpen] = useState(false);
+  const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
   const [allNodes, setAllNodes] = useState([]);
   const [sectors, setSectors] = useState([]);
@@ -1443,6 +1447,23 @@ export default function App() {
             </button>
           </div>
 
+          <button
+            type="button"
+            data-testid="topbar-privacy-consent-btn"
+            className="pill-btn desktop-only-pill"
+            style={{
+              padding: '5px 8px',
+              fontSize: 10.5,
+              borderColor: 'rgba(148, 163, 184, 0.4)',
+              color: '#e2e8f0',
+              whiteSpace: 'nowrap'
+            }}
+            onClick={() => setPrivacyModalOpen(true)}
+            title="Quản lý Đồng thuận Dữ liệu Cá nhân NĐ 13/2023/NĐ-CP"
+          >
+            🛡️ NĐ 13
+          </button>
+
           <a
             href="https://minisso.onrender.com/portal"
             target="_blank"
@@ -1599,6 +1620,16 @@ export default function App() {
           >
             🔑 Bản đồ API Free
           </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setPrivacyModalOpen(true);
+            }}
+          >
+            🛡️ Riêng tư NĐ 13/2023
+          </button>
         </div>
       </aside>
 
@@ -1745,6 +1776,25 @@ export default function App() {
         year={year}
         onInspectGeoInModal={handleInspectGeoInModal}
         onFlyToGeo={(code) => handleSelectGeo(code)}
+      />
+
+      <PrivacyConsentModal
+        isOpen={privacyModalOpen}
+        onClose={() => setPrivacyModalOpen(false)}
+        notify={showToast}
+      />
+
+      <VinaCopilotDrawer
+        botName="MacroCopilot"
+        roleLabel="Nhà phân tích vĩ mô · Quản lý danh mục"
+        suggestedPrompts={[
+          'Xem đường cong lợi suất và lãi suất NHTW 10 nền kinh tế (Fed, SBV, ECB, BOJ)',
+          'Liệt kê tín hiệu dòng vốn vĩ mô, tỷ giá FX và tin tức Live mới nhất',
+          'Mô phỏng cú sốc vĩ mô VN khi USD/VND +5%, cước biển +30%, thuế quan +15%',
+          'Thêm cảnh báo Watchlist tỷ giá CNY/VND vượt 3600 VND'
+        ]}
+        welcomeMessage="Xin chào! Tôi là MacroCopilot — trợ lý AI Vĩ mô & Dòng vốn Toàn cầu. Tôi có thể tra cứu đường cong lợi suất 10 nền kinh tế, liệt kê tín hiệu dòng vốn & FX Live, chạy mô phỏng cú sốc vĩ mô hoặc thêm cảnh báo Watchlist mới (qua Thẻ Xác Nhận)."
+        onActionConfirmed={() => reloadFlows()}
       />
 
       {toastMsg && (

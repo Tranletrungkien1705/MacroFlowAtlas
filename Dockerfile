@@ -10,6 +10,7 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS backend
 WORKDIR /src
 COPY MacroFlowAtlas.csproj ./
+COPY Platform/VinaCore.Core/VinaCore.Core.csproj ./Platform/VinaCore.Core/
 RUN dotnet restore MacroFlowAtlas.csproj -m:1 /nr:false /p:UseSharedCompilation=false
 COPY . ./
 COPY --from=frontend /src/wwwroot ./wwwroot
