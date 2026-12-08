@@ -1218,7 +1218,8 @@ export default function App() {
             type="button"
             className="mobile-hud-menu-btn"
             data-testid="mobile-menu-btn"
-            aria-label="Mở menu"
+            aria-label="Mở menu quy trình 4 tầng"
+            title="Mở Menu Quy trình 4 Tầng"
             onClick={() => setMobileMenuOpen((v) => !v)}
           >
             ☰
@@ -1504,54 +1505,18 @@ export default function App() {
         </div>
 
         <div className="mobile-hud-drawer-body">
-          <div className="mobile-hud-section-title">Điều hướng Vĩ mô</div>
+          <div className="mobile-hud-section-title">Tầng 1 · Dữ liệu Vĩ mô &amp; Bản đồ (Input)</div>
           <button
             type="button"
             className="pill-btn"
             onClick={() => {
-              setActiveTab('yield-policy');
+              setActiveTab('realtime');
               setDrawerOpen(true);
               setLeftDockOpen(false);
               setMobileMenuOpen(false);
             }}
           >
-            📈 Lãi suất NHTW &amp; Lợi suất
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('shock-sim');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            ⚡ Simulator Sốc Vĩ mô
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('watchlist');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🔔 Watchlist Cảnh báo
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('corridors');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🌐 Hành lang Dòng vốn
+            ⚡ Dữ liệu Vĩ mô &amp; Tỷ giá Live
           </button>
           <button
             type="button"
@@ -1578,6 +1543,94 @@ export default function App() {
           </button>
           <button
             type="button"
+            className="pill-btn"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setApiModalOpen(true);
+            }}
+          >
+            🔑 Bản đồ API Free ($0)
+          </button>
+
+          <div className="mobile-hud-section-title">Tầng 2 · Dòng chảy &amp; Lãi suất (Process)</div>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('corridors');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🌐 Hành lang Thương mại &amp; Dòng vốn
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('yield-policy');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            📈 Đường cong Lợi suất &amp; Lãi suất NHTW
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('lifecycle');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🔄 Chu kỳ &amp; Chuyển đổi 2026–2036
+          </button>
+
+          <div className="mobile-hud-section-title">Tầng 3 · Thuế quan CBAM &amp; Rủi ro (Approve)</div>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('shock-sim');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🛡️ Thuế quan FTA, EU CBAM &amp; Sốc Vĩ mô
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('watchlist');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            🔔 Watchlist Cảnh báo &amp; Landed Cost
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => {
+              setActiveTab('knowledge');
+              setDrawerOpen(true);
+              setLeftDockOpen(false);
+              setMobileMenuOpen(false);
+            }}
+          >
+            📚 Kho Tri thức Địa kinh tế
+          </button>
+
+          <div className="mobile-hud-section-title">Tầng 4 · Điều hành &amp; Xuất BI (Finance &amp; BI)</div>
+          <button
+            type="button"
             className="pill-btn primary"
             onClick={() => {
               setMobileMenuOpen(false);
@@ -1586,8 +1639,6 @@ export default function App() {
           >
             📊 Ma trận Chu kỳ 46 QG
           </button>
-
-          <div className="mobile-hud-section-title">Xuất Báo cáo &amp; Bản đồ</div>
           <button
             type="button"
             className="pill-btn"
@@ -1609,16 +1660,6 @@ export default function App() {
             }}
           >
             In / Tải PDF
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setApiModalOpen(true);
-            }}
-          >
-            🔑 Bản đồ API Free
           </button>
           <button
             type="button"
@@ -1745,6 +1786,8 @@ export default function App() {
         onClearAdminTarget={() => setActiveAdminTarget(null)}
         onOpenYearlyShiftForTarget={handleOpenYearlyShiftForTarget}
         onCorridorsChanged={reloadFlows}
+        onOpenProductDock={() => setLeftDockOpen(true)}
+        onExportReport={handleExportReport}
       />
 
       {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}

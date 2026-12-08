@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchRegionDetail, fetchSectorMetrics, fetchServiceAnalysis } from '../api';
+import { VinaWorkflowMap } from '../vinacore-ui';
 import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
 import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
@@ -249,7 +250,9 @@ export default function IntelligenceDrawer({
   onFocusAdminTarget,
   onClearAdminTarget,
   onOpenYearlyShiftForTarget,
-  onCorridorsChanged
+  onCorridorsChanged,
+  onOpenProductDock,
+  onExportReport
 }) {
   const [subFilterQuery, setSubFilterQuery] = useState('');
   const [subSectorFilter, setSubSectorFilter] = useState('ALL');
@@ -593,6 +596,98 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
+          <div className="atlas-wf-wrap">
+            <VinaWorkflowMap
+              compact
+              title="Luồng Tình báo Vĩ mô & Thương mại Toàn cầu (6 Bước)"
+              subtitle="Bấm vào từng bước để mở trực tiếp Dữ liệu Live, Bản đồ Dòng chảy, Lợi suất, CBAM/Sốc, Rủi ro Hành lang hoặc Xuất BI."
+              activeStepId={
+                activeTab === 'realtime' ? 'mf-b1-live'
+                  : activeTab === 'corridors' ? 'mf-b2-flows'
+                    : activeTab === 'yield-policy' ? 'mf-b3-yield'
+                      : activeTab === 'shock-sim' ? 'mf-b4-cbam'
+                        : activeTab === 'watchlist' ? 'mf-b5-risk'
+                          : 'mf-b1-live'
+              }
+              steps={[
+                {
+                  id: 'mf-b1-live',
+                  stepNo: 1,
+                  phase: 'input',
+                  title: 'Dữ liệu Vĩ mô 10 Nền kinh tế & Tỷ giá Live',
+                  subtitle: 'Đồng bộ tỷ giá FX trực tiếp, BTC/ETH & tin vĩ mô thế giới',
+                  role: 'Phân tích',
+                  countLabel: signalRConnected ? 'LIVE' : 'Sync',
+                  status: 'ok',
+                  action: () => onTabChange('realtime')
+                },
+                {
+                  id: 'mf-b2-flows',
+                  stepNo: 2,
+                  phase: 'process',
+                  title: 'Bản đồ Dòng chảy Thương mại & Sản phẩm',
+                  subtitle: 'Quét 92 sản phẩm, 9 ngành & hành lang dịch chuyển vốn',
+                  role: 'Nghiên cứu',
+                  count: allProducts.length || 92,
+                  countLabel: 'SP',
+                  status: 'ok',
+                  action: () => {
+                    onTabChange('corridors');
+                    onOpenProductDock?.();
+                  }
+                },
+                {
+                  id: 'mf-b3-yield',
+                  stepNo: 3,
+                  phase: 'process',
+                  title: 'Đường cong Lợi suất & Chu kỳ Lãi suất',
+                  subtitle: 'Theo dõi đường cong lợi suất & lãi suất điều hành NHTW',
+                  role: 'Tài chính',
+                  countLabel: '10 NHTW',
+                  status: 'ok',
+                  action: () => onTabChange('yield-policy')
+                },
+                {
+                  id: 'mf-b4-cbam',
+                  stepNo: 4,
+                  phase: 'approve',
+                  title: 'Thuế quan FTA, EU CBAM 2026 & Kịch bản',
+                  subtitle: 'Mô phỏng cú sốc thuế quan, CBAM & chi phí logistics',
+                  role: 'Chiến lược',
+                  countLabel: 'CBAM',
+                  status: 'warn',
+                  action: () => onTabChange('shock-sim')
+                },
+                {
+                  id: 'mf-b5-risk',
+                  stepNo: 5,
+                  phase: 'finance',
+                  title: 'Đánh giá Rủi ro Hành lang & Landed Cost',
+                  subtitle: 'Cảnh báo tỷ giá, cước biển & chi phí về tay theo tuyến',
+                  role: 'Chuỗi cung ứng',
+                  countLabel: 'Watchlist',
+                  status: 'ok',
+                  action: () => onTabChange('watchlist')
+                },
+                {
+                  id: 'mf-b6-bi',
+                  stepNo: 6,
+                  phase: 'done',
+                  title: 'Xuất Báo cáo Điều hành Excel/PDF',
+                  subtitle: 'Mở ma trận 46 QG & xuất báo cáo Excel/PDF cho Ban GĐ',
+                  role: 'Ban GĐ',
+                  countLabel: 'BI 46 QG',
+                  status: 'ok',
+                  action: () => {
+                    onOpenMatrixModal?.();
+                    onExportReport?.('xlsx');
+                  }
+                }
+              ]}
+              onSelectStep={(step) => step?.action?.()}
+            />
+          </div>
+
           {activeTab === 'yield-policy' && (
             <YieldCurvePolicyPanel onSelectGeo={onSelectGeo} />
           )}
