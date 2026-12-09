@@ -24,9 +24,11 @@ import {
   fetchScannerStatus,
   fetchSectors,
   fetchServiceAnalysis,
+  fetchSsoSession,
   fetchSubIndustries,
   fetchTransitions,
   fetchYearlyStructuralShift,
+  logoutSso,
   recomputeForecast,
   refreshRealtimeSnapshot,
   reloadKnowledgePacks,
@@ -49,7 +51,11 @@ import ApiMapModal from './components/ApiMapModal';
 import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
 import './vinacore-ui/styles/vinacore-responsive.css';
-import { VinaCopilotDrawer } from './vinacore-ui';
+import {
+  VinaCopilotDrawer,
+  VinaPageExportProvider,
+  useVinaPageExportContext
+} from './vinacore-ui';
 
 function resolveLevelFromZoom(zoom) {
   if (zoom >= 12) return 4;
@@ -157,13 +163,16 @@ function isAbortError(err) {
  * - Thanh lớp Ngành Windy nổi (9 Ngành + 45 Ngành con) luôn hiển thị trên bản đồ
  * - Dock Trái (92 Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
  */
-export default function App() {
+function MacroFlowAtlasContent() {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const tileGroupRef = useRef(null);
   const markerLayerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const modalLifecycleAbortRef = useRef(null);
+  const mobileNavBackdropRef = useRef(false);
+  const { exportConfig } = useVinaPageExportContext();
+  const [ssoSession, setSsoSession] = useState(null);
 
   const [mapReady, setMapReady] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(2);
@@ -253,11 +262,21 @@ export default function App() {
     setExportingType(type);
     try {
       if (type === 'xlsx') {
-        await downloadMacroExport('macro.xlsx', 'macroflow-atlas-2026-2036.xlsx');
-        showToast('Đã xuất báo cáo Excel MacroFlow Atlas (.xlsx).');
+        if (exportConfig?.onExportExcel) {
+          await exportConfig.onExportExcel();
+          showToast(`Đã xuất Excel (.xlsx): ${exportConfig.title || 'MacroFlow Atlas'}`);
+        } else {
+          await downloadMacroExport('macro.xlsx', 'macroflow-atlas-2026-2036.xlsx');
+          showToast('Đã xuất báo cáo Excel MacroFlow Atlas (.xlsx).');
+        }
       } else {
-        await downloadMacroExport('macro.pdf', 'macroflow-atlas-report.pdf');
-        showToast('Đã tạo báo cáo PDF MacroFlow Atlas (.pdf).');
+        if (exportConfig?.onExportPdf) {
+          await exportConfig.onExportPdf();
+          showToast(`Đã tạo báo cáo PDF (.pdf): ${exportConfig.title || 'MacroFlow Atlas'}`);
+        } else {
+          await downloadMacroExport('macro.pdf', 'macroflow-atlas-report.pdf');
+          showToast('Đã tạo báo cáo PDF MacroFlow Atlas (.pdf).');
+        }
       }
     } catch (err) {
       showToast(err?.message || 'Lỗi khi xuất báo cáo.');
@@ -265,6 +284,44 @@ export default function App() {
       setExportingType('');
     }
   };
+
+  useEffect(() => {
+    fetchSsoSession().then((s) => setSsoSession(s || null)).catch(() => {});
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const ssoErr = qs.get('sso_error');
+      if (ssoErr) {
+        showToast(`Đăng nhập MiniSSO không hoàn tất (${ssoErr}).`);
+        qs.delete('sso_error');
+        const nextQuery = qs.toString();
+        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore URL parsing error
+    }
+  }, []);
+
+  const handleSsoLogout = async () => {
+    try {
+      const res = await logoutSso();
+      setSsoSession((prev) => (prev ? { ...prev, authenticated: false, name: null, email: null } : null));
+      if (res?.ssoLogoutUrl) {
+        window.location.href = res.ssoLogoutUrl;
+        return;
+      }
+      showToast('Đã đăng xuất phiên MiniSSO.');
+    } catch {
+      showToast('Đã đăng xuất phiên làm việc.');
+    }
+  };
+
+  const ssoAuthority = ssoSession?.ssoAuthority || 'https://minisso.onrender.com';
+  const ssoLoginUrl = `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  const ssoRegisterUrl = ssoSession?.ssoRegisterUrl || `${ssoAuthority}/register`;
+  const ssoUserBadge = ssoSession?.authenticated
+    ? `[${ssoSession?.tenant || 'VinaCore'}] ${ssoSession?.name || ssoSession?.email || 'Tài khoản'}`
+    : '';
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -1302,86 +1359,6 @@ export default function App() {
         <div className="topbar-right">
           <button
             type="button"
-            data-testid="topbar-yield-btn"
-            className="pill-btn desktop-only-pill"
-            style={{
-              padding: '5px 8px',
-              fontSize: 10.5,
-              borderColor: 'rgba(16, 185, 129, 0.5)',
-              color: '#34d399',
-              whiteSpace: 'nowrap'
-            }}
-            onClick={() => {
-              setActiveTab('yield-policy');
-              setDrawerOpen(true);
-            }}
-            title="Theo dõi Đường cong Lợi suất & Lãi suất NHTW Đa khu vực"
-          >
-            📈 Lãi suất
-          </button>
-
-          <button
-            type="button"
-            data-testid="topbar-shock-btn"
-            className="pill-btn desktop-only-pill"
-            style={{
-              padding: '5px 8px',
-              fontSize: 10.5,
-              borderColor: 'rgba(245, 158, 11, 0.5)',
-              color: '#fbbf24',
-              whiteSpace: 'nowrap'
-            }}
-            onClick={() => {
-              setActiveTab('shock-sim');
-              setDrawerOpen(true);
-            }}
-            title="Mở Interactive Macro Scenario & Shock Simulator"
-          >
-            ⚡ Sốc
-          </button>
-
-          <button
-            type="button"
-            data-testid="topbar-watchlist-btn"
-            className="pill-btn desktop-only-pill"
-            style={{
-              padding: '5px 8px',
-              fontSize: 10.5,
-              borderColor: 'rgba(244, 63, 94, 0.45)',
-              color: '#fda4af',
-              whiteSpace: 'nowrap'
-            }}
-            onClick={() => {
-              setActiveTab('watchlist');
-              setDrawerOpen(true);
-            }}
-            title="Mở Custom Watchlist & Ngưỡng Cảnh báo Tỷ giá/Hàng hóa"
-          >
-            🔔 Watch
-          </button>
-
-          <button
-            type="button"
-            data-testid="topbar-admin-atlas-btn"
-            className="pill-btn desktop-only-pill"
-            style={{
-              padding: '5px 9px',
-              fontSize: 11,
-              borderColor: 'rgba(16, 185, 129, 0.45)',
-              color: '#6ee7b7',
-              whiteSpace: 'nowrap'
-            }}
-            onClick={() => {
-              setActiveTab('admin-atlas');
-              setDrawerOpen(true);
-            }}
-            title="Tra cứu 10.051 Xã/Phường VN & 46 Quốc gia (Live OSM 195 QG)"
-          >
-            10K+ Xã
-          </button>
-
-          <button
-            type="button"
             data-testid="topbar-export-xlsx-btn"
             className="pill-btn"
             style={{
@@ -1392,7 +1369,7 @@ export default function App() {
             }}
             disabled={!!exportingType}
             onClick={() => handleExportReport('xlsx')}
-            title="Xuất Excel đa sheet (9 ngành, 45 tiểu ngành, 2026-2036, 46 quốc gia, NHTW)"
+            title={`Xuất Excel (.xlsx) · ${exportConfig?.title || 'MacroFlow Atlas'}`}
           >
             {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
           </button>
@@ -1409,7 +1386,7 @@ export default function App() {
             }}
             disabled={!!exportingType}
             onClick={() => handleExportReport('pdf')}
-            title="In / Tải báo cáo PDF Dòng vốn Vĩ mô 2026–2036"
+            title={`In / Tải PDF · ${exportConfig?.title || 'MacroFlow Atlas'}`}
           >
             {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
           </button>
@@ -1465,8 +1442,55 @@ export default function App() {
             🛡️ NĐ 13
           </button>
 
+          {ssoSession?.authenticated ? (
+            <>
+              <span
+                className="pill-btn desktop-only-pill"
+                style={{
+                  padding: '5px 9px',
+                  fontSize: 10.5,
+                  borderColor: 'rgba(16, 185, 129, 0.5)',
+                  color: '#6ee7b7',
+                  whiteSpace: 'nowrap'
+                }}
+                title={`Đang đăng nhập MiniSSO (${ssoSession.email || ''})`}
+              >
+                {ssoUserBadge}
+              </span>
+              <button
+                type="button"
+                data-testid="topbar-sso-logout-btn"
+                className="pill-btn desktop-only-pill"
+                style={{ padding: '5px 8px', fontSize: 10.5, whiteSpace: 'nowrap' }}
+                onClick={handleSsoLogout}
+              >
+                Đăng xuất
+              </button>
+            </>
+          ) : (
+            <>
+              <a
+                href={ssoLoginUrl}
+                data-testid="topbar-sso-login-btn"
+                className="pill-btn primary desktop-only-pill"
+                style={{ padding: '5px 9px', fontSize: 10.5, whiteSpace: 'nowrap' }}
+              >
+                Đăng nhập MiniSSO
+              </a>
+              <a
+                href={ssoRegisterUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pill-btn desktop-only-pill"
+                style={{ padding: '5px 8px', fontSize: 10.5, whiteSpace: 'nowrap' }}
+              >
+                Đăng ký
+              </a>
+            </>
+          )}
+
           <a
-            href="https://minisso.onrender.com/portal"
+            href={`${ssoAuthority}/portal`}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="portal-link"
@@ -1481,7 +1505,11 @@ export default function App() {
         <div
           className="mobile-nav-backdrop"
           data-testid="mobile-nav-backdrop"
-          onClick={() => setMobileMenuOpen(false)}
+          onMouseDown={(e) => { mobileNavBackdropRef.current = e.target === e.currentTarget; }}
+          onClick={(e) => {
+            if (mobileNavBackdropRef.current && e.target === e.currentTarget) setMobileMenuOpen(false);
+            mobileNavBackdropRef.current = false;
+          }}
         />
       )}
 
@@ -1628,7 +1656,7 @@ export default function App() {
             📚 Kho Tri thức Địa kinh tế
           </button>
 
-          <div className="mobile-hud-section-title">Tầng 4 · Điều hành &amp; Xuất BI (Finance &amp; BI)</div>
+          <div className="mobile-hud-section-title">Tầng 4 · Điều hành &amp; Tài khoản MiniSSO</div>
           <button
             type="button"
             className="pill-btn primary"
@@ -1642,28 +1670,6 @@ export default function App() {
           <button
             type="button"
             className="pill-btn"
-            disabled={!!exportingType}
-            onClick={() => {
-              setMobileMenuOpen(false);
-              handleExportReport('xlsx');
-            }}
-          >
-            Xuất Excel (.xlsx)
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            disabled={!!exportingType}
-            onClick={() => {
-              setMobileMenuOpen(false);
-              handleExportReport('pdf');
-            }}
-          >
-            In / Tải PDF
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
             onClick={() => {
               setMobileMenuOpen(false);
               setPrivacyModalOpen(true);
@@ -1671,6 +1677,26 @@ export default function App() {
           >
             🛡️ Riêng tư NĐ 13/2023
           </button>
+          {ssoSession?.authenticated ? (
+            <button
+              type="button"
+              className="pill-btn"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleSsoLogout();
+              }}
+            >
+              🔓 Đăng xuất ({ssoUserBadge})
+            </button>
+          ) : (
+            <a
+              href={ssoLoginUrl}
+              className="pill-btn primary"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              🔐 Đăng nhập MiniSSO
+            </a>
+          )}
         </div>
       </aside>
 
@@ -1830,6 +1856,7 @@ export default function App() {
       <VinaCopilotDrawer
         botName="MacroCopilot"
         roleLabel="Nhà phân tích vĩ mô · Quản lý danh mục"
+        ssoLoginUrl={ssoLoginUrl}
         suggestedPrompts={[
           'Xem đường cong lợi suất và lãi suất NHTW 10 nền kinh tế (Fed, SBV, ECB, BOJ)',
           'Liệt kê tín hiệu dòng vốn vĩ mô, tỷ giá FX và tin tức Live mới nhất',
@@ -1862,5 +1889,13 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <VinaPageExportProvider>
+      <MacroFlowAtlasContent />
+    </VinaPageExportProvider>
   );
 }

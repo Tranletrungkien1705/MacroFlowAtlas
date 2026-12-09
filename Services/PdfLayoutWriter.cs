@@ -135,8 +135,7 @@ public sealed class PdfLayoutWriter : IDisposable
             if (_fontResolverInitialized) return;
             try
             {
-                if (GlobalFontSettings.FontResolver is null)
-                    GlobalFontSettings.FontResolver = new MacroPdfFontResolver();
+                GlobalFontSettings.FontResolver = new MacroPdfFontResolver();
             }
             catch (InvalidOperationException)
             {

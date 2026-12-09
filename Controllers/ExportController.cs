@@ -89,4 +89,35 @@ public class ExportController(IMacroExportService exportService) : ControllerBas
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"macro-scenario-brief-{geoCode.ToLowerInvariant()}-{DateTime.UtcNow:yyyyMMdd}.xlsx");
     }
+
+    /// <summary>Xuất Excel (.xlsx) đúng bảng dữ liệu của màn hình/tab đang mở.</summary>
+    [HttpPost("table.xlsx")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    public IActionResult ExportTableExcel([FromBody] MacroExportTableRequest req)
+    {
+        if (req.Columns is null || req.Columns.Count == 0)
+            return BadRequest(new { message = "Cần danh sách Columns." });
+        var bytes = exportService.ExportTableExcel(req);
+        var fileName = SanitizeDownloadName(req.FileName, $"macroflow-screen-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+    }
+
+    /// <summary>Xuất báo cáo PDF (.pdf) đúng bảng dữ liệu của màn hình/tab đang mở.</summary>
+    [HttpPost("table.pdf")]
+    [Produces("application/pdf")]
+    public IActionResult ExportTablePdf([FromBody] MacroExportTableRequest req)
+    {
+        if (req.Columns is null || req.Columns.Count == 0)
+            return BadRequest(new { message = "Cần danh sách Columns." });
+        var bytes = exportService.ExportTablePdf(req);
+        var fileName = SanitizeDownloadName(req.FileName, $"macroflow-screen-{DateTime.UtcNow:yyyyMMdd}.pdf");
+        return File(bytes, "application/pdf", fileName);
+    }
+
+    private static string SanitizeDownloadName(string? raw, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return fallback;
+        var clean = new string(raw.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '.' ? ch : '-').ToArray());
+        return string.IsNullOrWhiteSpace(clean) ? fallback : clean;
+    }
 }

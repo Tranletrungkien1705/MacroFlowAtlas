@@ -5,6 +5,7 @@ import {
   runShockSimulation
 } from '../api';
 import PaginationBar from './PaginationBar';
+import { useVinaPageExport } from '../vinacore-ui';
 
 function SectorShockDivergingChart({ sectors }) {
   if (!sectors || sectors.length === 0) return null;
@@ -134,6 +135,12 @@ export default function ShockSimulatorPanel({ selectedGeoCode = 'VN', year = 202
     }
   };
 
+  useVinaPageExport({
+    title: `Executive Brief Sốc Vĩ mô (${params.geoCode} · ${params.year})`,
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf')
+  }, [params]);
+
   const sliders = [
     { key: 'usdVndChangePct', label: 'Tỷ giá USD/VND', unit: '%', min: -10, max: 20, step: 0.5, accent: '#f59e0b' },
     { key: 'cnyVndChangePct', label: 'Tỷ giá CNY/VND', unit: '%', min: -10, max: 20, step: 0.5, accent: '#fb923c' },
@@ -194,35 +201,6 @@ export default function ShockSimulatorPanel({ selectedGeoCode = 'VN', year = 202
           ))}
         </div>
 
-        {/* Export Executive Brief actions */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 8 }}>
-          <button
-            type="button"
-            data-testid="shock-export-pdf-btn"
-            className="pill-btn primary"
-            style={{ fontSize: 11, padding: '6px 8px' }}
-            disabled={!!exporting}
-            onClick={() => handleExport('pdf')}
-          >
-            {exporting === 'pdf' ? 'Đang xuất...' : '📄 Executive PDF Brief'}
-          </button>
-          <button
-            type="button"
-            data-testid="shock-export-xlsx-btn"
-            className="pill-btn"
-            style={{
-              fontSize: 11,
-              padding: '6px 8px',
-              background: 'rgba(15,118,110,0.75)',
-              borderColor: 'rgba(45,212,191,0.55)',
-              color: '#f0fdfa'
-            }}
-            disabled={!!exporting}
-            onClick={() => handleExport('xlsx')}
-          >
-            {exporting === 'xlsx' ? 'Đang xuất...' : '📊 Excel Kịch bản (7 Sheet)'}
-          </button>
-        </div>
         {error && <div style={{ color: '#fda4af', fontSize: 11, marginTop: 6 }}>{error}</div>}
       </div>
 

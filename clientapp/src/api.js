@@ -286,6 +286,48 @@ export async function downloadMacroExport(endpoint, fallbackName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Tải báo cáo bảng riêng của từng màn hình/tab (Excel .xlsx / PDF .pdf). */
+export async function downloadMacroTableExport(kind, payload) {
+  const ext = kind === 'pdf' ? 'table.pdf' : 'table.xlsx';
+  const fallbackName = payload?.fileName || (kind === 'pdf' ? 'macroflow-screen.pdf' : 'macroflow-screen.xlsx');
+  const resp = await fetch(`${BASE}/export/${ext}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {})
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}: Không thể xuất báo cáo màn hình`);
+  }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Kiểm tra phiên MiniSSO (/api/auth/session). */
+export async function fetchSsoSession() {
+  try {
+    const resp = await fetch('/api/auth/session', { credentials: 'include' });
+    if (!resp.ok) return { authenticated: false };
+    return await resp.json();
+  } catch {
+    return { authenticated: false };
+  }
+}
+
+/** Đăng xuất phiên MiniSSO (/api/auth/logout). */
+export async function logoutSso() {
+  const resp = await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  if (!resp.ok) return { ok: true, ssoLogoutUrl: null };
+  return await resp.json().catch(() => ({ ok: true }));
+}
+
 /** Thêm mới sản phẩm kinh tế (Master CRUD). */
 export function createProduct(payload) {
   return requestJson('/products', { method: 'POST', body: JSON.stringify(payload) });

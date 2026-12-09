@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { submitVinaConsent, VinaConsentCheckbox } from '../vinacore-ui';
 
 const IDENTITY_KEY = 'macroflow.consent.identity.v1';
@@ -22,6 +22,7 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
   const [status, setStatus] = useState(null);
   const [showError, setShowError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const backdropRef = useRef(false);
 
   async function refreshStatus(targetEmail = email) {
     const clean = (targetEmail || '').trim();
@@ -129,7 +130,15 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
   }
 
   return (
-    <div className="atlas-modal-backdrop" data-testid="privacy-consent-modal" onClick={onClose}>
+    <div
+      className="atlas-modal-backdrop"
+      data-testid="privacy-consent-modal"
+      onMouseDown={(e) => { backdropRef.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        if (backdropRef.current && e.target === e.currentTarget) onClose();
+        backdropRef.current = false;
+      }}
+    >
       <div
         className="atlas-modal glass-panel"
         style={{ color: '#e2e8f0', maxWidth: 620 }}

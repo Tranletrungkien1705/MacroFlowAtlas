@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
+import { downloadMacroTableExport } from '../api';
+import { useVinaPageExport } from '../vinacore-ui';
 
 const SCENARIO_OPTIONS = [
   { id: 'baseline', label: 'Cơ sở' },
@@ -301,6 +303,40 @@ export default function YearlyShiftPanel({
   }, [years, activeYear]);
 
   const sectorCount = activeYearItem?.sectorShares?.length || years[0]?.sectorShares?.length || 9;
+
+  useVinaPageExport({
+    title: `Dự báo Chuyển dịch Cơ cấu 2026–2036 (${data?.geoName || selectedGeo?.name || 'Toàn cầu'})`,
+    onExportExcel: () => downloadMacroTableExport('xlsx', {
+      title: `Dự báo Chuyển dịch Cơ cấu 2026–2036 — ${data?.geoName || selectedGeo?.name || 'Toàn cầu'}`,
+      subtitle: `Địa bàn: ${data?.adminPath || selectedGeo?.code || 'WORLD'} · Kịch bản: ${data?.scenario || scenario}`,
+      fileName: `chuyen-dich-co-cau-${(data?.geoCode || selectedGeo?.code || 'world').toLowerCase()}.xlsx`,
+      columns: ['Năm', 'Quy mô ($B)', 'Vốn vào ($B)', 'Ngành tăng mạnh', 'Delta (%)', 'Ngành thu hẹp', 'Dịch chuyển NL (%)', 'Động lực bứt phá'],
+      rows: years.map((y) => [
+        y.year,
+        Number(y.totalGdpOrScaleUsdBn || 0),
+        Number(y.capitalInflowUsdBn || 0),
+        y.topRisingSectorName || '—',
+        Number(y.topRisingDeltaPct || 0),
+        y.topDecliningSectorName || '—',
+        Number(y.workforceShiftPct || 0),
+        y.yearCatalyst || ''
+      ])
+    }),
+    onExportPdf: () => downloadMacroTableExport('pdf', {
+      title: `Chuyển dịch Cơ cấu 2026–2036 (${data?.geoName || selectedGeo?.name || 'Toàn cầu'})`,
+      subtitle: `Kịch bản: ${data?.scenario || scenario} · ${years.length} năm dự báo`,
+      fileName: `chuyen-dich-co-cau-${(data?.geoCode || selectedGeo?.code || 'world').toLowerCase()}.pdf`,
+      columns: ['Năm', 'Quy mô ($B)', 'Vốn vào ($B)', 'Ngành tăng mạnh', 'Ngành thu hẹp', 'NL chuyển (%)'],
+      rows: years.map((y) => [
+        String(y.year),
+        `$${Number(y.totalGdpOrScaleUsdBn || 0).toFixed(1)}B`,
+        `$${Number(y.capitalInflowUsdBn || 0).toFixed(1)}B`,
+        `${y.topRisingSectorName || '—'} (+${Number(y.topRisingDeltaPct || 0).toFixed(1)}%)`,
+        y.topDecliningSectorName || '—',
+        `${Number(y.workforceShiftPct || 0).toFixed(1)}%`
+      ])
+    })
+  }, [data, years, scenario, selectedGeo?.code, selectedGeo?.name]);
 
   const handleExportCsv = () => {
     if (!data || years.length === 0) return;

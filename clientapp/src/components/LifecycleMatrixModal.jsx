@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PaginationBar from './PaginationBar';
 import SankeyConversionChart from './SankeyConversionChart';
 
@@ -21,6 +21,7 @@ export default function LifecycleMatrixModal({
   const [sortDir, setSortDir] = useState('desc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const backdropRef = useRef(false);
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -68,7 +69,15 @@ export default function LifecycleMatrixModal({
   const conv = activeLifecycle?.conversionSummary;
 
   return (
-    <div className="atlas-modal-backdrop" data-testid="lifecycle-matrix-modal" onClick={onClose}>
+    <div
+      className="atlas-modal-backdrop"
+      data-testid="lifecycle-matrix-modal"
+      onMouseDown={(e) => { backdropRef.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        if (backdropRef.current && e.target === e.currentTarget) onClose();
+        backdropRef.current = false;
+      }}
+    >
       <div className="matrix-modal glass-panel" onClick={(e) => e.stopPropagation()}>
         <div className="dock-header matrix-modal-header" style={{ padding: '12px 18px', borderBottom: '1px solid rgba(148,163,184,0.2)', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

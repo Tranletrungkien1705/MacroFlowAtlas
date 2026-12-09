@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  downloadMacroTableExport,
   fetchAdminDistricts,
   fetchAdminLocationProfile,
   fetchAdminProvinces,
   fetchAdminWards,
   searchAdminLocations
 } from '../api';
+import { useVinaPageExport } from '../vinacore-ui';
 
 function SearchIcon() {
   return (
@@ -331,6 +333,61 @@ export default function AdminAtlasPanel({
   }, [profile, yearlyShiftData]);
 
   const unit = profile?.unit || null;
+
+  useVinaPageExport({
+    title: unit ? `Hồ sơ Vốn Địa bàn · ${unit.name}` : `Tra cứu 4 Tầng Hành chính (${countryCode})`,
+    onExportExcel: () => {
+      const list = searchResults.length > 0
+        ? searchResults
+        : wards.length > 0
+          ? wards
+          : districts.length > 0
+            ? districts
+            : provinces;
+      const rows = list.length > 0
+        ? list.map((item) => [
+            item.code,
+            item.name,
+            `Cấp ${item.level ?? '—'}`,
+            item.countryCode || countryCode,
+            item.adminPath || item.name,
+            item.tagOrZone || item.dominantSector || '—'
+          ])
+        : unit
+          ? [[unit.code, unit.name, `Cấp ${unit.level}`, unit.countryCode, unit.adminPath, unit.dominantSector || '—']]
+          : [];
+      return downloadMacroTableExport('xlsx', {
+        title: `Địa bàn Hành chính & Đích Vốn (${countryCode})`,
+        subtitle: unit ? `Đang xem: ${unit.adminPath} · Vốn: ${formatUsdBn(profile?.estimatedLocalCapitalUsdBn)}` : `${rows.length} đơn vị hành chính`,
+        fileName: `dia-ban-hanh-chinh-${countryCode.toLowerCase()}.xlsx`,
+        columns: ['Mã địa bàn', 'Tên đơn vị', 'Cấp', 'Quốc gia', 'Đường dẫn hành chính', 'Khu công nghiệp / Ngành chủ lực'],
+        rows
+      });
+    },
+    onExportPdf: () => {
+      const list = searchResults.length > 0
+        ? searchResults
+        : wards.length > 0
+          ? wards
+          : districts.length > 0
+            ? districts
+            : provinces;
+      const rows = (list.length > 0 ? list.slice(0, 45) : (unit ? [unit] : [])).map((item) => [
+        item.code,
+        item.name,
+        `Cấp ${item.level ?? '—'}`,
+        item.adminPath || item.name,
+        item.tagOrZone || item.dominantSector || '—'
+      ]);
+      return downloadMacroTableExport('pdf', {
+        title: `Tra cứu 4 Tầng Hành chính & Đích Vốn (${countryCode})`,
+        subtitle: unit ? `Đang chọn: ${unit.adminPath}` : `${rows.length} đơn vị hành chính`,
+        fileName: `dia-ban-hanh-chinh-${countryCode.toLowerCase()}.pdf`,
+        columns: ['Mã', 'Đơn vị', 'Cấp', 'Đường dẫn', 'Ngành / KCN'],
+        rows
+      });
+    }
+  }, [countryCode, provinces, districts, wards, searchResults, profile, unit]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="admin-atlas-panel">

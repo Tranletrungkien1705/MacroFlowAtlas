@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react';
-import { fetchRegionDetail, fetchSectorMetrics, fetchServiceAnalysis } from '../api';
-import { VinaWorkflowMap } from '../vinacore-ui';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  downloadMacroTableExport,
+  fetchRegionDetail,
+  fetchSectorMetrics,
+  fetchServiceAnalysis
+} from '../api';
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui';
 import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
 import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
@@ -192,6 +197,20 @@ function escapeCsvCell(val) {
     s = `'${s}`;
   }
   return `"${s.replace(/"/g, '""')}"`;
+}
+
+const CHILD_PANEL_TABS = new Set([
+  'yield-policy',
+  'shock-sim',
+  'watchlist',
+  'corridors',
+  'yearly-shift',
+  'admin-atlas'
+]);
+
+function DrawerInlineExportBridge({ config, deps }) {
+  useVinaPageExport(config, deps);
+  return null;
 }
 
 /**
@@ -519,8 +538,389 @@ export default function IntelligenceDrawer({
     return found?.name || code;
   };
 
+  const usesChildPanelExport = CHILD_PANEL_TABS.has(activeTab);
+
+  const inlineExportConfig = useMemo(() => {
+    if (usesChildPanelExport) return null;
+    const geoCode = (selectedGeo?.code || 'WORLD').toLowerCase();
+    const geoLabel = selectedGeo?.name || 'Toàn cầu';
+
+    switch (activeTab) {
+      case 'lifecycle': {
+        const rows = [
+          ...(regionLifecycle?.rising || []).map((x) => ['Đang lên mạnh', x.name, `${x.sharePct}%`, `+${Number(x.growthPct || 0).toFixed(1)}%`, x.reasonVi || '']),
+          ...(regionLifecycle?.emerging || []).map((x) => ['Sóng mới 2027–2036', x.name, `${x.breakoutProbabilityPct}%`, `+${x.projectedCagrPct}% CAGR`, x.actionableOpportunityVi || '']),
+          ...(regionLifecycle?.matured || []).map((x) => ['Đã bão hòa', x.name, `${x.sharePct}%`, `${x.growthPct}%`, x.replacedBy || '']),
+          ...(regionLifecycle?.declining || []).map((x) => ['Thu hẹp / Thay thế', x.name, `${x.sharePct}%`, `${x.declineRatePct}%`, x.absorbedBy || ''])
+        ];
+        return {
+          title: `Chu kỳ Ngành & Chuyển đổi · ${regionLifecycle?.geoName || geoLabel} (${year})`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Chu kỳ Ngành 4 Giai đoạn · ${regionLifecycle?.geoName || geoLabel} (${year})`,
+            subtitle: `Tỷ lệ chuyển đổi: ${Number(regionLifecycle?.conversionSummary?.overallConversionRatePct || 0).toFixed(1)}%`,
+            fileName: `chu-ky-nganh-${geoCode}-${year}.xlsx`,
+            columns: ['Giai đoạn', 'Ngành / Phân ngành', 'Tỷ trọng / XS', 'Tốc độ / CAGR', 'Nhận định & Chuyển dịch'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Chu kỳ Ngành · ${regionLifecycle?.geoName || geoLabel} (${year})`,
+            subtitle: `Tỷ lệ chuyển đổi cơ cấu: ${Number(regionLifecycle?.conversionSummary?.overallConversionRatePct || 0).toFixed(1)}%`,
+            fileName: `chu-ky-nganh-${geoCode}-${year}.pdf`,
+            columns: ['Giai đoạn', 'Ngành', 'Tỷ trọng', 'Tăng trưởng', 'Nhận định'],
+            rows
+          })
+        };
+      }
+
+      case 'country': {
+        const secRows = countrySectors.map((s) => [
+          'Nhóm ngành',
+          s.sectorCode,
+          s.sectorName,
+          `${Number(s.sharePct || 0).toFixed(1)}%`,
+          `$${Number(s.gdpBillionUsd || 0).toFixed(1)}B`,
+          `${s.growthRatePct >= 0 ? '+' : ''}${Number(s.growthRatePct || 0).toFixed(1)}%`
+        ]);
+        const subRows = countrySubs.slice(0, 60).map((s) => [
+          'Ngành con',
+          s.code,
+          s.name,
+          `${Number(s.sharePct || 0).toFixed(1)}%`,
+          s.statusLabel,
+          `${s.growthRatePct >= 0 ? '+' : ''}${Number(s.growthRatePct || 0).toFixed(1)}%`
+        ]);
+        return {
+          title: `Hồ sơ Vĩ mô & Ngành · ${geoLabel} (${year})`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Hồ sơ Cơ cấu Kinh tế ${geoLabel} (${selectedGeo?.code})`,
+            subtitle: `${countrySectors.length} nhóm ngành · ${countrySubs.length} ngành con · Năm ${year}`,
+            fileName: `ho-so-quoc-gia-${geoCode}-${year}.xlsx`,
+            columns: ['Cấp', 'Mã', 'Tên ngành', 'Tỷ trọng (%)', 'Quy mô / Trạng thái', 'Tăng trưởng'],
+            rows: [...secRows, ...subRows]
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Cơ cấu Ngành Kinh tế ${geoLabel} (${year})`,
+            subtitle: `${countrySectors.length} nhóm ngành & ${subRows.length} ngành con tiêu biểu`,
+            fileName: `ho-so-quoc-gia-${geoCode}-${year}.pdf`,
+            columns: ['Cấp', 'Mã', 'Ngành', 'Tỷ trọng', 'Quy mô / Trạng thái', 'Tăng trưởng'],
+            rows: [...secRows, ...subRows.slice(0, 25)]
+          })
+        };
+      }
+
+      case 'realtime': {
+        const fxRows = (realtimeSnapshot?.fxRates || []).map((f) => ['Tỷ giá FX', f.currency, f.label, Number(f.ratePerUsd || 0), 'Per 1 USD']);
+        const cryptoRows = (realtimeSnapshot?.cryptoWatch || []).map((c) => ['Crypto Watch', c.symbol, c.name, `$${Number(c.priceUsd || 0).toLocaleString('en-US')}`, `${Number(c.change24hPct || 0).toFixed(2)}% (24h)`]);
+        const newsRows = (realtimeSnapshot?.news || []).map((n) => ['Tin thế giới', n.source, n.title, n.publishedAt || '', n.summary || '']);
+        return {
+          title: 'Dữ liệu Thời gian thực FX, Web3 & Tin Kinh tế',
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: 'Realtime Telemetry: Tỷ giá FX, Crypto Watch & Tin Thế giới',
+            subtitle: `Nguồn: ${realtimeSnapshot?.fxSource || 'Live'} · Cập nhật ${realtimeSnapshot?.updatedAtUtc || ''}`,
+            fileName: 'macroflow-realtime-telemetry.xlsx',
+            columns: ['Nhóm', 'Mã / Nguồn', 'Tên / Tiêu đề', 'Giá trị / Thời gian', 'Biến động / Tóm tắt'],
+            rows: [...fxRows, ...cryptoRows, ...newsRows]
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: 'Realtime Telemetry: Tỷ giá FX & Tin Kinh tế Live',
+            subtitle: `Nguồn FX: ${realtimeSnapshot?.fxSource || 'ECB / Live'}`,
+            fileName: 'macroflow-realtime-telemetry.pdf',
+            columns: ['Nhóm', 'Mã / Nguồn', 'Mô tả', 'Giá trị / Thời gian', 'Ghi chú'],
+            rows: [...fxRows, ...cryptoRows, ...newsRows.slice(0, 12)]
+          })
+        };
+      }
+
+      case 'products': {
+        const list = regionTopProducts.length > 0 ? regionTopProducts : allProducts.slice(0, 40);
+        const rows = list.map((p) => [
+          p.code,
+          p.nameVi,
+          p.sectorCode,
+          p.hsCode || 'Dịch vụ',
+          Number(p.marketSizeUsdBn || 0),
+          Number(p.grossMarginPct || 0),
+          Number(p.cagr2026To2036Pct || 0),
+          p.investmentVerdict
+        ]);
+        return {
+          title: `Sản phẩm Chủ lực · ${geoLabel} (${list.length} SP)`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Sản phẩm & Chuỗi Giá trị Chủ lực — ${geoLabel}`,
+            subtitle: `Tổng ${rows.length} sản phẩm chiến lược`,
+            fileName: `san-pham-chu-luc-${geoCode}.xlsx`,
+            columns: ['Mã SP', 'Tên sản phẩm', 'Ngành', 'HS Code', 'Quy mô ($B)', 'Biên LN (%)', 'CAGR 26-36 (%)', 'Khuyến nghị'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Sản phẩm Chiến lược — ${geoLabel}`,
+            subtitle: `${rows.length} sản phẩm chủ lực`,
+            fileName: `san-pham-chu-luc-${geoCode}.pdf`,
+            columns: ['Mã', 'Tên sản phẩm', 'Ngành', 'Quy mô ($B)', 'Biên LN (%)', 'CAGR (%)', 'Khuyến nghị'],
+            rows: rows.map((r) => [r[0], r[1], r[2], `$${r[4]}B`, `${r[5]}%`, `+${r[6]}%`, r[7]])
+          })
+        };
+      }
+
+      case 'services': {
+        const driverRows = (analysis?.crossSectorElasticity || []).map((x) => [
+          'Tác động liên ngành',
+          x.sectorCode,
+          x.sectorName,
+          Number(x.contributionScore || 0),
+          `${x.growthRatePct >= 0 ? '+' : ''}${Number(x.growthRatePct || 0).toFixed(1)}%`
+        ]);
+        const advRows = (investmentAdvice?.topInvest || []).map((x) => [
+          'Khuyến nghị đầu tư',
+          x.subIndustryCode,
+          x.subIndustryName,
+          Number(x.investmentScore || 0),
+          x.rationale || ''
+        ]);
+        return {
+          title: `Khu vực Dịch vụ & Cố vấn Đầu tư · ${geoLabel}`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Phân tích Ngành Dịch vụ (${health.toFixed(1)}/100) & Khuyến nghị — ${geoLabel}`,
+            subtitle: `Năm ${year} · Kịch bản ${scenario}`,
+            fileName: `suc-khoe-dich-vu-${geoCode}-${year}.xlsx`,
+            columns: ['Phân hệ', 'Mã', 'Ngành / Phân ngành', 'Điểm đánh giá', 'Tăng trưởng / Luận điểm'],
+            rows: [...driverRows, ...advRows]
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Sức khỏe Dịch vụ (${health.toFixed(1)}đ) & Đầu tư — ${geoLabel}`,
+            subtitle: `Năm ${year} · ${analysis?.executiveNarrative || ''}`.slice(0, 140),
+            fileName: `suc-khoe-dich-vu-${geoCode}-${year}.pdf`,
+            columns: ['Loại', 'Mã', 'Tên', 'Điểm', 'Tác động / Luận điểm'],
+            rows: [...driverRows, ...advRows]
+          })
+        };
+      }
+
+      case 'compare': {
+        const labelA = compareData ? `${compareData.gA} (${formatDisplayYear(compareData.yA)})` : leftGeo;
+        const labelB = compareData ? `${compareData.gB} (${formatDisplayYear(compareData.yB)})` : rightGeo;
+        const rows = sectors.map((sec) => {
+          const mA = (compareData?.aMet || []).find((m) => m.sectorCode === sec.code)?.indexValue ?? 0;
+          const mB = (compareData?.bMet || []).find((m) => m.sectorCode === sec.code)?.indexValue ?? 0;
+          return [sec.name, Math.round(mA), Math.round(mB), Math.round(mA - mB)];
+        });
+        return {
+          title: `So sánh Vĩ mô ${labelA} vs ${labelB}`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Đối chiếu Chỉ số 9 Ngành: ${labelA} vs ${labelB}`,
+            subtitle: `Chế độ so sánh: ${compareMode}`,
+            fileName: `so-sanh-${geoCode}-${compareMode}.xlsx`,
+            columns: ['Nhóm ngành', labelA, labelB, 'Chênh lệch (A - B)'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `So sánh Cơ cấu Ngành: ${labelA} vs ${labelB}`,
+            subtitle: `Sức khỏe DV: ${(compareData?.aSvc?.serviceHealthScore ?? 0).toFixed(1)} vs ${(compareData?.bSvc?.serviceHealthScore ?? 0).toFixed(1)}`,
+            fileName: `so-sanh-${geoCode}-${compareMode}.pdf`,
+            columns: ['Nhóm ngành', labelA, labelB, 'Delta'],
+            rows
+          })
+        };
+      }
+
+      case 'screener': {
+        const rows = screenerProducts.map((p) => [
+          p.code,
+          p.nameVi,
+          p.sectorCode,
+          p.hsCode || 'Dịch vụ',
+          Number(p.marketSizeUsdBn || 0),
+          Number(p.grossMarginPct || 0),
+          Number(p.cagr2026To2036Pct || 0),
+          p.investmentVerdict
+        ]);
+        return {
+          title: `Screener Cơ hội Đầu tư (${screenerProducts.length} SP)`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: 'Screener Cơ hội Đầu tư Chiến lược',
+            subtitle: `CAGR >= ${screenerMinCagr}% · Biên LN >= ${screenerMinMargin}% · Ngành: ${screenerSector}`,
+            fileName: `screener-dau-tu-${geoCode}-${year}.xlsx`,
+            columns: ['Mã SP', 'Tên sản phẩm', 'Ngành', 'HS Code', 'Quy mô ($B)', 'Biên LN (%)', 'CAGR (%)', 'Khuyến nghị'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: 'Screener Cơ hội Đầu tư (2026–2036)',
+            subtitle: `${screenerProducts.length} sản phẩm đạt chuẩn lọc`,
+            fileName: `screener-dau-tu-${geoCode}-${year}.pdf`,
+            columns: ['Mã', 'Sản phẩm', 'Ngành', 'Biên LN', 'CAGR', 'Khuyến nghị'],
+            rows: rows.slice(0, 50).map((r) => [r[0], r[1], r[2], `${r[5]}%`, `+${r[6]}%`, r[7]])
+          })
+        };
+      }
+
+      case 'transitions': {
+        const rows = transitions.map((t) => [
+          t.geoCode,
+          `${formatDisplayYear(t.fromYear)} -> ${formatDisplayYear(t.toYear)}`,
+          t.substitutionType,
+          t.fromIndustryName,
+          t.toIndustryName,
+          `${t.capitalShiftPct}%`,
+          t.mechanism
+        ]);
+        return {
+          title: `Chuyển đổi & Thay thế Ngành (${transitions.length} dịch chuyển)`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: 'Bản đồ Chuyển đổi & Thay thế Ngành Kinh tế',
+            subtitle: `Giai đoạn ${transitionFilters.fromYear} -> ${transitionFilters.toYear}`,
+            fileName: 'dich-chuyen-thay-the-nganh.xlsx',
+            columns: ['Địa bàn', 'Giai đoạn', 'Loại', 'Ngành cũ', 'Ngành mới', 'Vốn chuyển', 'Cơ chế chuyển đổi'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: 'Dịch chuyển & Thay thế Ngành Kinh tế',
+            subtitle: `${transitions.length} dịch chuyển cơ cấu trọng yếu`,
+            fileName: 'dich-chuyen-thay-the-nganh.pdf',
+            columns: ['Vùng', 'Giai đoạn', 'Ngành cũ', 'Ngành mới', 'Vốn'],
+            rows: rows.slice(0, 45).map((r) => [r[0], r[1], r[3], r[4], r[5]])
+          })
+        };
+      }
+
+      case 'forecast': {
+        const pts = forecast?.points || [];
+        const rows = pts.map((p) => [
+          p.year,
+          p.isForecast ? 'Dự báo' : 'Hiện trạng',
+          Number(p.p10 || 0).toFixed(1),
+          Number(p.p50 || 0).toFixed(1),
+          Number(p.p90 || 0).toFixed(1),
+          `${p.growthRatePct >= 0 ? '+' : ''}${Number(p.growthRatePct || 0).toFixed(2)}%`,
+          Number(p.gdpBillionUsd || 0).toFixed(1)
+        ]);
+        return {
+          title: `Dự báo 10 Năm (${forecast?.sectorName || activeSector})`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Dự báo P10/P50/P90 (2027–2036) — ${geoLabel}`,
+            subtitle: `Ngành: ${forecast?.sectorName || activeSector} · Kịch bản: ${scenario}`,
+            fileName: `du-bao-10-nam-${geoCode}-${scenario}.xlsx`,
+            columns: ['Năm', 'Loại', 'P10 Thấp', 'P50 Cơ sở', 'P90 Cao', 'Tăng trưởng YoY', 'Quy mô GDP ($B)'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Dự báo Dòng vốn 10 Năm — ${geoLabel}`,
+            subtitle: `Ngành: ${forecast?.sectorName || activeSector} · Kịch bản ${scenario.toUpperCase()}`,
+            fileName: `du-bao-10-nam-${geoCode}-${scenario}.pdf`,
+            columns: ['Năm', 'Loại', 'P10', 'P50', 'P90', 'YoY', 'GDP ($B)'],
+            rows
+          })
+        };
+      }
+
+      case 'knowledge': {
+        const list = dossierResponse?.dossiers || [];
+        const rows = list.map((d) => [d.domainPillar, d.geoCode, d.yearRange, d.title, d.emergingOpportunities, d.evidenceSource]);
+        return {
+          title: `Kho Tri thức Địa kinh tế (${list.length} hồ sơ)`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: 'Kho Tri thức Toàn văn Địa kinh tế Toàn cầu',
+            subtitle: `Trụ cột: ${knowledgeFilters.pillar} · ${list.length} hồ sơ`,
+            fileName: 'kho-tri-thuc-dia-kinh-te.xlsx',
+            columns: ['Trụ cột', 'Vùng', 'Giai đoạn', 'Tiêu đề hồ sơ', 'Cơ hội mới nổi', 'Nguồn chứng cứ'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: 'Kho Tri thức Địa kinh tế Toàn cầu',
+            subtitle: `${list.length} hồ sơ nghiên cứu toàn văn`,
+            fileName: 'kho-tri-thuc-dia-kinh-te.pdf',
+            columns: ['Trụ cột', 'Vùng', 'Giai đoạn', 'Tiêu đề', 'Cơ hội mới'],
+            rows: rows.slice(0, 40).map((r) => [r[0], r[1], r[2], r[3], r[4]])
+          })
+        };
+      }
+
+      case 'history': {
+        const rows = (events || []).map((ev) => [formatDisplayYear(ev.year), ev.era, ev.sectorCode, ev.title, ev.impactOnServices]);
+        return {
+          title: `Cột mốc Lịch sử Kinh tế (${formatDisplayYear(year)})`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: `Cột mốc Lịch sử Kinh tế quanh ${formatDisplayYear(year)}`,
+            subtitle: `Địa bàn: ${geoLabel} · Thời kỳ ${eraKey}`,
+            fileName: `lich-su-kinh-te-${year}.xlsx`,
+            columns: ['Năm', 'Thời kỳ', 'Ngành', 'Sự kiện lịch sử', 'Tác động lên Dịch vụ & Vốn'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: `Cột mốc Lịch sử quanh ${formatDisplayYear(year)}`,
+            subtitle: `Địa bàn: ${geoLabel} · ${rows.length} sự kiện`,
+            fileName: `lich-su-kinh-te-${year}.pdf`,
+            columns: ['Năm', 'Thời kỳ', 'Ngành', 'Sự kiện', 'Tác động'],
+            rows
+          })
+        };
+      }
+
+      case 'scanner': {
+        const rows = (scannerLogs || []).map((l) => [l.id, l.sourceName, l.status, l.recordsUpdated ?? 0, l.message]);
+        return {
+          title: `World Bank Auto-Scan (${rows.length} nhật ký)`,
+          onExportExcel: () => downloadMacroTableExport('xlsx', {
+            title: 'Nhật ký Quét Dữ liệu World Bank & Knowledge Packs',
+            subtitle: `Tổng lượt quét: ${scannerStatus?.totalScans ?? rows.length}`,
+            fileName: 'worldbank-scanner-logs.xlsx',
+            columns: ['ID', 'Nguồn quét', 'Trạng thái', 'Bản ghi cập nhật', 'Chi tiết'],
+            rows
+          }),
+          onExportPdf: () => downloadMacroTableExport('pdf', {
+            title: 'Nhật ký Auto-Scan World Bank',
+            subtitle: `Tổng lượt quét: ${scannerStatus?.totalScans ?? rows.length}`,
+            fileName: 'worldbank-scanner-logs.pdf',
+            columns: ['ID', 'Nguồn', 'Trạng thái', 'Cập nhật', 'Thông điệp'],
+            rows
+          })
+        };
+      }
+
+      default:
+        return null;
+    }
+  }, [
+    usesChildPanelExport,
+    activeTab,
+    selectedGeo,
+    year,
+    scenario,
+    activeSector,
+    regionLifecycle,
+    countrySectors,
+    countrySubs,
+    realtimeSnapshot,
+    regionTopProducts,
+    allProducts,
+    analysis,
+    investmentAdvice,
+    health,
+    compareMode,
+    compareData,
+    leftGeo,
+    rightGeo,
+    sectors,
+    screenerProducts,
+    screenerMinCagr,
+    screenerMinMargin,
+    screenerSector,
+    transitions,
+    transitionFilters.fromYear,
+    transitionFilters.toYear,
+    forecast,
+    dossierResponse,
+    knowledgeFilters.pillar,
+    events,
+    eraKey,
+    scannerLogs,
+    scannerStatus
+  ]);
+
   return (
     <>
+      {!usesChildPanelExport && (
+        <DrawerInlineExportBridge config={inlineExportConfig} deps={[inlineExportConfig]} />
+      )}
       {!isOpen && (
         <button
           type="button"

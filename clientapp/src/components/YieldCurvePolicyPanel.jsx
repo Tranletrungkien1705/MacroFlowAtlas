@@ -5,6 +5,7 @@ import {
   simulateYieldShift
 } from '../api';
 import PaginationBar from './PaginationBar';
+import { useVinaPageExport } from '../vinacore-ui';
 
 const CURVE_COLORS = {
   US: '#38bdf8',
@@ -153,33 +154,18 @@ export default function YieldCurvePolicyPanel({ onSelectGeo }) {
   const items = data?.items || [];
   const chartCurves = simResult?.simulatedCurves || items;
 
+  useVinaPageExport({
+    title: 'Đường cong Lợi suất & Lãi suất NHTW Đa khu vực',
+    onExportExcel: () => handleExport('xlsx'),
+    onExportPdf: () => handleExport('pdf')
+  }, [data, query, stance, page]);
+
   return (
     <div data-testid="yield-policy-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="card-box">
         <div className="card-title">
           <span>📈 Đường cong Lợi suất NHTW</span>
-          <div style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              data-testid="yield-export-xlsx-btn"
-              className="pill-btn"
-              style={{ padding: '3px 7px', fontSize: 10, background: 'rgba(15,118,110,0.85)', borderColor: 'rgba(45,212,191,0.55)', color: '#f0fdfa' }}
-              disabled={!!exportBusy}
-              onClick={() => handleExport('xlsx')}
-            >
-              {exportBusy === 'xlsx' ? '...' : 'Xuất Excel (.xlsx)'}
-            </button>
-            <button
-              type="button"
-              data-testid="yield-export-pdf-btn"
-              className="pill-btn"
-              style={{ padding: '3px 7px', fontSize: 10, background: 'rgba(3,105,161,0.85)', borderColor: 'rgba(56,189,248,0.55)', color: '#f0f9ff' }}
-              disabled={!!exportBusy}
-              onClick={() => handleExport('pdf')}
-            >
-              {exportBusy === 'pdf' ? '...' : 'In / Tải PDF'}
-            </button>
-          </div>
+          <span style={{ color: '#94a3b8', fontSize: 10 }}>{data?.totalRegions ?? 10} nền kinh tế</span>
         </div>
 
         <div className="kpi-grid-3" style={{ marginBottom: 8 }}>

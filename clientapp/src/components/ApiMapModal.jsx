@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FREE_API_PROVIDERS } from '../basemaps';
 
 /**
@@ -14,6 +14,7 @@ export default function ApiMapModal({
 }) {
   const [provider, setProvider] = useState(customProvider || 'openfreemap');
   const [apiKey, setApiKey] = useState(customApiKey || '');
+  const backdropRef = useRef(false);
 
   if (!isOpen) return null;
 
@@ -26,7 +27,15 @@ export default function ApiMapModal({
   };
 
   return (
-    <div className="atlas-modal-backdrop" data-testid="api-map-modal" onClick={onClose}>
+    <div
+      className="atlas-modal-backdrop"
+      data-testid="api-map-modal"
+      onMouseDown={(e) => { backdropRef.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        if (backdropRef.current && e.target === e.currentTarget) onClose();
+        backdropRef.current = false;
+      }}
+    >
       <div className="atlas-modal glass-panel" onClick={(e) => e.stopPropagation()}>
         <div className="dock-header" style={{ padding: '12px 16px' }}>
           <div>

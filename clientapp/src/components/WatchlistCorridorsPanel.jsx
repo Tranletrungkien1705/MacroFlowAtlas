@@ -5,6 +5,7 @@ import {
   createWatchlistRule,
   deleteCorridor,
   deleteWatchlistRule,
+  downloadMacroTableExport,
   evaluateWatchlist,
   fetchCorridorsPaged,
   fetchWatchlistAlerts,
@@ -15,6 +16,7 @@ import {
   updateWatchlistRule
 } from '../api';
 import PaginationBar from './PaginationBar';
+import { useVinaPageExport } from '../vinacore-ui';
 
 const METRIC_OPTIONS = [
   { code: 'CNY/VND', unit: 'VND', category: 'FX' },
@@ -95,6 +97,43 @@ export function WatchlistPanel() {
   };
 
   const unacked = (alertsResp.items || []).filter((a) => !a.isAcknowledged);
+
+  useVinaPageExport({
+    title: 'Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cảnh báo SLA',
+    onExportExcel: () => {
+      const ruleRows = (rulesResp.items || []).map((r) => [
+        r.ruleCode || `RULE-${r.id}`,
+        r.ruleName,
+        r.assetOrMetricCode,
+        `${r.comparator} ${r.thresholdValue} ${r.unit || ''}`.trim(),
+        r.severity,
+        r.isActive ? 'Đang bật' : 'Tạm tắt'
+      ]);
+      return downloadMacroTableExport('xlsx', {
+        title: 'Watchlist Cảnh báo Tỷ giá, Dầu, Vàng & Cước Biển',
+        subtitle: `${telemetry.length} chỉ báo telemetry · ${rulesResp.totalCount ?? ruleRows.length} quy tắc · ${unacked.length} cảnh báo chưa xử lý`,
+        fileName: 'macroflow-watchlist-canh-bao.xlsx',
+        columns: ['Mã quy tắc', 'Tên quy tắc', 'Chỉ báo', 'Điều kiện ngưỡng', 'Mức độ', 'Trạng thái'],
+        rows: ruleRows
+      });
+    },
+    onExportPdf: () => {
+      const ruleRows = (rulesResp.items || []).map((r) => [
+        r.assetOrMetricCode,
+        r.ruleName,
+        `${r.comparator} ${r.thresholdValue} ${r.unit || ''}`.trim(),
+        r.severity,
+        r.isActive ? 'Bật' : 'Tắt'
+      ]);
+      return downloadMacroTableExport('pdf', {
+        title: 'Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cước Biển',
+        subtitle: `${rulesResp.totalCount ?? ruleRows.length} quy tắc · ${unacked.length} cảnh báo chưa xác nhận`,
+        fileName: 'macroflow-watchlist-canh-bao.pdf',
+        columns: ['Chỉ báo', 'Tên quy tắc', 'Ngưỡng', 'Mức độ', 'Trạng thái'],
+        rows: ruleRows
+      });
+    }
+  }, [rulesResp, telemetry, unacked.length, q, category]);
 
   return (
     <div data-testid="watchlist-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -363,6 +402,38 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
     }
   };
 
+  useVinaPageExport({
+    title: `Hành lang Dòng vốn Toàn cầu (${year})`,
+    onExportExcel: () => downloadMacroTableExport('xlsx', {
+      title: `Hành lang Thương mại & Dòng vốn Toàn cầu (${year})`,
+      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang dòng vốn`,
+      fileName: `macroflow-hanh-lang-${year}.xlsx`,
+      columns: ['Nguồn', 'Đích', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng (%)', 'Cường độ', 'Hướng luồng'],
+      rows: (paged.items || []).map((c) => [
+        c.sourceGeoCode,
+        c.targetGeoCode,
+        c.sectorCode,
+        Number(c.volumeBillionUsd || 0),
+        Number(c.growthRatePct || 0),
+        Number(c.flowIntensity || 0),
+        c.directionLabel || `${c.sourceGeoCode} -> ${c.targetGeoCode}`
+      ])
+    }),
+    onExportPdf: () => downloadMacroTableExport('pdf', {
+      title: `Hành lang Dòng vốn Vĩ mô (${year})`,
+      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang`,
+      fileName: `macroflow-hanh-lang-${year}.pdf`,
+      columns: ['Tuyến', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng', 'Nhãn hướng luồng'],
+      rows: (paged.items || []).map((c) => [
+        `${c.sourceGeoCode} -> ${c.targetGeoCode}`,
+        c.sectorCode,
+        `$${Number(c.volumeBillionUsd || 0).toFixed(1)}B`,
+        `+${Number(c.growthRatePct || 0).toFixed(1)}%`,
+        c.directionLabel || '—'
+      ])
+    })
+  }, [paged, year, sector, q]);
+
   useEffect(() => {
     loadCorridors(1, pageSize);
     setPage(1);
@@ -386,6 +457,38 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
       setMsg(err.message);
     }
   };
+
+  useVinaPageExport({
+    title: `Hành lang Dòng vốn Toàn cầu (${year})`,
+    onExportExcel: () => downloadMacroTableExport('xlsx', {
+      title: `Hành lang Thương mại & Dòng vốn Toàn cầu (${year})`,
+      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang dòng vốn`,
+      fileName: `macroflow-hanh-lang-${year}.xlsx`,
+      columns: ['Nguồn', 'Đích', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng (%)', 'Cường độ', 'Hướng luồng'],
+      rows: (paged.items || []).map((c) => [
+        c.sourceGeoCode,
+        c.targetGeoCode,
+        c.sectorCode,
+        Number(c.volumeBillionUsd || 0),
+        Number(c.growthRatePct || 0),
+        Number(c.flowIntensity || 0),
+        c.directionLabel || `${c.sourceGeoCode} -> ${c.targetGeoCode}`
+      ])
+    }),
+    onExportPdf: () => downloadMacroTableExport('pdf', {
+      title: `Hành lang Dòng vốn Vĩ mô (${year})`,
+      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang`,
+      fileName: `macroflow-hanh-lang-${year}.pdf`,
+      columns: ['Tuyến', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng', 'Nhãn hướng luồng'],
+      rows: (paged.items || []).map((c) => [
+        `${c.sourceGeoCode} -> ${c.targetGeoCode}`,
+        c.sectorCode,
+        `$${Number(c.volumeBillionUsd || 0).toFixed(1)}B`,
+        `+${Number(c.growthRatePct || 0).toFixed(1)}%`,
+        c.directionLabel || '—'
+      ])
+    })
+  }, [paged, year, sector, q]);
 
   return (
     <div data-testid="corridors-master-panel" className="card-box">

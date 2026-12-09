@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using ClosedXML.Excel;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Models;
@@ -5,12 +7,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MacroFlowAtlas.Services;
 
+public sealed record MacroExportTableRequest(
+    string Title,
+    string? Subtitle,
+    List<string> Columns,
+    List<List<object?>> Rows,
+    string? FileName = null);
+
 public interface IMacroExportService
 {
     Task<byte[]> ExportExcelAsync(CancellationToken ct = default);
     Task<byte[]> ExportPdfAsync(CancellationToken ct = default);
     Task<byte[]> ExportScenarioExcelAsync(MacroShockRequest? shock = null, CancellationToken ct = default);
     Task<byte[]> ExportExecutiveBriefPdfAsync(MacroShockRequest? shock = null, CancellationToken ct = default);
+    byte[] ExportTableExcel(MacroExportTableRequest req);
+    byte[] ExportTablePdf(MacroExportTableRequest req);
 }
 
 public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realtimeState = null) : IMacroExportService
@@ -543,6 +554,121 @@ public sealed class MacroExportService(AppDbContext db, RealtimeFeedState? realt
                 if (r % 2 == 1) cell.Style.Fill.BackgroundColor = XLColor.FromHtml(TealLightHex);
             }
         }
+    }
+
+    public byte[] ExportTableExcel(MacroExportTableRequest req)
+    {
+        var cols = req.Columns ?? [];
+        var rows = req.Rows ?? [];
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("DuLieu_ManHinh");
+        var widths = new double[cols.Count];
+        for (var c = 0; c < cols.Count; c++)
+        {
+            var maxLen = cols[c].Length;
+            for (var r = 0; r < Math.Min(rows.Count, 100); r++)
+            {
+                if (c < rows[r].Count)
+                    maxLen = Math.Max(maxLen, FormatTableCell(rows[r][c]).Length);
+            }
+            widths[c] = Math.Clamp(maxLen + 5, 13, 50);
+        }
+        WriteHeaderRow(ws, cols.ToArray(), widths);
+        for (var r = 0; r < rows.Count; r++)
+        {
+            var row = rows[r];
+            for (var c = 0; c < cols.Count; c++)
+            {
+                var raw = c < row.Count ? row[c] : null;
+                var cell = ws.Cell(r + 2, c + 1);
+                if (raw is JsonElement je && je.ValueKind == JsonValueKind.Number && je.TryGetDecimal(out var dec))
+                {
+                    cell.Value = dec;
+                    cell.Style.NumberFormat.Format = "#,##0.##";
+                }
+                else if (raw is decimal d)
+                {
+                    cell.Value = d;
+                    cell.Style.NumberFormat.Format = "#,##0.##";
+                }
+                else if (raw is double dv)
+                {
+                    cell.Value = dv;
+                    cell.Style.NumberFormat.Format = "#,##0.##";
+                }
+                else if (raw is int iv)
+                {
+                    cell.Value = iv;
+                    cell.Style.NumberFormat.Format = "#,##0";
+                }
+                else if (raw is long lv)
+                {
+                    cell.Value = lv;
+                    cell.Style.NumberFormat.Format = "#,##0";
+                }
+                else
+                {
+                    cell.Value = FormatTableCell(raw);
+                }
+            }
+        }
+        StyleDataRows(ws, rows.Count, cols.Count);
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    public byte[] ExportTablePdf(MacroExportTableRequest req)
+    {
+        var headers = req.Columns ?? [];
+        var rows = (req.Rows ?? [])
+            .Select(r => (IReadOnlyList<string>)Enumerable.Range(0, headers.Count)
+                .Select(i => i < r.Count ? FormatTableCell(r[i]) : "")
+                .ToList())
+            .ToList();
+
+        var weights = new float[headers.Count];
+        for (var c = 0; c < headers.Count; c++)
+        {
+            var maxLen = headers[c].Length;
+            for (var r = 0; r < Math.Min(rows.Count, 40); r++)
+                maxLen = Math.Max(maxLen, rows[r][c].Length);
+            weights[c] = Math.Clamp(maxLen / 6f, 0.7f, 2.8f);
+        }
+
+        var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+        var upperTitle = (string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO MACROFLOW ATLAS" : req.Title).ToUpper(viCulture);
+        using var pdf = new PdfLayoutWriter(
+            topLabel: "MACROFLOW ATLAS · BÁO CÁO PHÂN TÍCH VĨ MÔ",
+            title: upperTitle,
+            subtitle: string.IsNullOrWhiteSpace(req.Subtitle) ? $"Tổng số bản ghi: {rows.Count}" : req.Subtitle,
+            metaRight: [$"Số bản ghi: {rows.Count}", $"UTC: {DateTime.UtcNow:dd/MM/yyyy HH:mm}"],
+            footerLeft: $"MacroFlow Atlas — {req.Title}",
+            landscape: headers.Count >= 6);
+
+        pdf.AddTable(headers, weights, rows);
+        return pdf.Build();
+    }
+
+    private static string FormatTableCell(object? raw)
+    {
+        if (raw is null) return "";
+        var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+        if (raw is JsonElement je)
+        {
+            return je.ValueKind switch
+            {
+                JsonValueKind.Null or JsonValueKind.Undefined => "",
+                JsonValueKind.String => je.GetString() ?? "",
+                JsonValueKind.Number => je.TryGetInt64(out var l)
+                    ? l.ToString("#,##0", viCulture)
+                    : je.TryGetDecimal(out var dec) ? dec.ToString("#,##0.##", viCulture) : je.ToString(),
+                JsonValueKind.True => "Có",
+                JsonValueKind.False => "Không",
+                _ => je.ToString()
+            };
+        }
+        return Convert.ToString(raw, viCulture) ?? "";
     }
 
     private sealed record GeoExportRow(GeoNode Node, double Gdp2026UsdBn, double AvgGrowth2026Pct);
