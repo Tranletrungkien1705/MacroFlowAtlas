@@ -2026,6 +2026,67 @@ html, body, #root {
   pointer-events: auto;
 }
 
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.sidebar-collapse-btn {
+  display: none;
+}
+
+.page-export-bar {
+  position: absolute;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+@media (min-width: 1025px) {
+  .sidebar-collapse-btn {
+    display: inline-flex;
+  }
+
+  .mobile-hud-drawer {
+    transition: transform 0.22s ease, width 0.22s ease, opacity 0.2s ease;
+  }
+
+  .mobile-hud-drawer.collapsed {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 .mobile-hud-drawer-body {
   flex: 1;
   overflow-y: auto;

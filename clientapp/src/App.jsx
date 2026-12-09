@@ -163,7 +163,175 @@ function isAbortError(err) {
  * - Thanh lớp Ngành Windy nổi (9 Ngành + 45 Ngành con) luôn hiển thị trên bản đồ
  * - Dock Trái (92 Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
  */
-function MacroFlowAtlasContent() {
+const NAV_GROUPS = [
+  {
+    id: 'g1',
+    title: 'Tầng 1 · Dữ liệu Vĩ mô & Bản đồ (Input)',
+    items: [
+      { key: 'realtime', label: '⚡ Dữ liệu Vĩ mô & Tỷ giá Live', tab: 'realtime' },
+      { key: 'admin-atlas', label: '🗺️ 10.051 Xã/Phường & 46 QG', tab: 'admin-atlas' },
+      { key: 'dock', label: '📦 Danh mục 92 Sản phẩm', action: 'dock' },
+      { key: 'api', label: '🔑 Bản đồ API Free ($0)', action: 'api' }
+    ]
+  },
+  {
+    id: 'g2',
+    title: 'Tầng 2 · Dòng chảy & Lãi suất (Process)',
+    items: [
+      { key: 'corridors', label: '🌐 Hành lang Thương mại & Dòng vốn', tab: 'corridors' },
+      { key: 'yield-policy', label: '📈 Đường cong Lợi suất & Lãi suất NHTW', tab: 'yield-policy' },
+      { key: 'lifecycle', label: '🔄 Chu kỳ & Chuyển đổi 2026–2036', tab: 'lifecycle' }
+    ]
+  },
+  {
+    id: 'g3',
+    title: 'Tầng 3 · Thuế quan CBAM & Rủi ro (Approve)',
+    items: [
+      { key: 'shock-sim', label: '🛡️ Thuế quan FTA, EU CBAM & Sốc Vĩ mô', tab: 'shock-sim' },
+      { key: 'watchlist', label: '🔔 Watchlist Cảnh báo & Landed Cost', tab: 'watchlist' },
+      { key: 'knowledge', label: '📚 Kho Tri thức Địa kinh tế', tab: 'knowledge' }
+    ]
+  },
+  {
+    id: 'g4',
+    title: 'Tầng 4 · Điều hành & Tài khoản MiniSSO',
+    items: [
+      { key: 'matrix', label: '📊 Ma trận Chu kỳ 46 QG', action: 'matrix', primary: true },
+      { key: 'privacy', label: '🛡️ Riêng tư NĐ 13/2023', action: 'privacy' }
+    ]
+  }
+];
+
+function findNavGroupIdForTab(tab) {
+  const g = NAV_GROUPS.find((grp) => grp.items.some((it) => it.tab === tab));
+  return g ? g.id : 'g1';
+}
+
+/**
+ * Cổng xác thực MiniSSO toàn trang: không sidebar, không topbar, không popup đăng nhập trước khi xác thực.
+ */
+function SsoGate({ children }) {
+  const [session, setSession] = useState(null);
+  const [checked, setChecked] = useState(false);
+  const [ssoError, setSsoError] = useState('');
+
+  useEffect(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const err = qs.get('sso_error');
+      if (err) {
+        setSsoError(err);
+        qs.delete('sso_error');
+        const nextQuery = qs.toString();
+        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore URL parsing error
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSsoSession()
+      .then((s) => {
+        if (!cancelled) setSession(s || null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const authenticated = Boolean(session?.authenticated);
+
+  const startSsoLogin = () => {
+    window.location.assign(
+      `${session?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
+    );
+  };
+
+  useEffect(() => {
+    if (checked && !authenticated && !ssoError) {
+      startSsoLogin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checked, authenticated, ssoError]);
+
+  if (!checked || (!authenticated && !ssoError)) {
+    return (
+      <div
+        data-testid="sso-splash"
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#0f172a',
+          color: '#e2e8f0',
+          fontSize: 14,
+          fontWeight: 600,
+          padding: 16,
+          textAlign: 'center'
+        }}
+      >
+        Đang đồng bộ phiên đăng nhập tập trung MiniSSO...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div
+        data-testid="sso-login-card"
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#0f172a',
+          color: '#e2e8f0',
+          padding: 16
+        }}
+      >
+        <div
+          style={{
+            width: 'min(420px, 100%)',
+            padding: 24,
+            borderRadius: 16,
+            background: 'rgba(15, 23, 42, 0.96)',
+            border: '1px solid rgba(148, 163, 184, 0.3)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            textAlign: 'center'
+          }}
+        >
+          <div style={{ fontSize: 18, fontWeight: 800 }}>MacroFlow Atlas</div>
+          <div style={{ fontSize: 12.5, color: '#fca5a5' }}>
+            Đăng nhập MiniSSO không hoàn tất ({ssoError}).
+          </div>
+          <button type="button" className="pill-btn primary" style={{ padding: '10px 14px', fontSize: 13 }} onClick={startSsoLogin}>
+            Đăng nhập tập trung qua MiniSSO
+          </button>
+          <a
+            href="https://minisso.onrender.com/register"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: '#38bdf8', fontSize: 12.5 }}
+          >
+            Đăng ký tài khoản mới
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return children(session, setSession);
+}
+
+function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const tileGroupRef = useRef(null);
@@ -172,7 +340,8 @@ function MacroFlowAtlasContent() {
   const modalLifecycleAbortRef = useRef(null);
   const mobileNavBackdropRef = useRef(false);
   const { exportConfig } = useVinaPageExportContext();
-  const [ssoSession, setSsoSession] = useState(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
 
   const [mapReady, setMapReady] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(2);
@@ -285,22 +454,27 @@ function MacroFlowAtlasContent() {
     }
   };
 
+  const [openGroups, setOpenGroups] = useState(() => [findNavGroupIdForTab('lifecycle')]);
+
+  // Tự mở nhóm của màn hình đang hoạt động khi đổi tab
   useEffect(() => {
-    fetchSsoSession().then((s) => setSsoSession(s || null)).catch(() => {});
-    try {
-      const qs = new URLSearchParams(window.location.search);
-      const ssoErr = qs.get('sso_error');
-      if (ssoErr) {
-        showToast(`Đăng nhập MiniSSO không hoàn tất (${ssoErr}).`);
-        qs.delete('sso_error');
-        const nextQuery = qs.toString();
-        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
-        window.history.replaceState({}, '', nextUrl);
-      }
-    } catch {
-      // ignore URL parsing error
-    }
-  }, []);
+    const gid = findNavGroupIdForTab(activeTab);
+    setOpenGroups((prev) => (prev.includes(gid) ? prev : [...prev, gid]));
+  }, [activeTab]);
+
+  const navQueryNorm = navQuery.trim().toLowerCase();
+
+  // Lọc menu theo từ khóa; khi có từ khóa thì mở toàn bộ nhóm khớp
+  const visibleNavGroups = useMemo(() => {
+    if (!navQueryNorm) return NAV_GROUPS;
+    return NAV_GROUPS
+      .map((g) => ({ ...g, items: g.items.filter((it) => it.label.toLowerCase().includes(navQueryNorm)) }))
+      .filter((g) => g.items.length > 0);
+  }, [navQueryNorm]);
+
+  const toggleNavGroup = (id) => {
+    setOpenGroups((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const handleSsoLogout = async () => {
     try {
@@ -1227,6 +1401,28 @@ function MacroFlowAtlasContent() {
     }
   };
 
+  const runNavItem = (item) => {
+    setMobileMenuOpen(false);
+    if (item.tab) {
+      setActiveTab(item.tab);
+      setDrawerOpen(true);
+      setLeftDockOpen(false);
+      return;
+    }
+    if (item.action === 'dock') {
+      setDrawerOpen(false);
+      setLeftDockOpen(true);
+    } else if (item.action === 'api') {
+      setApiModalOpen(true);
+    } else if (item.action === 'matrix') {
+      handleOpenMatrixModal();
+    } else if (item.action === 'privacy') {
+      setPrivacyModalOpen(true);
+    }
+  };
+
+  const hasPageExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
+
   const windyRailRightPx = drawerOpen ? 394 : 14;
   const fxList = realtimeSnapshot?.fxRates || [];
   const fxEur = fxList.find((x) => x.currency === 'EUR')?.ratePerUsd;
@@ -1280,6 +1476,16 @@ function MacroFlowAtlasContent() {
             onClick={() => setMobileMenuOpen((v) => !v)}
           >
             ☰
+          </button>
+          <button
+            type="button"
+            className="mobile-hud-menu-btn sidebar-collapse-btn"
+            data-testid="sidebar-collapse-btn"
+            aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            onClick={() => setSidebarCollapsed((v) => !v)}
+          >
+            {sidebarCollapsed ? '☰' : '⇄'}
           </button>
           <div className="brand-logo">MF</div>
           <div className="brand-text">
@@ -1357,40 +1563,6 @@ function MacroFlowAtlasContent() {
         </div>
 
         <div className="topbar-right">
-          <button
-            type="button"
-            data-testid="topbar-export-xlsx-btn"
-            className="pill-btn"
-            style={{
-              whiteSpace: 'nowrap',
-              background: 'rgba(15, 118, 110, 0.85)',
-              borderColor: 'rgba(45, 212, 191, 0.6)',
-              color: '#f0fdfa'
-            }}
-            disabled={!!exportingType}
-            onClick={() => handleExportReport('xlsx')}
-            title={`Xuất Excel (.xlsx) · ${exportConfig?.title || 'MacroFlow Atlas'}`}
-          >
-            {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-          </button>
-
-          <button
-            type="button"
-            data-testid="topbar-export-pdf-btn"
-            className="pill-btn"
-            style={{
-              whiteSpace: 'nowrap',
-              background: 'rgba(3, 105, 161, 0.85)',
-              borderColor: 'rgba(56, 189, 248, 0.6)',
-              color: '#f0f9ff'
-            }}
-            disabled={!!exportingType}
-            onClick={() => handleExportReport('pdf')}
-            title={`In / Tải PDF · ${exportConfig?.title || 'MacroFlow Atlas'}`}
-          >
-            {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-          </button>
-
           <button
             type="button"
             data-testid="topbar-matrix-btn"
@@ -1501,6 +1673,35 @@ function MacroFlowAtlasContent() {
         </div>
       </header>
 
+      {hasPageExport && (
+        <div className="page-export-bar glass-panel" data-testid="page-export-bar">
+          {exportConfig?.onExportExcel && (
+            <button
+              type="button"
+              data-testid="page-export-xlsx-btn"
+              className="pill-btn"
+              disabled={!!exportingType}
+              onClick={() => handleExportReport('xlsx')}
+              title={`Xuất Excel (.xlsx) · ${exportConfig?.title || 'MacroFlow Atlas'}`}
+            >
+              {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+            </button>
+          )}
+          {exportConfig?.onExportPdf && (
+            <button
+              type="button"
+              data-testid="page-export-pdf-btn"
+              className="pill-btn"
+              disabled={!!exportingType}
+              onClick={() => handleExportReport('pdf')}
+              title={`In / Tải PDF · ${exportConfig?.title || 'MacroFlow Atlas'}`}
+            >
+              {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+            </button>
+          )}
+        </div>
+      )}
+
       {mobileMenuOpen && (
         <div
           className="mobile-nav-backdrop"
@@ -1514,7 +1715,7 @@ function MacroFlowAtlasContent() {
       )}
 
       <aside
-        className={`mobile-hud-drawer glass-panel ${mobileMenuOpen ? 'mobile-open' : ''}`}
+        className={`mobile-hud-drawer glass-panel ${mobileMenuOpen ? 'mobile-open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
         data-testid="mobile-hud-drawer"
       >
         <div className="dock-header">
@@ -1533,170 +1734,67 @@ function MacroFlowAtlasContent() {
         </div>
 
         <div className="mobile-hud-drawer-body">
-          <div className="mobile-hud-section-title">Tầng 1 · Dữ liệu Vĩ mô &amp; Bản đồ (Input)</div>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('realtime');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            ⚡ Dữ liệu Vĩ mô &amp; Tỷ giá Live
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('admin-atlas');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🗺️ 10.051 Xã/Phường &amp; 46 QG
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setDrawerOpen(false);
-              setLeftDockOpen(true);
-              setMobileMenuOpen(false);
-            }}
-          >
-            📦 Danh mục 92 Sản phẩm
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setApiModalOpen(true);
-            }}
-          >
-            🔑 Bản đồ API Free ($0)
-          </button>
-
-          <div className="mobile-hud-section-title">Tầng 2 · Dòng chảy &amp; Lãi suất (Process)</div>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('corridors');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🌐 Hành lang Thương mại &amp; Dòng vốn
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('yield-policy');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            📈 Đường cong Lợi suất &amp; Lãi suất NHTW
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('lifecycle');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🔄 Chu kỳ &amp; Chuyển đổi 2026–2036
-          </button>
-
-          <div className="mobile-hud-section-title">Tầng 3 · Thuế quan CBAM &amp; Rủi ro (Approve)</div>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('shock-sim');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🛡️ Thuế quan FTA, EU CBAM &amp; Sốc Vĩ mô
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('watchlist');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            🔔 Watchlist Cảnh báo &amp; Landed Cost
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setActiveTab('knowledge');
-              setDrawerOpen(true);
-              setLeftDockOpen(false);
-              setMobileMenuOpen(false);
-            }}
-          >
-            📚 Kho Tri thức Địa kinh tế
-          </button>
-
-          <div className="mobile-hud-section-title">Tầng 4 · Điều hành &amp; Tài khoản MiniSSO</div>
-          <button
-            type="button"
-            className="pill-btn primary"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              handleOpenMatrixModal();
-            }}
-          >
-            📊 Ma trận Chu kỳ 46 QG
-          </button>
-          <button
-            type="button"
-            className="pill-btn"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setPrivacyModalOpen(true);
-            }}
-          >
-            🛡️ Riêng tư NĐ 13/2023
-          </button>
-          {ssoSession?.authenticated ? (
-            <button
-              type="button"
-              className="pill-btn"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                handleSsoLogout();
-              }}
-            >
-              🔓 Đăng xuất ({ssoUserBadge})
-            </button>
-          ) : (
-            <a
-              href={ssoLoginUrl}
-              className="pill-btn primary"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              🔐 Đăng nhập MiniSSO
-            </a>
-          )}
+          <input
+            type="search"
+            className="atlas-input"
+            data-testid="nav-search-input"
+            placeholder="Tìm menu..."
+            value={navQuery}
+            onChange={(e) => setNavQuery(e.target.value)}
+          />
+          {visibleNavGroups.map((group) => {
+            const isOpen = navQueryNorm ? true : openGroups.includes(group.id);
+            return (
+              <div key={group.id} className="nav-group">
+                <button
+                  type="button"
+                  className="nav-group-btn mobile-hud-section-title"
+                  aria-expanded={isOpen}
+                  data-testid={`nav-group-${group.id}`}
+                  onClick={() => toggleNavGroup(group.id)}
+                >
+                  <span>{group.title}</span>
+                  <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                </button>
+                {isOpen && (
+                  <div className="nav-group-items">
+                    {group.items.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={`pill-btn ${item.primary ? 'primary' : ''}`}
+                        onClick={() => runNavItem(item)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    {group.id === 'g4' && !navQueryNorm && (
+                      ssoSession?.authenticated ? (
+                        <button
+                          type="button"
+                          className="pill-btn"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            handleSsoLogout();
+                          }}
+                        >
+                          🔓 Đăng xuất ({ssoUserBadge})
+                        </button>
+                      ) : (
+                        <a
+                          href={ssoLoginUrl}
+                          className="pill-btn primary"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          🔐 Đăng nhập MiniSSO
+                        </a>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </aside>
 
@@ -1895,7 +1993,11 @@ function MacroFlowAtlasContent() {
 export default function App() {
   return (
     <VinaPageExportProvider>
-      <MacroFlowAtlasContent />
+      <SsoGate>
+        {(session, setSession) => (
+          <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
+        )}
+      </SsoGate>
     </VinaPageExportProvider>
   );
 }
