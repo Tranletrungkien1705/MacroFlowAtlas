@@ -557,7 +557,7 @@ public sealed class VinaCopilotEngine : IAsyncDisposable
                     ConversationId: actionId,
                     BotName: _options.Persona.BotName,
                     ProviderUsed: "security-guard",
-                    Reply: "Chỉ người khởi tạo thao tác (khớp UserId, Email & TenantId) mới được phép xác nhận thực thi.",
+                    Reply: "Chỉ người khởi tạo thao tác (khớp tài khoản, Email & mã đơn vị) mới được phép xác nhận thực thi.",
                     BlockedByRbac: true,
                     HttpStatusCode: 403);
             }

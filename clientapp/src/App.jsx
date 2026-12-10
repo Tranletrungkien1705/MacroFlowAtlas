@@ -55,6 +55,7 @@ import {
   VinaAppRail,
   VinaCopilotDrawer,
   VinaPageExportProvider,
+  VinaLanguageSwitcher,
   useVinaPageExportContext
 } from './vinacore-ui';
 
@@ -1564,6 +1565,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         </div>
 
         <div className="topbar-right">
+          <VinaLanguageSwitcher />
           <button
             type="button"
             data-testid="topbar-matrix-btn"
