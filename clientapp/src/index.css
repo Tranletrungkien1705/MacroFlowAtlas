@@ -27,8 +27,8 @@ html, body, #root {
 
 .atlas-shell {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   background: radial-gradient(circle at 52% 45%, #0c2240 0%, #050a14 100%);
 }
 
@@ -2460,3 +2460,22 @@ html, body, #root {
     right: 12px;
   }
 }
+
+/* Topbar sáng (chuẩn VinaCore) */
+.top-hud.glass-panel {
+  background: #ffffff;
+  color: #0e223d;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.top-hud .brand-title { color: #00703c; }
+.top-hud .kpi-pill,
+.top-hud .crumb-btn,
+.top-hud .basemap-switcher { background: #f1f5f9; border-color: #e2e8f0; color: #0e223d; }
+.top-hud .basemap-btn { color: #0e223d; }
+.top-hud .crumb-btn:hover,
+.top-hud .crumb-btn.active { background: #e6f2ec; border-color: #00703c; color: #00703c; }
+.top-hud .pill-btn { color: #0e223d; border-color: #e2e8f0; }

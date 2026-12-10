@@ -52,6 +52,7 @@ import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
 import './vinacore-ui/styles/vinacore-responsive.css';
 import {
+  VinaAppRail,
   VinaCopilotDrawer,
   VinaPageExportProvider,
   useVinaPageExportContext
@@ -1995,7 +1996,12 @@ export default function App() {
     <VinaPageExportProvider>
       <SsoGate>
         {(session, setSession) => (
-          <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
+          <div style={{ display: 'flex', width: '100vw', height: '100vh' }}>
+            <VinaAppRail activeKey="SSO" />
+            <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+              <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
+            </div>
+          </div>
         )}
       </SsoGate>
     </VinaPageExportProvider>
