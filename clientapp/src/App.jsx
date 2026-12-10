@@ -167,38 +167,38 @@ function isAbortError(err) {
 const NAV_GROUPS = [
   {
     id: 'g1',
-    title: 'Tầng 1 · Dữ liệu Vĩ mô & Bản đồ (Input)',
+    title: 'Dữ liệu & Bản đồ',
     items: [
-      { key: 'realtime', label: '⚡ Dữ liệu Vĩ mô & Tỷ giá Live', tab: 'realtime' },
-      { key: 'admin-atlas', label: '🗺️ 10.051 Xã/Phường & 46 QG', tab: 'admin-atlas' },
+      { key: 'realtime', label: '⚡ Số liệu kinh tế & Tỷ giá trực tiếp', tab: 'realtime' },
+      { key: 'admin-atlas', label: '🗺️ Bản đồ hành chính (xã/phường & 46 quốc gia)', tab: 'admin-atlas' },
       { key: 'dock', label: '📦 Danh mục 92 Sản phẩm', action: 'dock' },
-      { key: 'api', label: '🔑 Bản đồ API Free ($0)', action: 'api' }
+      { key: 'api', label: '🔑 Nguồn bản đồ miễn phí', action: 'api' }
     ]
   },
   {
     id: 'g2',
-    title: 'Tầng 2 · Dòng chảy & Lãi suất (Process)',
+    title: 'Dòng tiền & Lãi suất',
     items: [
-      { key: 'corridors', label: '🌐 Hành lang Thương mại & Dòng vốn', tab: 'corridors' },
-      { key: 'yield-policy', label: '📈 Đường cong Lợi suất & Lãi suất NHTW', tab: 'yield-policy' },
-      { key: 'lifecycle', label: '🔄 Chu kỳ & Chuyển đổi 2026–2036', tab: 'lifecycle' }
+      { key: 'corridors', label: '🌐 Tuyến thương mại & Dòng vốn', tab: 'corridors' },
+      { key: 'yield-policy', label: '📈 Lợi suất trái phiếu & Lãi suất ngân hàng trung ương', tab: 'yield-policy' },
+      { key: 'lifecycle', label: '🔄 Chu kỳ ngành & Chuyển dịch 2026–2036', tab: 'lifecycle' }
     ]
   },
   {
     id: 'g3',
-    title: 'Tầng 3 · Thuế quan CBAM & Rủi ro (Approve)',
+    title: 'Thuế quan & Rủi ro',
     items: [
-      { key: 'shock-sim', label: '🛡️ Thuế quan FTA, EU CBAM & Sốc Vĩ mô', tab: 'shock-sim' },
-      { key: 'watchlist', label: '🔔 Watchlist Cảnh báo & Landed Cost', tab: 'watchlist' },
-      { key: 'knowledge', label: '📚 Kho Tri thức Địa kinh tế', tab: 'knowledge' }
+      { key: 'shock-sim', label: '🛡️ Thuế quan, thuế carbon EU & Mô phỏng cú sốc', tab: 'shock-sim' },
+      { key: 'watchlist', label: '🔔 Theo dõi cảnh báo & Giá nhập về kho', tab: 'watchlist' },
+      { key: 'knowledge', label: '📚 Kho kiến thức kinh tế', tab: 'knowledge' }
     ]
   },
   {
     id: 'g4',
-    title: 'Tầng 4 · Điều hành & Tài khoản MiniSSO',
+    title: 'Quản lý & Tài khoản',
     items: [
-      { key: 'matrix', label: '📊 Ma trận Chu kỳ 46 QG', action: 'matrix', primary: true },
-      { key: 'privacy', label: '🛡️ Riêng tư NĐ 13/2023', action: 'privacy' }
+      { key: 'matrix', label: '📊 Bảng chu kỳ 46 quốc gia', action: 'matrix', primary: true },
+      { key: 'privacy', label: '🛡️ Quyền riêng tư (NĐ 13/2023)', action: 'privacy' }
     ]
   }
 ];
@@ -455,7 +455,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     }
   };
 
-  const [openGroups, setOpenGroups] = useState(() => [findNavGroupIdForTab('lifecycle')]);
+  const [openGroups, setOpenGroups] = useState([]);
 
   // Tự mở nhóm của màn hình đang hoạt động khi đổi tab
   useEffect(() => {

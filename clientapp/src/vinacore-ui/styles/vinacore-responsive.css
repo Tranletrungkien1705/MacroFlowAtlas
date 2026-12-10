@@ -1363,7 +1363,8 @@ svg.vc-chart {
 }
 .vc-nav-group-btn,
 .nav-group-toggle,
-.sidebar-group-btn {
+.sidebar-group-btn,
+.nav-group-btn {
   width: 100%;
   min-height: 38px !important;
   padding: 8px 12px !important;
