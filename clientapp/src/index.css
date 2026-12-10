@@ -2067,6 +2067,16 @@ html, body, #root {
   border-radius: 999px;
 }
 
+@media (max-width: 768px) {
+  .page-export-bar {
+    top: auto;
+    bottom: 96px;
+    max-width: calc(100% - 12px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
 @media (min-width: 1025px) {
   .sidebar-collapse-btn {
     display: inline-flex;
