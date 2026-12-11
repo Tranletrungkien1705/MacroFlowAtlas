@@ -18,6 +18,9 @@ export const SECTOR_COLORS = {
 export const OUTBOUND_COLOR = '#f59e0b'; // Cam: Xuất khẩu / Dòng đi
 export const INBOUND_COLOR = '#10b981';  // Xanh ngọc: Nhập khẩu / Vốn FDI vào
 export const DOMESTIC_COLOR = '#38bdf8'; // Xanh da trời: Kết nối nội địa
+export const EMERGING_2036_COLOR = '#00f5d4'; // Ngọc sáng: Tuyến mới 2031–2036
+export const SURGING_2036_COLOR = '#34d399';  // Xanh lục sáng: Bứt phá mạnh vs 2026
+export const DECLINING_2036_COLOR = '#f43f5e'; // Đỏ san hô nét đứt: Thu hẹp / Thay thế vs 2026
 
 const GLOBAL_HUB_ORDER = ['US', 'CN', 'DE', 'GB', 'JP', 'KR', 'SG', 'RU', 'AE', 'IN', 'VN', 'BR', 'AU'];
 
@@ -274,6 +277,9 @@ function formatBillionUsd(val) {
 export default function WindyFlowCanvas({
   map,
   flows,
+  year = 2026,
+  onYearChange,
+  onOpenServiceShiftPanel,
   activeSector,
   flowTypeFilter = 'ALL',
   onFlowTypeChange,
@@ -313,6 +319,9 @@ export default function WindyFlowCanvas({
 
   const flowsRef = useRef(flows);
   flowsRef.current = flows;
+  const yearRef = useRef(year);
+  yearRef.current = year;
+  const isForecastYear = year >= 2027;
   const selectedGeoRef = useRef(selectedGeoCode);
   selectedGeoRef.current = selectedGeoCode;
   const selectedProdRef = useRef(selectedProduct);
@@ -409,6 +418,34 @@ export default function WindyFlowCanvas({
     };
   }, [map, activeAdminTarget]);
 
+  const forecastSummary = useMemo(() => {
+    const list = flows || [];
+    if (year < 2027 || list.length === 0) return null;
+    let emerging = 0;
+    let surging = 0;
+    let declining = 0;
+    let totalNow = 0;
+    let total2026 = 0;
+    for (const e of list) {
+      const st = (e.shiftStatus || 'STABLE').toUpperCase();
+      if (st === 'EMERGING_2036') emerging += 1;
+      else if (st === 'SURGING') surging += 1;
+      else if (st === 'DECLINING') declining += 1;
+      totalNow += Number(e.volumeBillionUsd || 0);
+      total2026 += Number(e.baseline2026VolumeUsdBn || e.volumeBillionUsd || 0);
+    }
+    const deltaPct = total2026 > 0 ? ((totalNow - total2026) / total2026) * 100 : 0;
+    return {
+      emerging,
+      surging,
+      declining,
+      totalNow,
+      total2026,
+      deltaPct,
+      totalCount: list.length
+    };
+  }, [flows, year]);
+
   const displayFlows = useMemo(() => {
     const list = [...(flows || [])].sort(
       (a, b) => (b.volumeBillionUsd || 0) - (a.volumeBillionUsd || 0) || (b.flowIntensity || 0) - (a.flowIntensity || 0)
@@ -418,11 +455,33 @@ export default function WindyFlowCanvas({
       const picked = [];
       const seenIds = new Set();
 
+      // Ở giai đoạn dự báo 2027–2036: luôn hiển thị nổi bật các tuyến mới EMERGING_2036 và các tuyến thu hẹp DECLINING để khác biệt rõ so với 2026
+      if (year >= 2027) {
+        const emergingList = list.filter((e) => e.shiftStatus === 'EMERGING_2036');
+        for (const edge of emergingList) {
+          if (picked.length >= 14) break;
+          if (!seenIds.has(edge.id)) {
+            picked.push(edge);
+            seenIds.add(edge.id);
+          }
+        }
+        const decliningList = list.filter((e) => e.shiftStatus === 'DECLINING');
+        let decAdded = 0;
+        for (const edge of decliningList) {
+          if (decAdded >= 10 || picked.length >= 24) break;
+          if (!seenIds.has(edge.id)) {
+            picked.push(edge);
+            seenIds.add(edge.id);
+            decAdded += 1;
+          }
+        }
+      }
+
       // Đảm bảo đa cực cân bằng trên góc nhìn Toàn cầu: tối đa 4 luồng xuất mạnh nhất mỗi đầu mối lớn (Mỹ, Trung Quốc, Đức, VN...)
       for (const hub of GLOBAL_HUB_ORDER) {
         let countForHub = 0;
         for (const edge of list) {
-          if (countForHub >= 4 || picked.length >= 48) break;
+          if (countForHub >= 4 || picked.length >= 52) break;
           if (seenIds.has(edge.id)) continue;
           if (edge.sourceGeoCode?.toUpperCase() === hub) {
             picked.push(edge);
@@ -433,7 +492,7 @@ export default function WindyFlowCanvas({
       }
 
       for (const edge of list) {
-        if (picked.length >= 48) break;
+        if (picked.length >= 52) break;
         if (!seenIds.has(edge.id)) {
           picked.push(edge);
           seenIds.add(edge.id);
@@ -485,7 +544,7 @@ export default function WindyFlowCanvas({
     const connectedIds = new Set(connected.map((e) => e.id));
     const background = list.filter((e) => !connectedIds.has(e.id)).slice(0, 18);
     return [...background, ...connected];
-  }, [flows, selectedGeoCode]);
+  }, [flows, selectedGeoCode, year]);
 
   const displayFlowsRef = useRef(displayFlows);
   displayFlowsRef.current = displayFlows;
@@ -612,14 +671,30 @@ export default function WindyFlowCanvas({
       const srcName = formatShortCountryName(srcNode, edge.sourceGeoCode);
       const tgtName = formatShortCountryName(tgtNode, edge.targetGeoCode);
       const volText = formatBillionUsd(edge.volumeBillionUsd);
-      const label = `${srcName} ➔ ${tgtName} · ${volText}`;
+      const isFc = (yearRef.current || 2026) >= 2027;
+      const shiftSt = (edge.shiftStatus || 'STABLE').toUpperCase();
+      const deltaVs26 = Number(edge.volumeChangePctVs2026 || 0);
+      const deltaSuffix = isFc && Math.abs(deltaVs26) >= 5
+        ? (shiftSt === 'EMERGING_2036'
+          ? ` · ✨+${Math.round(deltaVs26)}%`
+          : deltaVs26 > 0
+            ? ` · ▲+${Math.round(deltaVs26)}%`
+            : ` · ▼${Math.round(deltaVs26)}%`)
+        : '';
+      const label = `${srcName} ➔ ${tgtName} · ${volText}${deltaSuffix}`;
 
       const dir = classifyEdgeDirection(edge, sel);
-      const color = isFocusCountry
-        ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : dir.isDomestic ? DOMESTIC_COLOR : '#38bdf8')
-        : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
+      const color = isFc && shiftSt === 'EMERGING_2036'
+        ? EMERGING_2036_COLOR
+        : isFc && shiftSt === 'DECLINING'
+          ? DECLINING_2036_COLOR
+          : isFocusCountry
+            ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : dir.isDomestic ? DOMESTIC_COLOR : '#38bdf8')
+            : isFc && shiftSt === 'SURGING'
+              ? SURGING_2036_COLOR
+              : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
 
-      const estW = Math.min(240, Math.max(122, label.length * 6.4 + 28));
+      const estW = Math.min(268, Math.max(128, label.length * 6.4 + 28));
       const estH = 24;
 
       for (const tPos of candidateTs) {
@@ -746,14 +821,25 @@ export default function WindyFlowCanvas({
           continue;
         }
 
-        const colorHex = isFocusCountry && matchesGeo
-          ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
-          : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
+        const isFcMode = (yearRef.current || 2026) >= 2027;
+        const shiftSt = (edge.shiftStatus || 'STABLE').toUpperCase();
+        const colorHex = isFcMode && shiftSt === 'EMERGING_2036'
+          ? EMERGING_2036_COLOR
+          : isFcMode && shiftSt === 'DECLINING'
+            ? DECLINING_2036_COLOR
+            : isFocusCountry && matchesGeo
+              ? (dir.isOutbound ? OUTBOUND_COLOR : dir.isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
+              : isFcMode && shiftSt === 'SURGING'
+                ? SURGING_2036_COLOR
+                : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
         const rgb = hexToRgb(colorHex);
 
         const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || i);
-        const volWeight = Math.max(0.6, Math.sqrt(Math.max(4, Number(edge.volumeBillionUsd || 15))) * 0.28) * (matchesGeo ? 2.4 : 1.0);
-        const speedBase = 1.45 + Math.min(2.2, (Number(edge.flowIntensity || 65) / 100) * 1.9);
+        const shiftWeightBoost = isFcMode
+          ? (shiftSt === 'EMERGING_2036' ? 1.55 : shiftSt === 'SURGING' ? 1.25 : shiftSt === 'DECLINING' ? 0.55 : 0.9)
+          : 1.0;
+        const volWeight = Math.max(0.6, Math.sqrt(Math.max(4, Number(edge.volumeBillionUsd || 15))) * 0.28) * (matchesGeo ? 2.4 : 1.0) * shiftWeightBoost;
+        const speedBase = (1.45 + Math.min(2.2, (Number(edge.flowIntensity || 65) / 100) * 1.9)) * (isFcMode && shiftSt === 'DECLINING' ? 0.65 : isFcMode && shiftSt === 'EMERGING_2036' ? 1.28 : 1.0);
 
         for (let s = 0; s <= 6; s++) {
           const t = s / 6;
@@ -1131,16 +1217,34 @@ export default function WindyFlowCanvas({
 
           const dimOther = isFocusCountry ? !matchesGeo : Boolean(selProd) && !matchesProd;
           const isHovered = hoveredId === edge.id;
-          const isHighlighted = (isFocusCountry && matchesGeo) || matchesProd || isHovered;
+          const isFcMode = (yearRef.current || 2026) >= 2027;
+          const shiftSt = (edge.shiftStatus || 'STABLE').toUpperCase();
+          const isEmergingFc = isFcMode && shiftSt === 'EMERGING_2036';
+          const isSurgingFc = isFcMode && shiftSt === 'SURGING';
+          const isDecliningFc = isFcMode && shiftSt === 'DECLINING';
+          const isHighlighted = (isFocusCountry && matchesGeo) || matchesProd || isHovered || isEmergingFc;
 
-          const color = isFocusCountry && matchesGeo
-            ? (isOutbound ? OUTBOUND_COLOR : isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
-            : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
+          const color = isEmergingFc
+            ? EMERGING_2036_COLOR
+            : isDecliningFc
+              ? DECLINING_2036_COLOR
+              : isFocusCountry && matchesGeo
+                ? (isOutbound ? OUTBOUND_COLOR : isInbound ? INBOUND_COLOR : DOMESTIC_COLOR)
+                : isSurgingFc
+                  ? SURGING_2036_COLOR
+                  : (SECTOR_COLORS[edge.sectorCode] || '#38bdf8');
 
           const volRatio = Math.sqrt(Math.max(1, Number(edge.volumeBillionUsd || 10)) / maxVol);
-          const baseWidth = isFocusCountry && matchesGeo
+          const growthScale = isEmergingFc
+            ? 1.42
+            : isSurgingFc
+              ? 1.22
+              : isDecliningFc
+                ? 0.68
+                : 1.0;
+          const baseWidth = (isFocusCountry && matchesGeo
             ? 2.2 + volRatio * 4.2
-            : 1.5 + volRatio * 3.1;
+            : 1.5 + volRatio * 3.1) * growthScale;
 
           const { ctrl } = computeControlPoint(pStart, pEnd, edge.id || fIdx);
 
@@ -1190,44 +1294,56 @@ export default function WindyFlowCanvas({
           }
 
           // Vầng sáng bao quanh hành lang (thay shadowBlur bằng 2 lớp stroke alpha thấp — 0 GPU stall)
+          if (isDecliningFc) {
+            ctx.setLineDash([8, 6]);
+          }
           ctx.beginPath();
           ctx.moveTo(pStart.x, pStart.y);
           ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
           ctx.strokeStyle = color;
           ctx.lineCap = 'round';
-          ctx.globalAlpha = isHovered ? 0.22 : isHighlighted ? 0.14 : 0.08;
-          ctx.lineWidth = baseWidth + (isHovered ? 10.5 : isHighlighted ? 7.5 : 5.0);
+          ctx.globalAlpha = isDecliningFc
+            ? (isHovered ? 0.24 : 0.08)
+            : isHovered ? 0.26 : isEmergingFc ? 0.20 : isHighlighted ? 0.14 : 0.08;
+          ctx.lineWidth = baseWidth + (isHovered ? 10.5 : isEmergingFc ? 9.0 : isHighlighted ? 7.5 : 5.0);
           ctx.stroke();
 
-          ctx.globalAlpha = isHovered ? 0.44 : isHighlighted ? 0.28 : 0.16;
-          ctx.lineWidth = baseWidth + (isHovered ? 4.5 : 2.6);
+          ctx.globalAlpha = isDecliningFc
+            ? (isHovered ? 0.42 : 0.16)
+            : isHovered ? 0.46 : isEmergingFc ? 0.36 : isHighlighted ? 0.28 : 0.16;
+          ctx.lineWidth = baseWidth + (isHovered ? 4.5 : isEmergingFc ? 3.5 : 2.6);
           ctx.stroke();
 
-          // Ruy-băng lõi sắc nét
+          // Ruy-băng lõi sắc nét (tuyến thu hẹp vẽ nét đứt mờ cam/đỏ; tuyến mới/bứt phá sáng nổi bật)
           const coreGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
           coreGrad.addColorStop(0, `${color}aa`);
           coreGrad.addColorStop(0.55, color);
-          coreGrad.addColorStop(1, '#f8fafc');
+          coreGrad.addColorStop(1, isDecliningFc ? '#fda4af' : '#f8fafc');
           ctx.beginPath();
           ctx.moveTo(pStart.x, pStart.y);
           ctx.quadraticCurveTo(ctrl.x, ctrl.y, pEnd.x, pEnd.y);
           ctx.strokeStyle = coreGrad;
-          ctx.globalAlpha = isHovered ? 1 : isHighlighted ? 0.94 : 0.72;
+          ctx.globalAlpha = isDecliningFc
+            ? (isHovered ? 0.92 : 0.56)
+            : isHovered ? 1 : isEmergingFc ? 0.98 : isHighlighted ? 0.94 : 0.72;
           ctx.lineWidth = baseWidth + (isHovered ? 1.4 : 0);
           ctx.stroke();
+          if (isDecliningFc) {
+            ctx.setLineDash([]);
+          }
 
           if (dist > 44) {
             const arrowT = 0.78;
             const pt = evalQuad(pStart, ctrl, pEnd, arrowT);
             const tan = evalQuadTangent(pStart, ctrl, pEnd, arrowT);
             const ang = Math.atan2(tan.dy, tan.dx);
-            drawArrowHead(ctx, pt.x, pt.y, ang, isHighlighted ? 7.2 : 5.4, color, isHovered ? 1 : 0.92);
+            drawArrowHead(ctx, pt.x, pt.y, ang, isDecliningFc ? 4.8 : isHighlighted ? 7.2 : 5.4, color, isDecliningFc ? 0.68 : isHovered ? 1 : 0.92);
           }
 
-          // Xung năng lượng chạy dọc hành lang
+          // Xung năng lượng chạy dọc hành lang (tuyến mới/bứt phá chạy nhanh + nhiều hạt hơn, tuyến thu hẹp chậm + ít hạt)
           const intensity = Math.max(20, Math.min(100, edge.flowIntensity || 60));
-          const speedFactor = 0.3 + (intensity / 100) * 0.55;
-          const dotCount = isHighlighted ? 6 : 3;
+          const speedFactor = (0.3 + (intensity / 100) * 0.55) * (isEmergingFc ? 1.45 : isSurgingFc ? 1.22 : isDecliningFc ? 0.45 : 1.0);
+          const dotCount = isDecliningFc ? 1 : isEmergingFc ? 7 : isHighlighted ? 6 : 3;
 
           for (let p = 0; p < dotCount; p++) {
             const baseOffset = pulseOffsets[p % pulseOffsets.length];
@@ -1235,9 +1351,9 @@ export default function WindyFlowCanvas({
             const head = evalQuad(pStart, ctrl, pEnd, t);
 
             ctx.beginPath();
-            ctx.arc(head.x, head.y, isHighlighted ? 2.8 : 2.0, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.95;
+            ctx.arc(head.x, head.y, isDecliningFc ? 1.6 : isEmergingFc ? 3.1 : isHighlighted ? 2.8 : 2.0, 0, Math.PI * 2);
+            ctx.fillStyle = isDecliningFc ? '#fda4af' : '#ffffff';
+            ctx.globalAlpha = isDecliningFc ? 0.65 : 0.96;
             ctx.fill();
           }
 
@@ -1444,6 +1560,59 @@ export default function WindyFlowCanvas({
         }}
       />
 
+      {/* Nhãn Dự báo Cấu trúc 2027–2036 vs 2026 ngay trên bản đồ */}
+      {isForecastYear && forecastSummary && (
+        <div
+          className="forecast-map-banner glass-panel"
+          data-testid="forecast-map-banner"
+          style={{
+            left: `${leftDockOpen ? 330 : 14}px`,
+            top: `${leftDockOpen ? 96 : 134}px`
+          }}
+        >
+          <div className="forecast-banner-top">
+            <span className="forecast-banner-badge">
+              ⚡ Dự báo cấu trúc {year} vs 2026
+            </span>
+            <span className="forecast-banner-stat emerging">
+              ✨ {forecastSummary.emerging} tuyến mới
+            </span>
+            <span className="forecast-banner-stat surging">
+              ▲ {forecastSummary.surging} bứt phá
+            </span>
+            <span className="forecast-banner-stat declining">
+              ▼ {forecastSummary.declining} thu hẹp
+            </span>
+            <span className="forecast-banner-stat volume">
+              Lưu lượng: <strong>{forecastSummary.deltaPct >= 0 ? '+' : ''}{forecastSummary.deltaPct.toFixed(0)}%</strong>
+            </span>
+          </div>
+          <div className="forecast-banner-actions">
+            {[2026, 2031, 2036].map((yBtn) => (
+              <button
+                key={yBtn}
+                type="button"
+                data-testid={`map-banner-year-${yBtn}`}
+                className={`forecast-mini-btn ${year === yBtn ? 'active' : ''}`}
+                onClick={() => onYearChange && onYearChange(yBtn)}
+              >
+                {yBtn === 2026 ? 'So sánh 2026' : `Xem ${yBtn}`}
+              </button>
+            ))}
+            {onOpenServiceShiftPanel && (
+              <button
+                type="button"
+                data-testid="map-banner-service-shift-btn"
+                className="forecast-mini-btn accent"
+                onClick={onOpenServiceShiftPanel}
+              >
+                📊 Biến động Dịch vụ 26➔36
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Nhãn hành lang sạch sẽ chống chồng lấn */}
       <div className="corridor-badges-layer" data-testid="corridor-badges-layer">
         {corridorBadges.map((b) => (
@@ -1600,10 +1769,57 @@ export default function WindyFlowCanvas({
             {hoverProd ? <span>· <strong>SP chính:</strong> {hoverProd.nameVi}</span> : null}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, fontSize: 11.5, marginBottom: 6 }}>
-            <span>Quy mô: <strong style={{ color: '#fbbf24' }}>{formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)}</strong></span>
-            <span>Tăng trưởng: <strong style={{ color: '#4ade80' }}>+{Number(hoveredEdgeInfo.edge.growthRatePct || 0).toFixed(1)}%</strong></span>
+          <div style={{ display: 'flex', gap: 12, fontSize: 11.5, marginBottom: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span>Quy mô ({hoveredEdgeInfo.edge.year || year}): <strong style={{ color: '#fbbf24' }}>{formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)}</strong></span>
+            <span>
+              Tăng trưởng:{' '}
+              <strong style={{ color: Number(hoveredEdgeInfo.edge.growthRatePct || 0) >= 0 ? '#4ade80' : '#fda4af' }}>
+                {Number(hoveredEdgeInfo.edge.growthRatePct || 0) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.growthRatePct || 0).toFixed(1)}%/năm
+              </strong>
+            </span>
           </div>
+
+          {(hoveredEdgeInfo.edge.year >= 2027 || Math.abs(Number(hoveredEdgeInfo.edge.volumeChangePctVs2026 || 0)) > 0.1) && (
+            <div
+              data-testid="flow-popup-shift-callout"
+              style={{
+                padding: '6px 8px',
+                borderRadius: 8,
+                marginBottom: 6,
+                background: hoveredEdgeInfo.edge.shiftStatus === 'DECLINING'
+                  ? 'rgba(244, 63, 94, 0.14)'
+                  : hoveredEdgeInfo.edge.shiftStatus === 'EMERGING_2036'
+                    ? 'rgba(0, 245, 212, 0.14)'
+                    : 'rgba(16, 185, 129, 0.14)',
+                border: `1px solid ${hoveredEdgeInfo.edge.shiftStatus === 'DECLINING'
+                  ? 'rgba(244, 63, 94, 0.45)'
+                  : hoveredEdgeInfo.edge.shiftStatus === 'EMERGING_2036'
+                    ? 'rgba(0, 245, 212, 0.5)'
+                    : 'rgba(16, 185, 129, 0.42)'}`
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }}>
+                <span style={{ fontSize: 10.5, fontWeight: 800, color: hoveredEdgeInfo.edge.shiftStatus === 'DECLINING' ? '#fda4af' : '#5eead4' }}>
+                  {hoveredEdgeInfo.edge.shiftStatus === 'EMERGING_2036'
+                    ? '✨ Tuyến mới 2031–2036'
+                    : hoveredEdgeInfo.edge.shiftStatus === 'DECLINING'
+                      ? '▼ Thu hẹp / Thay thế so với 2026'
+                      : hoveredEdgeInfo.edge.shiftStatus === 'SURGING'
+                        ? '▲ Bứt phá mạnh so với 2026'
+                        : '● Ổn định so với 2026'}
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: Number(hoveredEdgeInfo.edge.volumeChangePctVs2026 || 0) >= 0 ? '#4ade80' : '#fda4af' }}>
+                  {Number(hoveredEdgeInfo.edge.volumeChangePctVs2026 || 0) >= 0 ? '+' : ''}
+                  {Number(hoveredEdgeInfo.edge.volumeChangePctVs2026 || 0).toFixed(0)}% ({formatBillionUsd(hoveredEdgeInfo.edge.baseline2026VolumeUsdBn)} ➔ {formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)})
+                </span>
+              </div>
+              {hoveredEdgeInfo.edge.serviceImpactNote && (
+                <div style={{ fontSize: 10.2, color: '#e2e8f0', lineHeight: 1.38 }}>
+                  <strong style={{ color: '#38bdf8' }}>Tác động Dịch vụ:</strong> {hoveredEdgeInfo.edge.serviceImpactNote}
+                </div>
+              )}
+            </div>
+          )}
 
           {hoveredEdgeInfo.edge.targetAdminPath && (
             <div style={{ fontSize: 10.5, color: '#34d399', lineHeight: 1.38, marginBottom: 3 }}>
@@ -1729,13 +1945,27 @@ export default function WindyFlowCanvas({
         </div>
 
         <div className="flow-map-legend glass-panel" data-testid="flow-map-legend">
-          <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>Dòng đi / Xuất</span>
-          <span style={{ color: '#64748b' }}>·</span>
-          <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>Vốn FDI / Nhập vào</span>
-          <span style={{ color: '#64748b' }}>·</span>
-          <span style={{ color: DOMESTIC_COLOR, fontWeight: 700 }}>Nội địa</span>
-          <span style={{ color: '#64748b' }}>·</span>
-          <span style={{ color: '#cbd5e1' }}>1.400 hạt Windy · Độ dày = $B</span>
+          {isForecastYear ? (
+            <>
+              <span style={{ color: EMERGING_2036_COLOR, fontWeight: 700 }}>✨ Tuyến mới 2036</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: SURGING_2036_COLOR, fontWeight: 700 }}>▲ Bứt phá</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: DECLINING_2036_COLOR, fontWeight: 700 }}>┅ ▼ Thu hẹp</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: '#cbd5e1' }}>Dự báo {year} vs 2026 · Độ dày = $B</span>
+            </>
+          ) : (
+            <>
+              <span style={{ color: OUTBOUND_COLOR, fontWeight: 700 }}>Dòng đi / Xuất</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: INBOUND_COLOR, fontWeight: 700 }}>Vốn FDI / Nhập vào</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: DOMESTIC_COLOR, fontWeight: 700 }}>Nội địa</span>
+              <span style={{ color: '#64748b' }}>·</span>
+              <span style={{ color: '#cbd5e1' }}>1.400 hạt Windy · Độ dày = $B</span>
+            </>
+          )}
         </div>
       </div>
     </>

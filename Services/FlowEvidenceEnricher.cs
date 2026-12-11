@@ -216,10 +216,18 @@ public static class FlowEvidenceEnricher
             ? $" Mặt hàng dẫn dắt: {topProd.NameVi} (CAGR +{topProd.Cagr2026To2036Pct:0.0}%)."
             : string.Empty;
 
+        var deltaNote = dto.Year >= 2027
+            ? $" So với năm 2026 (${dto.Baseline2026VolumeUsdBn:0.#}B): {(dto.VolumeChangePctVs2026 >= 0 ? "+" : "")}{dto.VolumeChangePctVs2026:0.#}% ({dto.ShiftStatusLabelVi})."
+            : string.Empty;
+
         dto.EvidenceArticleSummary =
-            $"{profile.SummaryContext} Hành lang \"{dto.DirectionLabel}\" ({dto.Year}) đạt quy mô ${dto.VolumeBillionUsd:0.#} tỷ USD, tăng {(dto.GrowthRatePct >= 0 ? "+" : "")}{dto.GrowthRatePct:0.0}%/năm.{prodNote}";
+            $"{profile.SummaryContext} Hành lang \"{dto.DirectionLabel}\" ({dto.Year}) đạt quy mô ${dto.VolumeBillionUsd:0.#} tỷ USD, tăng {(dto.GrowthRatePct >= 0 ? "+" : "")}{dto.GrowthRatePct:0.0}%/năm.{deltaNote}{prodNote}";
 
         var takeaways = new List<string>(3);
+        if (dto.Year >= 2027 && !string.IsNullOrWhiteSpace(dto.ServiceImpactNote))
+        {
+            takeaways.Add($"Thay đổi Dịch vụ {dto.Year} vs 2026: {dto.ServiceImpactNote}");
+        }
         takeaways.AddRange(profile.BaseTakeaways);
 
         var corridorTakeaway = BuildCorridorSpecificTakeaway(dto, topProd);

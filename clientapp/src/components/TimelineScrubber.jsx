@@ -15,6 +15,7 @@ const ERA_JUMPS = [
   { label: '1760 CMCN', year: 1760, isForecast: false },
   { label: '1986 Đổi mới', year: 1986, isForecast: false },
   { label: '2026 Hiện tại', year: 2026, isForecast: false },
+  { label: '2031 Dự báo', year: 2031, isForecast: true },
   { label: '2036 Dự báo', year: 2036, isForecast: true }
 ];
 
@@ -76,7 +77,8 @@ export default function TimelineScrubber({
               (era.year === 1760 && year >= 1500 && year < 1945) ||
               (era.year === 1986 && year >= 1945 && year < 2015) ||
               (era.year === 2026 && year >= 2015 && year <= 2026) ||
-              (era.year === 2036 && year >= 2027);
+              (era.year === 2031 && year >= 2027 && year <= 2033) ||
+              (era.year === 2036 && year >= 2034);
 
             return (
               <button

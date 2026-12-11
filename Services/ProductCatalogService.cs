@@ -236,7 +236,12 @@ public class ProductCatalogService : IProductCatalogService
                 Narrative = edge.Narrative,
                 FlowType = flowType,
                 FlowTypeLabelVi = flowTypeLabelVi,
-                FeaturedProducts = matched
+                FeaturedProducts = matched,
+                VolumeChangePctVs2026 = edge.VolumeChangePctVs2026,
+                Baseline2026VolumeUsdBn = edge.Baseline2026VolumeUsdBn > 0 ? edge.Baseline2026VolumeUsdBn : Math.Round(edge.VolumeBillionUsd, 2),
+                ShiftStatus = string.IsNullOrWhiteSpace(edge.ShiftStatus) ? "STABLE" : edge.ShiftStatus,
+                ShiftStatusLabelVi = string.IsNullOrWhiteSpace(edge.ShiftStatusLabelVi) ? "Ổn định" : edge.ShiftStatusLabelVi,
+                ServiceImpactNote = edge.ServiceImpactNote ?? string.Empty
             };
 
             _adminAtlas?.EnrichFlowDestination(enriched);

@@ -1372,6 +1372,27 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     showToast(`Đã chuyển bản đồ sang ${provider === 'openfreemap' ? 'OpenFreeMap (0 Key)' : provider}.`);
   };
 
+  const handleYearChange = (nextYear) => {
+    const numYear = Number(nextYear);
+    setYear(numYear);
+    if (numYear >= 2027) {
+      setDrawerOpen(true);
+    }
+  };
+
+  const handleSelectSector = (secCode) => {
+    setActiveSector(secCode);
+    if (secCode === 'SERVICES') {
+      setActiveTab('services');
+      setDrawerOpen(true);
+    }
+  };
+
+  const handleOpenServiceShiftPanel = () => {
+    setActiveTab('services');
+    setDrawerOpen(true);
+  };
+
   const handleOpenMatrixModal = () => {
     setMatrixModalLifecycle(regionLifecycle);
     setMatrixModalOpen(true);
@@ -1438,6 +1459,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       <WindyFlowCanvas
         map={mapReady}
         flows={flows}
+        year={year}
+        onYearChange={handleYearChange}
+        onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
         activeSector={activeSector}
         flowTypeFilter={flowTypeFilter}
         onFlowTypeChange={setFlowTypeFilter}
@@ -1815,7 +1839,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         subIndustries={subIndustries}
         activeSector={activeSector}
         activeSubIndustry={activeSubIndustry}
-        onSelectSector={setActiveSector}
+        onSelectSector={handleSelectSector}
         onSelectSubIndustry={setActiveSubIndustry}
         flowCount={flows.length}
         onProductsChanged={reloadProducts}
@@ -1827,7 +1851,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         subIndustries={subIndustries}
         activeSector={activeSector}
         activeSubIndustry={activeSubIndustry}
-        onSelectSector={setActiveSector}
+        onSelectSector={handleSelectSector}
         onSelectSubIndustry={setActiveSubIndustry}
         sectorBreakdown={productsCatalog?.sectorBreakdown || []}
         rightOffsetPx={windyRailRightPx}
@@ -1841,7 +1865,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         onTabChange={setActiveTab}
         selectedGeo={selectedGeo}
         year={year}
+        onYearChange={handleYearChange}
         activeSector={activeSector}
+        onSelectSector={handleSelectSector}
         activeSubIndustry={activeSubIndustry}
         scenario={scenario}
         analysis={analysis}
@@ -1894,7 +1920,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}
       <TimelineScrubber
         year={year}
-        onYearChange={setYear}
+        onYearChange={handleYearChange}
         isPlaying={isPlaying}
         onTogglePlay={() => setIsPlaying((p) => !p)}
         scenario={scenario}

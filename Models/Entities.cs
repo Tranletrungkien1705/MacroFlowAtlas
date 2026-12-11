@@ -287,6 +287,26 @@ public class SectorFlowEdge
     /// <summary>Diễn giải tác động kinh tế của tuyến luồng này.</summary>
     [MaxLength(600)]
     public string Narrative { get; set; } = string.Empty;
+
+    /// <summary>Biến động quy mô (%) so với mốc cơ sở 2026 (tính động theo năm dự báo, không lưu cột DB).</summary>
+    [NotMapped]
+    public double VolumeChangePctVs2026 { get; set; }
+
+    /// <summary>Trạng thái dịch chuyển cấu trúc: EMERGING_2036 | SURGING | STABLE | DECLINING.</summary>
+    [NotMapped]
+    public string ShiftStatus { get; set; } = "STABLE";
+
+    /// <summary>Nhãn tiếng Việt trạng thái dịch chuyển cấu trúc.</summary>
+    [NotMapped]
+    public string ShiftStatusLabelVi { get; set; } = "Ổn định";
+
+    /// <summary>Quy mô tham chiếu năm 2026 (tỷ USD) để đối chiếu trực tiếp.</summary>
+    [NotMapped]
+    public double Baseline2026VolumeUsdBn { get; set; }
+
+    /// <summary>Nhận định tác động trực tiếp của tuyến luồng lên nhóm ngành Dịch vụ.</summary>
+    [NotMapped]
+    public string ServiceImpactNote { get; set; } = string.Empty;
 }
 
 /// <summary>

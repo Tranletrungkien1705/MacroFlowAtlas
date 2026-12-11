@@ -1774,6 +1774,49 @@ public class MacroFlowAtlasTests
         }
     }
 
+    [Fact]
+    public async Task ForecastFlows2036_ShouldDifferStructurallyFrom2026AndExposeServiceSubSectorShifts()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var flowSvc = new MacroFlowService(db);
+        var productSvc = new ProductCatalogService(db);
+        var flowsCtrl = new FlowsController(flowSvc, productSvc);
+
+        var res2026 = Assert.IsType<OkObjectResult>(await flowsCtrl.GetFlows(2026, "ALL"));
+        var flows2026 = Assert.IsType<List<EnrichedFlowEdgeDto>>(res2026.Value);
+
+        var res2031 = Assert.IsType<OkObjectResult>(await flowsCtrl.GetFlows(2031, "ALL"));
+        var flows2031 = Assert.IsType<List<EnrichedFlowEdgeDto>>(res2031.Value);
+
+        var res2036 = Assert.IsType<OkObjectResult>(await flowsCtrl.GetFlows(2036, "ALL"));
+        var flows2036 = Assert.IsType<List<EnrichedFlowEdgeDto>>(res2036.Value);
+
+        Assert.NotEmpty(flows2026);
+        Assert.True(flows2036.Count > flows2026.Count, $"2036 should add emerging corridors ({flows2036.Count} vs {flows2026.Count})");
+        Assert.Contains(flows2036, f => f.ShiftStatus == "EMERGING_2036" && f.VolumeChangePctVs2026 >= 100);
+        Assert.Contains(flows2036, f => f.ShiftStatus == "SURGING" && f.VolumeChangePctVs2026 >= 80);
+        Assert.Contains(flows2036, f => f.ShiftStatus == "DECLINING" && f.VolumeChangePctVs2026 <= -25);
+        Assert.All(flows2036, f =>
+        {
+            Assert.Equal(2036, f.Year);
+            Assert.False(string.IsNullOrWhiteSpace(f.ServiceImpactNote));
+            Assert.Contains("2036", f.Narrative);
+        });
+
+        double vol2026 = flows2026.Sum(x => x.VolumeBillionUsd);
+        double vol2031 = flows2031.Sum(x => x.VolumeBillionUsd);
+        double vol2036 = flows2036.Sum(x => x.VolumeBillionUsd);
+        Assert.True(vol2036 > vol2031 && vol2031 > vol2026, $"Expected vol2036 ({vol2036}) > vol2031 ({vol2031}) > vol2026 ({vol2026})");
+
+        var analyzer = new ServiceImpactAnalyzer(db, flowSvc);
+        var svcReport = await analyzer.AnalyzeAsync("VN", 2036);
+        Assert.Equal(6, svcReport.ServiceSubSectorShifts.Count);
+        Assert.Contains(svcReport.ServiceSubSectorShifts, s => s.Code == "AI_CLOUD_SAAS" && s.Change2026To2036Pct >= 260);
+        Assert.Contains(svcReport.ServiceSubSectorShifts, s => s.Code == "LEGACY_MANUAL_SERVICES" && s.Change2026To2036Pct <= -40);
+    }
+
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
     {
         Content = new StringContent(json, Encoding.UTF8, "application/json")

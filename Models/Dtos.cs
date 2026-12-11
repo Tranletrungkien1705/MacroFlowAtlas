@@ -37,6 +37,29 @@ public class ServiceImpactAnalysisDto
 
     /// <summary>Bài phân tích điều hành chuyên sâu bằng tiếng Việt.</summary>
     public string ExecutiveNarrative { get; set; } = string.Empty;
+
+    /// <summary>Phân rã biến động 6 phân nhóm Ngành Dịch vụ dễ hiểu giai đoạn 2026 → 2031 → 2036.</summary>
+    public List<ServiceSubSectorShiftDto> ServiceSubSectorShifts { get; set; } = new();
+}
+
+/// <summary>
+/// Biến động cụ thể của một phân nhóm Ngành Dịch vụ giai đoạn 2026 → 2031 → 2036.
+/// </summary>
+public class ServiceSubSectorShiftDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string NameVi { get; set; } = string.Empty;
+    public string ShortTag { get; set; } = string.Empty;
+    public double Index2026 { get; set; } = 100;
+    public double Index2031 { get; set; }
+    public double Index2036 { get; set; }
+    public double Change2026To2031Pct { get; set; }
+    public double Change2026To2036Pct { get; set; }
+    public string TrendStatus { get; set; } = "SURGING";
+    public string PlainReasonVi { get; set; } = string.Empty;
+    public string VietnamImpactVi { get; set; } = string.Empty;
+    public string ActionableOpportunityVi { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = "#38bdf8";
 }
 
 /// <summary>
@@ -637,6 +660,21 @@ public class EnrichedFlowEdgeDto
 
     /// <summary>Khối "Điều rút ra &amp; Tác động thực tế" (2–3 gạch đầu dòng súc tích về cơ hội/rủi ro ngành &amp; dòng vốn).</summary>
     public List<string> KeyTakeaways { get; set; } = new();
+
+    /// <summary>Biến động quy mô (%) so với mốc cơ sở năm 2026.</summary>
+    public double VolumeChangePctVs2026 { get; set; }
+
+    /// <summary>Quy mô tham chiếu năm 2026 (tỷ USD).</summary>
+    public double Baseline2026VolumeUsdBn { get; set; }
+
+    /// <summary>Trạng thái dịch chuyển cấu trúc: EMERGING_2036 | SURGING | STABLE | DECLINING.</summary>
+    public string ShiftStatus { get; set; } = "STABLE";
+
+    /// <summary>Nhãn tiếng Việt trạng thái dịch chuyển cấu trúc.</summary>
+    public string ShiftStatusLabelVi { get; set; } = "Ổn định";
+
+    /// <summary>Nhận định dễ hiểu về tác động của tuyến luồng lên nhóm ngành Dịch vụ giai đoạn 2026–2036.</summary>
+    public string ServiceImpactNote { get; set; } = string.Empty;
 }
 
 /// <summary>

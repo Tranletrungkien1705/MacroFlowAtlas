@@ -11,6 +11,7 @@ import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
 import YearlyShiftPanel from './YearlyShiftPanel';
+import ServiceSectorShiftPanel from './ServiceSectorShiftPanel';
 import AdminAtlasPanel from './AdminAtlasPanel';
 import PaginationBar from './PaginationBar';
 import ShockSimulatorPanel from './ShockSimulatorPanel';
@@ -53,7 +54,7 @@ const DRAWER_TABS = [
   { id: 'country', label: 'Chi tiết QG' },
   { id: 'realtime', label: 'Realtime Live' },
   { id: 'products', label: 'Sản phẩm' },
-  { id: 'services', label: 'Khu vực' },
+  { id: 'services', label: 'Dịch vụ 26–36' },
   { id: 'compare', label: 'So sánh' },
   { id: 'screener', label: 'Screener' },
   { id: 'transitions', label: 'Chuyển đổi' },
@@ -224,7 +225,9 @@ export default function IntelligenceDrawer({
   onTabChange,
   selectedGeo,
   year,
+  onYearChange,
   activeSector,
+  onSelectSector,
   activeSubIndustry,
   scenario,
   analysis,
@@ -996,6 +999,7 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
+          {activeTab !== 'services' && activeTab !== 'yearly-shift' && !(activeTab === 'lifecycle' && (year >= 2027 || activeSector === 'SERVICES')) && (
           <div className="atlas-wf-wrap">
             <VinaWorkflowMap
               compact
@@ -1087,6 +1091,7 @@ export default function IntelligenceDrawer({
               onSelectStep={(step) => step?.action?.()}
             />
           </div>
+          )}
 
           {activeTab === 'yield-policy' && (
             <YieldCurvePolicyPanel onSelectGeo={onSelectGeo} />
@@ -1105,6 +1110,18 @@ export default function IntelligenceDrawer({
           {/* TAB MẶC ĐỊNH: CHU KỲ 4 GIAI ĐOẠN, TỶ LỆ CHUYỂN ĐỔI & SANKEY */}
           {activeTab === 'lifecycle' && (
             <>
+              {(year >= 2027 || activeSector === 'SERVICES') && (
+                <ServiceSectorShiftPanel
+                  shifts={analysis?.serviceSubSectorShifts}
+                  year={year}
+                  scenario={scenario}
+                  geoName={selectedGeo?.name || 'Việt Nam'}
+                  highlighted
+                  onYearChange={onYearChange}
+                  onSelectServiceSector={() => onSelectSector && onSelectSector('SERVICES')}
+                />
+              )}
+
               <div className="card-box lifecycle-hero-card" data-testid="lifecycle-hero-card">
                 <div className="card-title" style={{ marginBottom: 6 }}>
                   <span>Chu kỳ Ngành · {regionLifecycle?.geoName || selectedGeo?.name || 'Toàn cầu'}</span>
@@ -1301,6 +1318,9 @@ export default function IntelligenceDrawer({
               scenario={scenario}
               onScenarioChange={onScenarioChange}
               timelineYear={year}
+              onYearChange={onYearChange}
+              serviceSubSectorShifts={analysis?.serviceSubSectorShifts}
+              onSelectServiceSector={() => onSelectSector && onSelectSector('SERVICES')}
               onFocusAdminTarget={onFocusAdminTarget}
               selectedGeo={selectedGeo}
               activeAdminTarget={activeAdminTarget}
@@ -1873,9 +1893,19 @@ export default function IntelligenceDrawer({
             </>
           )}
 
-          {/* TAB 2: KHU VỰC & ĐẦU TƯ */}
+          {/* TAB 2: KHU VỰC & BIẾN ĐỘNG NHÓM NGÀNH DỊCH VỤ 2026–2036 */}
           {activeTab === 'services' && (
             <>
+              <ServiceSectorShiftPanel
+                shifts={analysis?.serviceSubSectorShifts}
+                year={year}
+                scenario={scenario}
+                geoName={selectedGeo?.name || 'Việt Nam'}
+                highlighted={year >= 2027 || activeSector === 'SERVICES'}
+                onYearChange={onYearChange}
+                onSelectServiceSector={() => onSelectSector && onSelectSector('SERVICES')}
+              />
+
               <div className="card-box" data-testid="service-health-card">
                 <div className="card-title">
                   <span>Sức khỏe Ngành Dịch vụ</span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 import { downloadMacroTableExport } from '../api';
 import { useVinaPageExport } from '../vinacore-ui';
+import ServiceSectorShiftPanel from './ServiceSectorShiftPanel';
 
 const SCENARIO_OPTIONS = [
   { id: 'baseline', label: 'Cơ sở' },
@@ -276,6 +277,9 @@ export default function YearlyShiftPanel({
   scenario = 'baseline',
   onScenarioChange,
   timelineYear = 2026,
+  onYearChange,
+  serviceSubSectorShifts = null,
+  onSelectServiceSector,
   onFocusAdminTarget,
   selectedGeo,
   activeAdminTarget,
@@ -486,6 +490,20 @@ export default function YearlyShiftPanel({
           </div>
         )}
       </div>
+
+      {/* BIẾN ĐỘNG NHÓM NGÀNH DỊCH VỤ 2026 -> 2036 (6 PHÂN NHÓM DỄ HIỂU) */}
+      <ServiceSectorShiftPanel
+        shifts={serviceSubSectorShifts}
+        year={timelineYear}
+        scenario={scenario}
+        geoName={data?.geoName || selectedGeo?.name || 'Việt Nam'}
+        highlighted={timelineYear >= 2027}
+        onYearChange={(y) => {
+          setActiveYear(y);
+          if (onYearChange) onYearChange(y);
+        }}
+        onSelectServiceSector={onSelectServiceSector}
+      />
 
       {/* INTERACTIVE 100% STACKED STRUCTURAL AREA SVG */}
       <div className="card-box">
