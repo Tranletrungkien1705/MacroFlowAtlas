@@ -2615,21 +2615,308 @@ html, body, #root {
   }
 }
 
-/* Topbar sáng (chuẩn VinaCore) */
+/* =========================================================================
+   VinaCore UI/UX Pro Max — Clean White Sticky Topbar + Enterprise 1-Sidebar
+   (Dark interactive map canvas, Bezier hover & sticky popup preserved intact)
+   ========================================================================= */
 .top-hud.glass-panel {
-  background: #ffffff;
-  color: #0e223d;
-  border: 0;
-  border-bottom: 1px solid #e2e8f0;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
 }
-.top-hud .brand-title { color: #00703c; }
+
+.top-hud .mobile-hud-menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 16px;
+}
+.top-hud .mobile-hud-menu-btn:hover {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #00703c;
+}
+
+.top-hud .brand-logo {
+  background: linear-gradient(135deg, #00703c, #059669);
+  box-shadow: 0 2px 8px rgba(0, 112, 60, 0.25);
+}
+.top-hud .brand-title {
+  color: #00703c;
+}
+
 .top-hud .kpi-pill,
 .top-hud .crumb-btn,
-.top-hud .basemap-switcher { background: #f1f5f9; border-color: #e2e8f0; color: #0e223d; }
-.top-hud .basemap-btn { color: #0e223d; }
+.top-hud .basemap-switcher {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+.top-hud .basemap-btn {
+  color: #334155;
+}
+.top-hud .basemap-btn:hover {
+  color: #00703c;
+  background: #ecfdf5;
+}
+.top-hud .basemap-btn.active {
+  background: #00703c;
+  border-color: #00703c;
+  color: #ffffff;
+  box-shadow: none;
+}
+
 .top-hud .crumb-btn:hover,
-.top-hud .crumb-btn.active { background: #e6f2ec; border-color: #00703c; color: #00703c; }
-.top-hud .pill-btn { color: #0e223d; border-color: #e2e8f0; }
+.top-hud .crumb-btn.active {
+  background: #ecfdf5;
+  border-color: #00703c;
+  color: #00703c;
+}
+
+.top-hud .atlas-select {
+  background: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.top-hud .pill-btn {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+.top-hud .pill-btn:hover {
+  background: #ecfdf5;
+  border-color: #00703c;
+  color: #00703c;
+}
+.top-hud .pill-btn.primary {
+  background: #00703c;
+  border-color: #00703c;
+  color: #ffffff;
+}
+.top-hud .pill-btn.primary:hover {
+  background: #005a30;
+  border-color: #005a30;
+  color: #ffffff;
+}
+.top-hud .topbar-user-badge {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #00703c;
+  font-weight: 700;
+}
+
+.top-hud .realtime-pill.live {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #00703c;
+}
+.top-hud .realtime-pill.polling {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.top-hud .vc-tb-btn {
+  height: 34px;
+  min-width: 34px;
+  font-size: 12px;
+  padding: 0 9px;
+}
+.top-hud .vc-tb-icon {
+  width: 34px;
+  padding: 0;
+}
+
+@media (max-width: 1460px) {
+  .top-hud .vc-tb-apps .vc-tb-btn-label {
+    display: none;
+  }
+  .top-hud .vc-tb-apps {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-hud {
+    flex-wrap: nowrap;
+    height: 50px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .top-hud .topbar-left {
+    width: auto;
+    flex: 1 1 auto;
+    gap: 6px;
+    min-width: 0;
+  }
+  .top-hud .brand-logo {
+    width: 28px;
+    height: 28px;
+    font-size: 11.5px;
+  }
+  .top-hud .brand-title {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-hud .topbar-right {
+    width: auto;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  .top-hud .vc-tb-btn {
+    min-height: 34px;
+    height: 34px;
+  }
+  .top-hud .vc-pop-left {
+    left: -40px;
+  }
+  .top-hud .vc-pop-right {
+    right: 0;
+  }
+  .dock-toggle-left,
+  .drawer-toggle-pill {
+    top: 64px;
+  }
+}
+
+/* Enterprise Light Single Left Sidebar (VinaCore #00703c) */
+.vc-enterprise-sidebar {
+  background: #ffffff;
+  color: #0f172a;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+.vc-enterprise-sidebar .dock-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.vc-enterprise-sidebar .dock-title {
+  gap: 9px;
+  color: #0f172a;
+}
+
+.vc-enterprise-sidebar .brand-logo {
+  background: linear-gradient(135deg, #00703c, #059669);
+  box-shadow: 0 2px 8px rgba(0, 112, 60, 0.25);
+}
+
+.vc-sb-brand-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #00703c;
+  line-height: 1.2;
+}
+
+.vc-sb-brand-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.vc-enterprise-sidebar .icon-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 13px;
+}
+.vc-enterprise-sidebar .icon-close-btn:hover {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #00703c;
+}
+
+.vc-enterprise-sidebar .vc-sb-search {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+.vc-enterprise-sidebar .vc-sb-search::placeholder {
+  color: #94a3b8;
+}
+
+.vc-enterprise-sidebar .nav-group {
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.vc-enterprise-sidebar .nav-group-btn {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.vc-enterprise-sidebar .nav-group-btn:hover {
+  background: #f1f5f9;
+  color: #00703c;
+}
+
+.vc-enterprise-sidebar .nav-group-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 13px;
+}
+.vc-enterprise-sidebar .nav-group-btn:hover .nav-group-chev {
+  color: #00703c;
+  background: #ecfdf5;
+}
+
+.vc-enterprise-sidebar .vc-sb-item {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.vc-enterprise-sidebar .vc-sb-item:hover,
+.vc-enterprise-sidebar .vc-sb-item.active {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #00703c;
+}
+.vc-enterprise-sidebar .vc-sb-item.primary {
+  background: #00703c;
+  border-color: #00703c;
+  color: #ffffff;
+}
+.vc-enterprise-sidebar .vc-sb-item.primary:hover {
+  background: #005a30;
+  border-color: #005a30;
+  color: #ffffff;
+}

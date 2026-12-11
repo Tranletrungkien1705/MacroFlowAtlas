@@ -52,10 +52,12 @@ import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
 import './vinacore-ui/styles/vinacore-responsive.css';
 import {
-  VinaAppRail,
+  VinaAppSwitcherButton,
   VinaCopilotDrawer,
-  VinaPageExportProvider,
   VinaLanguageSwitcher,
+  VinaNotifBell,
+  VinaPageExportProvider,
+  VinaRowDetailHost,
   useVinaPageExportContext
 } from './vinacore-ui';
 
@@ -204,11 +206,6 @@ const NAV_GROUPS = [
   }
 ];
 
-function findNavGroupIdForTab(tab) {
-  const g = NAV_GROUPS.find((grp) => grp.items.some((it) => it.tab === tab));
-  return g ? g.id : 'g1';
-}
-
 /**
  * Cổng xác thực MiniSSO toàn trang: không sidebar, không topbar, không popup đăng nhập trước khi xác thực.
  */
@@ -342,7 +339,6 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const modalLifecycleAbortRef = useRef(null);
   const mobileNavBackdropRef = useRef(false);
   const { exportConfig } = useVinaPageExportContext();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [navQuery, setNavQuery] = useState('');
 
   const [mapReady, setMapReady] = useState(null);
@@ -456,13 +452,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     }
   };
 
-  const [openGroups, setOpenGroups] = useState([]);
-
-  // Tự mở nhóm của màn hình đang hoạt động khi đổi tab
-  useEffect(() => {
-    const gid = findNavGroupIdForTab(activeTab);
-    setOpenGroups((prev) => (prev.includes(gid) ? prev : [...prev, gid]));
-  }, [activeTab]);
+  const [openGroups, setOpenGroups] = useState({});
 
   const navQueryNorm = navQuery.trim().toLowerCase();
 
@@ -475,7 +465,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   }, [navQueryNorm]);
 
   const toggleNavGroup = (id) => {
-    setOpenGroups((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleSsoLogout = async () => {
@@ -1474,21 +1464,13 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
             className="mobile-hud-menu-btn"
             data-testid="mobile-menu-btn"
             aria-label="Mở menu quy trình 4 tầng"
+            aria-expanded={mobileMenuOpen}
             title="Mở Menu Quy trình 4 Tầng"
             onClick={() => setMobileMenuOpen((v) => !v)}
           >
             ☰
           </button>
-          <button
-            type="button"
-            className="mobile-hud-menu-btn sidebar-collapse-btn"
-            data-testid="sidebar-collapse-btn"
-            aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            onClick={() => setSidebarCollapsed((v) => !v)}
-          >
-            {sidebarCollapsed ? '☰' : '⇄'}
-          </button>
+          <VinaAppSwitcherButton />
           <div className="brand-logo">MF</div>
           <div className="brand-text">
             <div className="brand-title">MacroFlow Atlas</div>
@@ -1565,7 +1547,6 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         </div>
 
         <div className="topbar-right">
-          <VinaLanguageSwitcher />
           <button
             type="button"
             data-testid="topbar-matrix-btn"
@@ -1607,8 +1588,6 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
             style={{
               padding: '5px 8px',
               fontSize: 10.5,
-              borderColor: 'rgba(148, 163, 184, 0.4)',
-              color: '#e2e8f0',
               whiteSpace: 'nowrap'
             }}
             onClick={() => setPrivacyModalOpen(true)}
@@ -1617,15 +1596,16 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
             🛡️ NĐ 13
           </button>
 
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
+
           {ssoSession?.authenticated ? (
             <>
               <span
-                className="pill-btn desktop-only-pill"
+                className="pill-btn desktop-only-pill topbar-user-badge"
                 style={{
                   padding: '5px 9px',
                   fontSize: 10.5,
-                  borderColor: 'rgba(16, 185, 129, 0.5)',
-                  color: '#6ee7b7',
                   whiteSpace: 'nowrap'
                 }}
                 title={`Đang đăng nhập MiniSSO (${ssoSession.email || ''})`}
@@ -1663,16 +1643,6 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
               </a>
             </>
           )}
-
-          <a
-            href={`${ssoAuthority}/portal`}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="portal-link"
-            className="pill-btn portal-btn desktop-only-pill"
-          >
-            Portal ↗
-          </a>
         </div>
       </header>
 
@@ -1718,13 +1688,17 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       )}
 
       <aside
-        className={`mobile-hud-drawer glass-panel ${mobileMenuOpen ? 'mobile-open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
+        className={`mobile-hud-drawer vc-enterprise-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
         data-testid="mobile-hud-drawer"
+        aria-label="Điều hướng MacroFlow Atlas"
       >
         <div className="dock-header">
           <div className="dock-title">
-            <span className="brand-logo" style={{ width: 26, height: 26, fontSize: 11 }}>MF</span>
-            <span>MacroFlow Atlas</span>
+            <span className="brand-logo" style={{ width: 28, height: 28, fontSize: 11.5 }}>MF</span>
+            <div>
+              <div className="vc-sb-brand-name">MacroFlow Atlas</div>
+              <div className="vc-sb-brand-sub">Dòng vốn · Vĩ mô · Địa chính trị</div>
+            </div>
           </div>
           <button
             type="button"
@@ -1739,14 +1713,14 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         <div className="mobile-hud-drawer-body">
           <input
             type="search"
-            className="atlas-input"
+            className="atlas-input vc-sb-search"
             data-testid="nav-search-input"
             placeholder="Tìm menu..."
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}
           />
           {visibleNavGroups.map((group) => {
-            const isOpen = navQueryNorm ? true : openGroups.includes(group.id);
+            const isOpen = Boolean(navQueryNorm) || Boolean(openGroups[group.id]);
             return (
               <div key={group.id} className="nav-group">
                 <button
@@ -1757,7 +1731,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
                   onClick={() => toggleNavGroup(group.id)}
                 >
                   <span>{group.title}</span>
-                  <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                  <span className="nav-group-chev" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
                 </button>
                 {isOpen && (
                   <div className="nav-group-items">
@@ -1765,7 +1739,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
                       <button
                         key={item.key}
                         type="button"
-                        className={`pill-btn ${item.primary ? 'primary' : ''}`}
+                        className={`pill-btn vc-sb-item ${item.primary ? 'primary' : ''} ${item.tab && activeTab === item.tab ? 'active' : ''}`}
                         onClick={() => runNavItem(item)}
                       >
                         {item.label}
@@ -1775,7 +1749,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
                       ssoSession?.authenticated ? (
                         <button
                           type="button"
-                          className="pill-btn"
+                          className="pill-btn vc-sb-item"
                           onClick={() => {
                             setMobileMenuOpen(false);
                             handleSsoLogout();
@@ -1786,7 +1760,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
                       ) : (
                         <a
                           href={ssoLoginUrl}
-                          className="pill-btn primary"
+                          className="pill-btn primary vc-sb-item"
                           onClick={() => setMobileMenuOpen(false)}
                         >
                           🔐 Đăng nhập MiniSSO
@@ -1996,10 +1970,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
 export default function App() {
   return (
     <VinaPageExportProvider>
+      <VinaRowDetailHost />
       <SsoGate>
         {(session, setSession) => (
-          <div style={{ display: 'flex', width: '100vw', height: '100vh' }}>
-            <VinaAppRail activeKey="SSO" />
+          <div style={{ display: 'flex', width: '100vw', height: '100vh', overflow: 'hidden' }}>
             <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
               <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
             </div>
