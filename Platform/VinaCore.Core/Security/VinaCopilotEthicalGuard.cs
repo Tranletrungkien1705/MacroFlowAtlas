@@ -135,7 +135,7 @@ public sealed partial class VinaCopilotEthicalGuard
                         return new EthicalGuardResult(
                             false,
                             "CROSS_TENANT_TAMPER",
-                            $"Từ chối truy cập chéo đơn vị: tham số '{kv.Key}' không khớp mã đơn vị của phiên hiện tại.",
+                            $"Từ chối truy cập chéo đơn vị: tham số '{kv.Key}' không khớp TenantId phiên hiện tại.",
                             "TenantIsolation");
                     }
                 }
@@ -289,7 +289,7 @@ public sealed partial class VinaCopilotEthicalGuard
                     return new EthicalGuardResult(
                         false,
                         "CROSS_TENANT_TAMPER",
-                        "Từ chối thay đổi mã đơn vị trái với phiên đăng nhập.",
+                        "Từ chối thay đổi TenantId / OrgId trái với phiên đăng nhập.",
                         "TenantIsolation");
                 }
             }
@@ -298,7 +298,7 @@ public sealed partial class VinaCopilotEthicalGuard
                 return new EthicalGuardResult(
                     false,
                     "CROSS_TENANT_TAMPER",
-                    "Từ chối chỉ định mã đơn vị khi không có quyền quản trị liên đơn vị.",
+                    "Từ chối chỉ định TenantId / OrgId khi không có quyền quản trị liên đơn vị.",
                     "TenantIsolation");
             }
         }
