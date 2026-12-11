@@ -240,6 +240,7 @@ public class ProductCatalogService : IProductCatalogService
             };
 
             _adminAtlas?.EnrichFlowDestination(enriched);
+            FlowEvidenceEnricher.Enrich(enriched);
             result.Add(enriched);
         }
 

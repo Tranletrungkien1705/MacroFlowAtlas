@@ -175,6 +175,39 @@ function evalQuadTangent(p0, ctrl, p1, t) {
   };
 }
 
+function pointToSegmentDistSq(px, py, ax, ay, bx, by) {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const apx = px - ax;
+  const apy = py - ay;
+  const abLenSq = abx * abx + aby * aby;
+  if (abLenSq <= 1e-6) {
+    return apx * apx + apy * apy;
+  }
+  const t = Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLenSq));
+  const cx = ax + t * abx;
+  const cy = ay + t * aby;
+  const dx = px - cx;
+  const dy = py - cy;
+  return dx * dx + dy * dy;
+}
+
+function safeHttpsUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!/^https:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const POPUP_CLOSE_DELAY_MS = 300;
+const CURVE_HIT_SEGMENTS = 24;
+const MIN_CURVE_HIT_RADIUS_PX = 18;
+
 function drawArrowHead(ctx, x, y, angle, size, color, alpha) {
   ctx.save();
   ctx.translate(x, y);
@@ -306,9 +339,57 @@ export default function WindyFlowCanvas({
 
   const [corridorBadges, setCorridorBadges] = useState([]);
   const [hoveredEdgeInfo, setHoveredEdgeInfo] = useState(null);
+  const [isPopupPinned, setIsPopupPinned] = useState(false);
   const [targetPinPos, setTargetPinPos] = useState(null);
   const hoveredEdgeIdRef = useRef(null);
-  const lastHoverPosRef = useRef({ x: -9999, y: -9999 });
+  const isPopupPinnedRef = useRef(false);
+  isPopupPinnedRef.current = isPopupPinned;
+  const isMouseInPopupRef = useRef(false);
+  const closeTimerRef = useRef(null);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const closePopupImmediately = useCallback(() => {
+    clearCloseTimer();
+    isMouseInPopupRef.current = false;
+    isPopupPinnedRef.current = false;
+    setIsPopupPinned(false);
+    hoveredEdgeIdRef.current = null;
+    setHoveredEdgeInfo(null);
+  }, [clearCloseTimer]);
+
+  const scheduleClosePopup = useCallback(() => {
+    if (isPopupPinnedRef.current || isMouseInPopupRef.current) return;
+    if (closeTimerRef.current) return;
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      if (isPopupPinnedRef.current || isMouseInPopupRef.current) return;
+      hoveredEdgeIdRef.current = null;
+      setHoveredEdgeInfo(null);
+    }, POPUP_CLOSE_DELAY_MS);
+  }, []);
+
+  const computePopupAnchor = useCallback((ptX, ptY) => {
+    const mapSize = map?.getSize?.();
+    const viewW = mapSize?.x || (typeof window !== 'undefined' ? window.innerWidth : 1280);
+    const viewH = mapSize?.y || (typeof window !== 'undefined' ? window.innerHeight : 820);
+    const popupW = Math.min(392, Math.max(300, viewW - 24));
+    const maxPopupH = Math.min(500, Math.max(280, viewH - 196));
+
+    // Đặt sát con trỏ (+10px) để di chuột thẳng vào popup mượt mà trong 300ms; tránh đè lên thanh trên (90px) và timeline dưới (104px)
+    let left = ptX + 10;
+    if (left + popupW > viewW - 14) {
+      left = Math.max(12, ptX - popupW - 10);
+    }
+    const maxTop = Math.max(90, viewH - maxPopupH - 104);
+    const top = Math.max(90, Math.min(ptY - 80, maxTop));
+    return { left, top };
+  }, [map]);
 
   useEffect(() => {
     if (!map || !activeAdminTarget || !Number.isFinite(Number(activeAdminTarget.lat)) || !Number.isFinite(Number(activeAdminTarget.lng))) {
@@ -582,13 +663,16 @@ export default function WindyFlowCanvas({
   }, [leftSafePx, rightSafePx, computeBadges]);
 
   useEffect(() => {
+    clearCloseTimer();
     hoveredEdgeIdRef.current = null;
-    lastHoverPosRef.current = { x: -9999, y: -9999 };
+    isMouseInPopupRef.current = false;
+    isPopupPinnedRef.current = false;
+    setIsPopupPinned(false);
     setHoveredEdgeInfo(null);
     computeBadges();
     drawHeatmapRef.current?.();
     rebuildFieldRef.current?.();
-  }, [displayFlows, activeSector, flowTypeFilter, selectedGeoCode, selectedProduct, visibleMarkers, showCorridors, showHeatmap, showWindy, lifecycleSummaryMap, computeBadges]);
+  }, [displayFlows, activeSector, flowTypeFilter, selectedGeoCode, selectedProduct, visibleMarkers, showCorridors, showHeatmap, showWindy, lifecycleSummaryMap, computeBadges, clearCloseTimer]);
 
   useEffect(() => {
     if (!map || !canvasRef.current || !heatCanvasRef.current) return;
@@ -1062,10 +1146,33 @@ export default function WindyFlowCanvas({
 
           if (!dimOther) {
             const pts = [];
-            for (let s = 1; s <= 9; s++) {
-              pts.push(evalQuad(pStart, ctrl, pEnd, s / 10));
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (let s = 0; s <= CURVE_HIT_SEGMENTS; s++) {
+              const p = evalQuad(pStart, ctrl, pEnd, s / CURVE_HIT_SEGMENTS);
+              pts.push(p);
+              if (p.x < minX) minX = p.x;
+              if (p.y < minY) minY = p.y;
+              if (p.x > maxX) maxX = p.x;
+              if (p.y > maxY) maxY = p.y;
             }
-            newHitCurves.push({ edge, pts, color, isOutbound, isInbound, isDomestic });
+            const hitRadius = Math.max(MIN_CURVE_HIT_RADIUS_PX, baseWidth * 0.6 + 15);
+            newHitCurves.push({
+              edge,
+              pts,
+              minX: minX - hitRadius,
+              minY: minY - hitRadius,
+              maxX: maxX + hitRadius,
+              maxY: maxY + hitRadius,
+              hitRadius,
+              hitRadiusSq: hitRadius * hitRadius,
+              color,
+              isOutbound,
+              isInbound,
+              isDomestic
+            });
           }
 
           ctx.save();
@@ -1139,6 +1246,9 @@ export default function WindyFlowCanvas({
       }
 
       hitCurvesRef.current = newHitCurves;
+      if (typeof window !== 'undefined') {
+        window.__macroflowHitCurves = newHitCurves;
+      }
       drawRadarHubs(width, height);
     };
 
@@ -1146,9 +1256,9 @@ export default function WindyFlowCanvas({
     rebuildFieldRef.current = rebuildVectorField;
 
     const onMapMove = () => {
-      if (hoveredEdgeIdRef.current !== null) {
+      if (!isPopupPinnedRef.current && hoveredEdgeIdRef.current !== null) {
+        clearCloseTimer();
         hoveredEdgeIdRef.current = null;
-        lastHoverPosRef.current = { x: -9999, y: -9999 };
         setHoveredEdgeInfo(null);
       }
       if (tCtx && trailCanvas) {
@@ -1164,51 +1274,87 @@ export default function WindyFlowCanvas({
       computeBadgesRef.current?.();
     };
 
+    const findBestHitCurve = (ptX, ptY) => {
+      const curves = hitCurvesRef.current;
+      let best = null;
+      let bestDistSq = Infinity;
+
+      for (let i = curves.length - 1; i >= 0; i--) {
+        const c = curves[i];
+        if (ptX < c.minX || ptX > c.maxX || ptY < c.minY || ptY > c.maxY) {
+          continue;
+        }
+        const pts = c.pts;
+        let curveMinDistSq = Infinity;
+        for (let j = 0; j < pts.length - 1; j++) {
+          const d2 = pointToSegmentDistSq(
+            ptX,
+            ptY,
+            pts[j].x,
+            pts[j].y,
+            pts[j + 1].x,
+            pts[j + 1].y
+          );
+          if (d2 < curveMinDistSq) {
+            curveMinDistSq = d2;
+          }
+        }
+        if (curveMinDistSq <= c.hitRadiusSq && curveMinDistSq < bestDistSq) {
+          bestDistSq = curveMinDistSq;
+          best = c;
+        }
+      }
+      return best;
+    };
+
     const onMouseMove = (ev) => {
       const pt = ev.containerPoint;
       if (!pt) return;
-      const curves = hitCurvesRef.current;
-      let best = null;
-      let bestDist = 14;
+      const mapContainer = map.getContainer?.();
 
-      for (let i = 0; i < curves.length; i++) {
-        const c = curves[i];
-        for (let j = 0; j < c.pts.length; j++) {
-          const d = Math.hypot(c.pts[j].x - pt.x, c.pts[j].y - pt.y);
-          if (d < bestDist) {
-            bestDist = d;
-            best = c;
-          }
-        }
+      // Nếu người dùng đang rê chuột trong popup hoặc đang ghim popup thì giữ nguyên popup
+      if (isMouseInPopupRef.current) {
+        clearCloseTimer();
+        return;
       }
 
+      const best = findBestHitCurve(pt.x, pt.y);
+
       if (best) {
-        const moved = Math.hypot(pt.x - lastHoverPosRef.current.x, pt.y - lastHoverPosRef.current.y);
-        if (hoveredEdgeIdRef.current !== best.edge.id || moved > 8) {
+        if (mapContainer) mapContainer.style.cursor = 'pointer';
+        clearCloseTimer();
+        if (isPopupPinnedRef.current) {
+          return;
+        }
+        // Giữ nguyên vị trí popup khi vẫn đang rê trên CÙNG một đường luồng để người dùng dễ đưa chuột vào popup
+        if (hoveredEdgeIdRef.current !== best.edge.id) {
           hoveredEdgeIdRef.current = best.edge.id;
-          lastHoverPosRef.current = { x: pt.x, y: pt.y };
+          const anchor = computePopupAnchor(pt.x, pt.y);
           setHoveredEdgeInfo({
             edge: best.edge,
             x: pt.x,
             y: pt.y,
+            left: anchor.left,
+            top: anchor.top,
             color: best.color,
             isOutbound: best.isOutbound,
             isInbound: best.isInbound,
             isDomestic: best.isDomestic
           });
         }
-      } else if (hoveredEdgeIdRef.current !== null) {
-        hoveredEdgeIdRef.current = null;
-        lastHoverPosRef.current = { x: -9999, y: -9999 };
-        setHoveredEdgeInfo(null);
+      } else {
+        if (mapContainer) mapContainer.style.cursor = '';
+        if (hoveredEdgeIdRef.current !== null && !isPopupPinnedRef.current) {
+          scheduleClosePopup();
+        }
       }
     };
 
     const onMouseOut = () => {
-      if (hoveredEdgeIdRef.current !== null) {
-        hoveredEdgeIdRef.current = null;
-        lastHoverPosRef.current = { x: -9999, y: -9999 };
-        setHoveredEdgeInfo(null);
+      const mapContainer = map.getContainer?.();
+      if (mapContainer) mapContainer.style.cursor = '';
+      if (hoveredEdgeIdRef.current !== null && !isPopupPinnedRef.current) {
+        scheduleClosePopup();
       }
     };
 
@@ -1233,6 +1379,12 @@ export default function WindyFlowCanvas({
     animId = requestAnimationFrame(renderFrame);
 
     return () => {
+      clearCloseTimer();
+      const mapContainer = map.getContainer?.();
+      if (mapContainer) mapContainer.style.cursor = '';
+      if (typeof window !== 'undefined' && window.__macroflowHitCurves === hitCurvesRef.current) {
+        delete window.__macroflowHitCurves;
+      }
       drawHeatmapRef.current = null;
       rebuildFieldRef.current = null;
       cancelAnimationFrame(animId);
@@ -1254,11 +1406,15 @@ export default function WindyFlowCanvas({
       vectorFieldRef.current = null;
       hitCurvesRef.current = [];
     };
-  }, [map]);
+  }, [map, clearCloseTimer, scheduleClosePopup, computePopupAnchor]);
 
   const hoverSrcNode = hoveredEdgeInfo ? nodeMap.get(hoveredEdgeInfo.edge.sourceGeoCode?.toUpperCase()) : null;
   const hoverTgtNode = hoveredEdgeInfo ? nodeMap.get(hoveredEdgeInfo.edge.targetGeoCode?.toUpperCase()) : null;
   const hoverProd = hoveredEdgeInfo?.edge?.featuredProducts?.[0] || null;
+  const hoverArticleUrl = hoveredEdgeInfo ? safeHttpsUrl(hoveredEdgeInfo.edge.evidenceArticleUrl) : null;
+  const hoverTakeaways = Array.isArray(hoveredEdgeInfo?.edge?.keyTakeaways)
+    ? hoveredEdgeInfo.edge.keyTakeaways.filter(Boolean)
+    : [];
 
   return (
     <>
@@ -1302,6 +1458,28 @@ export default function WindyFlowCanvas({
               borderColor: `${b.color}cc`
             }}
             title={`${b.edge.directionLabel} · ${formatBillionUsd(b.volume)}`}
+            onMouseEnter={() => {
+              clearCloseTimer();
+              if (isPopupPinnedRef.current) return;
+              if (hoveredEdgeIdRef.current !== b.edge.id) {
+                hoveredEdgeIdRef.current = b.edge.id;
+                const anchor = computePopupAnchor(b.x, b.y);
+                setHoveredEdgeInfo({
+                  edge: b.edge,
+                  x: b.x,
+                  y: b.y,
+                  left: anchor.left,
+                  top: anchor.top,
+                  color: b.color,
+                  isOutbound: b.directionType === 'outbound',
+                  isInbound: b.directionType === 'inbound',
+                  isDomestic: b.directionType === 'domestic'
+                });
+              }
+            }}
+            onMouseLeave={() => {
+              if (!isPopupPinnedRef.current) scheduleClosePopup();
+            }}
             onClick={() => onSelectFlowBadge && onSelectFlowBadge(b.edge, b.topProduct)}
           >
             <span className="corridor-dot" style={{ background: b.color, boxShadow: `0 0 8px ${b.color}` }} />
@@ -1330,39 +1508,82 @@ export default function WindyFlowCanvas({
         </div>
       )}
 
-      {/* Hover Card thông tin chi tiết dòng chảy khi di chuột lên cung đường */}
+      {/* Interactive Sticky Popup thông tin chi tiết dòng chảy + Bài báo dẫn chứng + Điều rút ra */}
       {hoveredEdgeInfo && (
         <div
-          className="flow-hover-tooltip glass-panel"
+          className={`flow-hover-tooltip glass-panel ${isPopupPinned ? 'pinned' : ''}`}
           data-testid="flow-hover-tooltip"
+          data-pinned={isPopupPinned ? 'true' : 'false'}
           style={{
-            left: `${Math.min((typeof window !== 'undefined' ? window.innerWidth - 320 : 900), hoveredEdgeInfo.x + 16)}px`,
-            top: `${Math.max(100, hoveredEdgeInfo.y - 18)}px`,
+            left: `${hoveredEdgeInfo.left}px`,
+            top: `${hoveredEdgeInfo.top}px`,
             borderColor: hoveredEdgeInfo.color
           }}
+          onMouseEnter={() => {
+            isMouseInPopupRef.current = true;
+            clearCloseTimer();
+          }}
+          onMouseLeave={() => {
+            isMouseInPopupRef.current = false;
+            if (!isPopupPinnedRef.current) {
+              scheduleClosePopup();
+            }
+          }}
+          onWheel={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#f8fafc' }}>
-              {formatShortCountryName(hoverSrcNode, hoveredEdgeInfo.edge.sourceGeoCode)} ➔ {formatShortCountryName(hoverTgtNode, hoveredEdgeInfo.edge.targetGeoCode)}
-            </span>
-            <span
-              className="badge-tag"
-              style={{
-                background: `${hoveredEdgeInfo.color}28`,
-                color: hoveredEdgeInfo.color,
-                border: `1px solid ${hoveredEdgeInfo.color}77`
-              }}
-            >
-              {hoveredEdgeInfo.isOutbound
-                ? 'Xuất khẩu / Đi'
-                : hoveredEdgeInfo.isInbound
-                  ? 'Vốn FDI / Nhập vào'
-                  : hoveredEdgeInfo.isDomestic
-                    ? 'Nội địa liên tỉnh'
-                    : hoveredEdgeInfo.edge.sectorCode}
-            </span>
+          <div className="flow-popup-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
+              <span style={{ fontSize: 12.5, fontWeight: 800, color: '#f8fafc' }}>
+                {formatShortCountryName(hoverSrcNode, hoveredEdgeInfo.edge.sourceGeoCode)} ➔ {formatShortCountryName(hoverTgtNode, hoveredEdgeInfo.edge.targetGeoCode)}
+              </span>
+              <span
+                className="badge-tag"
+                style={{
+                  background: `${hoveredEdgeInfo.color}28`,
+                  color: hoveredEdgeInfo.color,
+                  border: `1px solid ${hoveredEdgeInfo.color}77`
+                }}
+              >
+                {hoveredEdgeInfo.isOutbound
+                  ? 'Xuất khẩu / Đi'
+                  : hoveredEdgeInfo.isInbound
+                    ? 'Vốn FDI / Nhập vào'
+                    : hoveredEdgeInfo.isDomestic
+                      ? 'Nội địa liên tỉnh'
+                      : hoveredEdgeInfo.edge.sectorCode}
+              </span>
+            </div>
+            <div className="flow-popup-actions">
+              <button
+                type="button"
+                className={`flow-popup-action-btn ${isPopupPinned ? 'active' : ''}`}
+                data-testid="flow-popup-pin-btn"
+                title={isPopupPinned ? 'Bỏ ghim thẻ luồng' : 'Ghim giữ thẻ luồng để đọc & bấm link'}
+                onClick={() => {
+                  const next = !isPopupPinned;
+                  isPopupPinnedRef.current = next;
+                  setIsPopupPinned(next);
+                  if (next) clearCloseTimer();
+                }}
+              >
+                {isPopupPinned ? '📌 Đã ghim' : '📌 Ghim'}
+              </button>
+              <button
+                type="button"
+                className="flow-popup-action-btn close"
+                data-testid="flow-popup-close-btn"
+                aria-label="Đóng thẻ thông tin luồng"
+                title="Đóng thẻ"
+                onClick={closePopupImmediately}
+              >
+                ✕
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 11, color: '#cbd5e1', marginBottom: 4 }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 11, color: '#cbd5e1', marginBottom: 5 }}>
             {hoveredEdgeInfo.edge.flowTypeLabelVi && (
               <span
                 className="badge-tag"
@@ -1378,28 +1599,72 @@ export default function WindyFlowCanvas({
             <span><strong>Ngành:</strong> {hoveredEdgeInfo.edge.sectorCode}</span>
             {hoverProd ? <span>· <strong>SP chính:</strong> {hoverProd.nameVi}</span> : null}
           </div>
-          <div style={{ display: 'flex', gap: 12, fontSize: 11, marginBottom: 4 }}>
+
+          <div style={{ display: 'flex', gap: 12, fontSize: 11.5, marginBottom: 6 }}>
             <span>Quy mô: <strong style={{ color: '#fbbf24' }}>{formatBillionUsd(hoveredEdgeInfo.edge.volumeBillionUsd)}</strong></span>
             <span>Tăng trưởng: <strong style={{ color: '#4ade80' }}>+{Number(hoveredEdgeInfo.edge.growthRatePct || 0).toFixed(1)}%</strong></span>
           </div>
+
           {hoveredEdgeInfo.edge.targetAdminPath && (
-            <div style={{ fontSize: 10.5, color: '#34d399', lineHeight: 1.35, marginBottom: 3 }}>
+            <div style={{ fontSize: 10.5, color: '#34d399', lineHeight: 1.38, marginBottom: 3 }}>
               <strong style={{ color: '#6ee7b7' }}>Đích danh:</strong> {hoveredEdgeInfo.edge.targetAdminPath}
             </div>
           )}
           {hoveredEdgeInfo.edge.moneyFlowChannel && (
-            <div style={{ fontSize: 10.5, color: '#7dd3fc', lineHeight: 1.35, marginBottom: 3 }}>
+            <div style={{ fontSize: 10.5, color: '#7dd3fc', lineHeight: 1.38, marginBottom: 3 }}>
               <strong style={{ color: '#38bdf8' }}>Luồng tiền:</strong> {hoveredEdgeInfo.edge.moneyFlowChannel}
             </div>
           )}
           {hoveredEdgeInfo.edge.orgRestructuringShift && (
-            <div style={{ fontSize: 10.5, color: '#fde68a', lineHeight: 1.35, marginBottom: 3 }}>
+            <div style={{ fontSize: 10.5, color: '#fde68a', lineHeight: 1.38, marginBottom: 5 }}>
               <strong style={{ color: '#fbbf24' }}>Cơ cấu tổ chức:</strong> {hoveredEdgeInfo.edge.orgRestructuringShift}
             </div>
           )}
-          <div style={{ fontSize: 10.5, color: '#94a3b8', lineHeight: 1.4 }}>
+          <div style={{ fontSize: 10.5, color: '#cbd5e1', lineHeight: 1.42, marginBottom: 7 }}>
             {hoveredEdgeInfo.edge.narrative}
           </div>
+
+          {/* (a) Link bài báo gốc + tên nguồn + nhãn xác thực nguồn & (b) Mô tả chi tiết nội dung bài báo */}
+          {(hoverArticleUrl || hoveredEdgeInfo.edge.evidenceArticleSummary) && (
+            <div className="flow-popup-evidence-box" data-testid="flow-popup-evidence-section">
+              <div className="flow-popup-source-row">
+                <span className="flow-popup-source-name" data-testid="flow-popup-source-name">
+                  📰 {hoveredEdgeInfo.edge.evidenceSourceName || 'Nguồn kinh tế chính thức'}
+                </span>
+                <span className="flow-popup-verified-badge" data-testid="flow-popup-verified-badge">
+                  ✓ {hoveredEdgeInfo.edge.evidenceSourceBadge || 'Nguồn đã xác thực'}
+                </span>
+              </div>
+              {hoverArticleUrl && (
+                <a
+                  href={hoverArticleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flow-popup-article-link"
+                  data-testid="flow-popup-article-link"
+                >
+                  {hoveredEdgeInfo.edge.evidenceArticleTitle || 'Xem bài báo / báo cáo gốc'} ↗
+                </a>
+              )}
+              {hoveredEdgeInfo.edge.evidenceArticleSummary && (
+                <p className="flow-popup-article-summary" data-testid="flow-popup-article-summary">
+                  {hoveredEdgeInfo.edge.evidenceArticleSummary}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* (c) Khối "Điều rút ra & Tác động thực tế" */}
+          {hoverTakeaways.length > 0 && (
+            <div className="flow-popup-takeaways-box" data-testid="flow-popup-takeaways">
+              <div className="flow-popup-takeaways-title">💡 Điều rút ra &amp; Tác động thực tế</div>
+              <ul className="flow-popup-takeaways-list">
+                {hoverTakeaways.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 

@@ -89,12 +89,12 @@ Tổng dòng vốn FDI vào ASEAN đạt kỷ lục **~225 tỷ USD (2024)** và
 ## 4. Nguồn Bằng chứng Công khai Đã Xác minh (Verified Public URLs)
 
 1. **World Bank — Vietnam Overview:** https://www.worldbank.org/en/country/vietnam
-2. **World Bank — Taking Stock: Viet Nam Economic Update:** https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update
+2. **World Bank — Viet Nam Economic Overview:** https://www.worldbank.org/en/country/vietnam
 3. **Asian Development Bank (ADB) — Viet Nam:** https://www.adb.org/where-we-work/viet-nam
 4. **International Monetary Fund (IMF) — Vietnam Country Page:** https://www.imf.org/en/Countries/VNM
 5. **IMF — World Economic Outlook (WEO):** https://www.imf.org/en/Publications/WEO
 6. **IMF — Singapore Country Page:** https://www.imf.org/en/Countries/SGP
-7. **National Statistics Office of Vietnam (NSO / GSO):** https://www.nso.gov.vn (và https://www.gso.gov.vn/)
-8. **Foreign Investment Agency (FIA / MPI Vietnam):** https://fia.mpi.gov.vn
+7. **National Statistics Office of Vietnam (NSO / Cục Thống kê):** https://www.nso.gov.vn/
+8. **VnExpress Kinh doanh — Vĩ mô & Đầu tư FDI:** https://vnexpress.net/kinh-doanh/vi-mo
 9. **UNCTAD — World Investment Report:** https://unctad.org/topic/investment/world-investment-report
 10. **World Bank ASEAN & India Country Portals:** https://www.worldbank.org/en/country/singapore | https://www.worldbank.org/en/country/malaysia | https://www.worldbank.org/en/country/thailand | https://www.worldbank.org/en/country/indonesia | https://www.worldbank.org/en/country/india

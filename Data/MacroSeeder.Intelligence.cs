@@ -220,7 +220,7 @@ public static partial class MacroSeeder
             SubstitutionType = "Định hướng chính sách", CapitalShiftPct = 76.0, WorkforceShiftPct = 44.0,
             Mechanism = "Chuyển dịch tín dụng từ cho vay truyền thống dựa trên tài sản đảm bảo bất động sản sang tài trợ chuỗi cung ứng B2B, bao thanh toán điện tử và hạ tầng khu công nghiệp.",
             EvidenceTitle = "World Bank Vietnam Economic Update (Taking Stock)",
-            EvidenceUrl = "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update",
+            EvidenceUrl = "https://www.worldbank.org/en/country/vietnam",
             FutureActionAdvice = "Phát triển nền tảng tài chính chuỗi cung ứng gắn với dữ liệu hóa đơn điện tử và xuất khẩu."
         },
         new()
@@ -274,8 +274,8 @@ public static partial class MacroSeeder
             ToSectorCode = "AGRICULTURE", ToSubIndustryCode = "AGRITECH_PRECISION", ToIndustryName = "Nông nghiệp Chính xác & Thủy sản Xuất khẩu Sâu",
             SubstitutionType = "Chuyển dịch chuỗi cung ứng", CapitalShiftPct = 62.0, WorkforceShiftPct = 49.0,
             Mechanism = "Từ Đổi mới 1986 tới nay, lao động rời ruộng manh mún sang nông nghiệp hàng hóa ứng dụng drone, truy xuất nguồn gốc và chế biến xuất khẩu.",
-            EvidenceTitle = "Tổng cục Thống kê Việt Nam (GSO)",
-            EvidenceUrl = "https://www.gso.gov.vn/",
+            EvidenceTitle = "Cục Thống kê Việt Nam (NSO / GSO)",
+            EvidenceUrl = "https://www.nso.gov.vn/",
             FutureActionAdvice = "Chuẩn hóa vùng nguyên liệu phát thải thấp để giữ thị phần xuất khẩu EU/Mỹ."
         },
         new()
@@ -494,7 +494,7 @@ public static partial class MacroSeeder
             GlobalTrendSummary = "Công nghiệp chế tạo toàn cầu dịch chuyển sang mô hình nhà máy tự động hóa gần cảng biển và nguồn điện sạch.",
             AffectedSubIndustries = "Hạ tầng Giao thông & Cao tốc, Bất động sản Khu công nghiệp, Vật liệu Xây dựng Xanh, Robotics",
             EmergingOpportunities = "Bất động sản KCN gắn điện mặt trời áp mái, vật liệu xây dựng tuần hoàn và dịch vụ kỹ thuật BIM/EPC xanh.",
-            EvidenceSource = "World Bank Vietnam Economic Update", EvidenceUrl = "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"
+            EvidenceSource = "World Bank Vietnam Economic Update", EvidenceUrl = "https://www.worldbank.org/en/country/vietnam"
         },
         new()
         {
@@ -564,7 +564,7 @@ public static partial class MacroSeeder
             TriggerKeywordsJson = "[\"Việt Nam & ASEAN\", \"Cao tốc Bắc-Nam\", \"Chuỗi lạnh\", \"SCF\"]",
             GeoCode = "VN", DetectedYear = 2026, MaturityStage = "Growing", TenYearCagrPct = 14.2, ConfidenceScore = 91.0,
             ActionablePath = "Phát triển kho lạnh thông minh tại các nút giao cao tốc - cảng biển kết nối tài trợ vốn lưu động số.",
-            EvidenceUrl = "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"
+            EvidenceUrl = "https://www.worldbank.org/en/country/vietnam"
         },
         new()
         {

@@ -552,6 +552,6 @@ public partial class IndustryLifecycleService : IIndustryLifecycleService
         {
             return uri.ToString();
         }
-        return "https://www.worldbank.org/en/overview";
+        return "https://www.worldbank.org/en/about";
     }
 }

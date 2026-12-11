@@ -692,14 +692,14 @@ public class MacroFlowAtlasTests
 
         Assert.Single(hub.BroadcastTokens);
         Assert.Equal(CancellationToken.None, hub.BroadcastTokens.First());
-        Assert.Equal(3, Volatile.Read(ref upstreamCalls)); // 3 feed calls (FX, Crypto, News)
+        Assert.Equal(4, Volatile.Read(ref upstreamCalls)); // 4 feed calls (FX, Crypto, VnExpress RSS, BBC Business RSS)
 
         // Caller #2 gọi ngay trong cửa sổ cooldown 15s -> trả về snapshot hiện tại với throttled: true, không gọi upstream thêm
         var res2 = Assert.IsType<OkObjectResult>(await ctrl.RefreshNow(CancellationToken.None));
         var snap2 = Assert.IsType<RealtimeSnapshotDto>(res2.Value);
         Assert.True(snap2.Throttled);
         Assert.True(snap2.FxLive);
-        Assert.Equal(3, Volatile.Read(ref upstreamCalls));
+        Assert.Equal(4, Volatile.Read(ref upstreamCalls));
     }
 
     [Fact]

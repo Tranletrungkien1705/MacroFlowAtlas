@@ -109,7 +109,7 @@ Khi chi phí suy luận AI tiến sát mức tối thiểu và điện mặt tr�
 * **Làn sóng Capex:** Theo World Bank (*State and Trends of Carbon Pricing*), doanh thu toàn cầu từ ETS và thuế carbon vượt **100 tỷ USD**, đạt **~107 tỷ USD**, bao phủ **~29%** phát thải khí nhà kính toàn cầu thông qua gần 90 công cụ (riêng ETS tăng gấp 3 lần từ 2016 để phủ >24% phát thải). Tín chỉ chuẩn CORSIA duy trì chênh lệch giá cao. EU CBAM bước vào giai đoạn tài chính chính thức từ **2026** cho 6 ngành lõi (sắt thép, nhôm, xi măng, phân bón, điện, hydro) và mở rộng 417 sản phẩm hạ nguồn năm 2028, thúc đẩy các nước xuất khẩu lập sàn carbon nội địa.
 * **Tác động lên Kinh tế Dịch vụ (2027–2036):** Bùng nổ dịch vụ phần mềm kế toán carbon (Carbon ERP Scope 1–3), kiểm toán MRV độc lập, tài chính liên kết bền vững (SLL) và giao dịch/cấu trúc tín chỉ carbon chất lượng cao tại các trung tâm tài chính xanh như Singapore.
 * **Nguồn kiểm chứng:**
-  * World Bank *Pricing Carbon*: <https://www.worldbank.org/en/programs/pricing-carbon>
+  * World Bank *Pricing Carbon*: <https://carbonpricingdashboard.worldbank.org/>
   * European Commission *CBAM*: <https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en>
   * IEA *Viet Nam*: <https://www.iea.org/countries/viet-nam>
 
@@ -153,7 +153,7 @@ Khi chi phí suy luận AI tiến sát mức tối thiểu và điện mặt tr�
 * **Nguồn kiểm chứng:**
   * WEF *Future of Jobs 2025*: <https://www.weforum.org/publications/the-future-of-jobs-report-2025/>
   * IEA *World Energy Investment*: <https://www.iea.org/reports/world-energy-investment-2024>
-  * World Bank *Taking Stock Viet Nam*: <https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update>
+  * World Bank *Taking Stock Viet Nam*: <https://www.worldbank.org/en/country/vietnam>
 
 ---
 

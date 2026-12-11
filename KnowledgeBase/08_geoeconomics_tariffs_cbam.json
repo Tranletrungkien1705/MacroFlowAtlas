@@ -27,10 +27,10 @@
       "affectedSubIndustries": "GEOPOLITICAL_TRADE, INDUSTRIAL_PARKS, SUPPLY_CHAIN_FINANCE, PRECISION_CNC",
       "emergingOpportunities": "Phát triển công nghiệp phụ trợ cấp 1–2 nội địa (khuôn mẫu, nhựa kỹ thuật, hóa chất, bo mạch) để tăng tỷ lệ hàm lượng giá trị nội địa và hưởng thuế suất ưu đãi.",
       "evidenceSource": "IMF World Economic Outlook & UNCTAD Global Trade Update",
-      "evidenceUrl": "https://www.imf.org/en/Topics/geoeconomics",
+      "evidenceUrl": "https://www.imf.org/en/Publications/WEO",
       "evidenceUrls": [
-        "https://www.imf.org/en/Topics/geoeconomics",
-        "https://unctad.org/topic/global-trade-update"
+        "https://www.imf.org/en/Publications/WEO",
+        "https://unctad.org/topic/trade-analysis"
       ]
     },
     {
@@ -143,9 +143,9 @@
       "affectedSubIndustries": "SOVEREIGN_MONETARY, CRYPTO_WEB3, FINTECH, DIGITAL_BANKING",
       "emergingOpportunities": "Phát triển phần mềm kết nối thanh toán QR/tức thì xuyên biên giới ASEAN, giải pháp quản trị rủi ro tỷ giá đa tiền tệ cho SME xuất khẩu.",
       "evidenceSource": "BIS Innovation Hub (mBridge / Nexus) & IMF Currency Composition (COFER)",
-      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+      "evidenceUrl": "https://www.bis.org/project/mbridge",
       "evidenceUrls": [
-        "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+        "https://www.bis.org/project/mbridge",
         "https://data.imf.org/?sk=e6a5f467-c14b-4aa8-9f6d-5a09ec4e62a4"
       ]
     }
@@ -166,7 +166,7 @@
       "workforceShiftPct": 45.0,
       "mechanism": "Thuế quan đối ứng và rủi ro địa chính trị buộc tập đoàn đa quốc gia phân tán nhà máy sang Việt Nam, Mexico, Ấn Độ, Ba Lan đi kèm yêu cầu truy xuất nguồn gốc nguyên liệu nghiêm ngặt.",
       "evidenceTitle": "IMF Geoeconomics & UNCTAD World Investment Report",
-      "evidenceUrl": "https://www.imf.org/en/Topics/geoeconomics",
+      "evidenceUrl": "https://www.imf.org/en/Publications/WEO",
       "futureActionAdvice": "Nâng tỷ lệ nội địa hóa linh kiện cấp 2–3 tại Việt Nam để tránh rủi ro điều tra chống chuyển tải.",
       "modernAnalog": "Tái cấu trúc chuỗi sản xuất Đông Á thập niên 1985–2000 hậu Hiệp định Plaza."
     },
@@ -223,7 +223,7 @@
       "workforceShiftPct": 31.0,
       "mechanism": "Chi phí đại lý ngân hàng cao và nhu cầu thanh toán thương mại tức thì thúc đẩy kết nối liên thông giữa các hệ thống thanh toán nhanh nội địa và CBDC bán buôn.",
       "evidenceTitle": "BIS Innovation Hub",
-      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm",
+      "evidenceUrl": "https://www.bis.org/project/mbridge",
       "futureActionAdvice": "Tích hợp thanh toán QR xuyên biên giới và công cụ phòng vệ tỷ giá đa tiền tệ cho doanh nghiệp.",
       "modernAnalog": "Chuyển đổi từ điện tín chuyển tiền sang mạng lưới thẻ và thanh toán số tức thì."
     }
@@ -257,7 +257,7 @@
       "roadmap1to3Y": "Mở rộng kết nối QR và thanh toán B2B bản tệ giữa Việt Nam, ASEAN, Nhật, Hàn, Trung Quốc.",
       "roadmap3to10Y": "Chuẩn hóa thanh toán tức thì đa tiền tệ và token hóa chứng từ tài trợ thương mại.",
       "replacesIndustry": "Chuyển tiền quốc tế chậm qua nhiều tầng ngân hàng trung gian phí cao",
-      "evidenceUrl": "https://www.bis.org/about/bisih/topics/cbdc/mbridge.htm"
+      "evidenceUrl": "https://www.bis.org/project/mbridge"
     },
     {
       "name": "Trung tâm Đóng gói Bán dẫn Trung lập & Thiết kế Chip Đông Nam Á",

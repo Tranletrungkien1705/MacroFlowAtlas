@@ -204,7 +204,7 @@
         { "metric": "Mở rộng EU CBAM hạ nguồn (hiệu lực 01/01/2028)", "value": "417 sản phẩm hạ nguồn chứa thép/nhôm", "source": "European Commission / EU" }
       ],
       "evidenceUrls": [
-        { "title": "World Bank — Carbon Pricing Dashboard & State and Trends", "url": "https://www.worldbank.org/en/programs/pricing-carbon" },
+        { "title": "World Bank — Carbon Pricing Dashboard & State and Trends", "url": "https://carbonpricingdashboard.worldbank.org/" },
         { "title": "European Commission — Carbon Border Adjustment Mechanism (CBAM)", "url": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en" },
         { "title": "IEA — Viet Nam Energy & Carbon Outlook", "url": "https://www.iea.org/countries/viet-nam" }
       ]
@@ -286,7 +286,7 @@
       "evidenceUrls": [
         { "title": "WEF — The Future of Jobs Report 2025", "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025/" },
         { "title": "IEA — World Energy Investment", "url": "https://www.iea.org/reports/world-energy-investment-2024" },
-        { "title": "World Bank — Taking Stock Vietnam Economic Update", "url": "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update" }
+        { "title": "World Bank — Viet Nam Economic Overview", "url": "https://www.worldbank.org/en/country/vietnam" }
       ]
     }
   ],

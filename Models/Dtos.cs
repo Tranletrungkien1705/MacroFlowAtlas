@@ -619,6 +619,24 @@ public class EnrichedFlowEdgeDto
 
     /// <summary>Tác động tái cấu trúc tổ chức, mô hình doanh nghiệp &amp; nhân lực do dòng vốn tạo ra.</summary>
     public string OrgRestructuringShift { get; set; } = string.Empty;
+
+    /// <summary>Tiêu đề bài báo / báo cáo kinh tế gốc làm dẫn chứng cho luồng chảy.</summary>
+    public string EvidenceArticleTitle { get; set; } = string.Empty;
+
+    /// <summary>Tên cơ quan / báo chí uy tín phát hành bài báo (World Bank, IMF, WTO, UNCTAD, BIS, NSO, VnExpress, CafeF...).</summary>
+    public string EvidenceSourceName { get; set; } = string.Empty;
+
+    /// <summary>Nhãn xác thực độ tin cậy nguồn bài báo.</summary>
+    public string EvidenceSourceBadge { get; set; } = string.Empty;
+
+    /// <summary>URL HTTPS thật đã kiểm chứng dẫn thẳng tới bài báo / báo cáo gốc.</summary>
+    public string EvidenceArticleUrl { get; set; } = string.Empty;
+
+    /// <summary>Mô tả chi tiết nội dung bài báo (2–4 câu giàu số liệu bối cảnh kinh tế &amp; dòng vốn).</summary>
+    public string EvidenceArticleSummary { get; set; } = string.Empty;
+
+    /// <summary>Khối "Điều rút ra &amp; Tác động thực tế" (2–3 gạch đầu dòng súc tích về cơ hội/rủi ro ngành &amp; dòng vốn).</summary>
+    public List<string> KeyTakeaways { get; set; } = new();
 }
 
 /// <summary>

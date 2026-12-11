@@ -30,10 +30,12 @@ async function requestJson(url, options = {}) {
   }
 
   const run = (async () => {
-    const resp = await fetch(`${BASE}${url}`, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options
-    });
+    // Với GET dùng chung (cache + dedup), tách bỏ AbortSignal riêng lẻ để 1 caller hủy không làm hủy promise đang chia sẻ cho caller khác
+    const { signal: _callerSignal, ...restOptions } = options || {};
+    const fetchOpts = canCache
+      ? { headers: { 'Content-Type': 'application/json', ...(restOptions.headers || {}) }, ...restOptions }
+      : { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options };
+    const resp = await fetch(`${BASE}${url}`, fetchOpts);
     if (!resp.ok) {
       const text = await resp.text();
       let detail = text || resp.statusText;

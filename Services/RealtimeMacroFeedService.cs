@@ -133,11 +133,27 @@ public class RealtimeFeedState
         {
             new()
             {
-                Title = "Global Macro Watch: Chuyển dịch chuỗi cung ứng và dòng vốn hạ tầng AI toàn cầu",
-                Source = "World Bank / IMF Monitor",
+                Title = "World Bank Global Economic Prospects: Triển vọng tăng trưởng & dòng vốn toàn cầu",
+                Source = "World Bank",
                 Link = "https://www.worldbank.org/en/publication/global-economic-prospects",
                 PublishedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm UTC"),
-                Summary = "Đang kết nối nguồn RSS kinh tế quốc tế trực tiếp (BBC Business / Frankfurter / CoinGecko)."
+                Summary = "Báo cáo vĩ mô định kỳ của Ngân hàng Thế giới về tăng trưởng GDP, thương mại hàng hóa và dòng vốn đầu tư xuyên biên giới."
+            },
+            new()
+            {
+                Title = "VnExpress Kinh doanh: Dòng vốn FDI, xuất nhập khẩu và diễn biến vĩ mô Việt Nam",
+                Source = "VnExpress Kinh doanh",
+                Link = "https://vnexpress.net/kinh-doanh/vi-mo",
+                PublishedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm UTC"),
+                Summary = "Tổng hợp số liệu điều hành vĩ mô, tỷ giá, đầu tư công và làn sóng dịch chuyển chuỗi cung ứng vào các khu công nghiệp Việt Nam."
+            },
+            new()
+            {
+                Title = "WTO World Trade Statistics: Xu hướng thương mại hàng hóa & dịch vụ số toàn cầu",
+                Source = "WTO",
+                Link = "https://www.wto.org/english/res_e/statis_e/wts_e.htm",
+                PublishedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm UTC"),
+                Summary = "Dữ liệu thống kê chính thức của Tổ chức Thương mại Thế giới về dòng chảy xuất nhập khẩu, thuế quan và dịch vụ xuyên biên giới."
             }
         }
     };
@@ -459,30 +475,40 @@ public class RealtimeMacroFeedService : BackgroundService
         RealtimeSnapshotDto fallback,
         CancellationToken ct)
     {
-        try
+        var combined = new List<RealtimeNewsItemDto>();
+        var sources = new (string FeedUrl, string SourceLabel, string FallbackPage, int TakeCount)[]
         {
-            var client = _httpFactory.CreateClient("RealtimeFeed");
-            using var resp = await client.GetAsync(
-                "https://feeds.bbci.co.uk/news/business/rss.xml",
-                HttpCompletionOption.ResponseHeadersRead,
-                ct);
-            resp.EnsureSuccessStatusCode();
+            ("https://vnexpress.net/rss/kinh-doanh.rss", "VnExpress Kinh doanh Live", "https://vnexpress.net/kinh-doanh", 6),
+            ("https://feeds.bbci.co.uk/news/business/rss.xml", "BBC Business Live", "https://www.worldbank.org/en/publication/global-economic-prospects", 6)
+        };
 
-            var xmlText = await ReadBoundedUtf8Async(resp, MaxFeedResponseBytes, ct);
-            var items = ParseRssItemsSafely(xmlText);
-
-            if (items.Count == 0)
+        var client = _httpFactory.CreateClient("RealtimeFeed");
+        foreach (var src in sources)
+        {
+            try
             {
-                return (false, fallback.News);
-            }
+                using var resp = await client.GetAsync(
+                    src.FeedUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct);
+                resp.EnsureSuccessStatusCode();
 
-            return (true, items);
+                var xmlText = await ReadBoundedUtf8Async(resp, MaxFeedResponseBytes, ct);
+                var parsed = ParseRssItemsSafely(xmlText, src.SourceLabel, src.FallbackPage, src.TakeCount);
+                combined.AddRange(parsed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Tạm bỏ qua nguồn RSS {Source} ({Url}) do không khả dụng hoặc quá hạn.", src.SourceLabel, src.FeedUrl);
+            }
         }
-        catch (Exception ex)
+
+        if (combined.Count == 0)
         {
-            _logger.LogWarning(ex, "Tạm fallback tin tức kinh tế RSS (BBC Business feed không khả dụng hoặc không hợp lệ).");
             return (false, fallback.News);
         }
+
+        return (true, combined.Take(12).ToList());
     }
 
     /// <summary>
@@ -522,8 +548,13 @@ public class RealtimeMacroFeedService : BackgroundService
 
     /// <summary>
     /// Phân tích XML RSS an toàn: cấm hoàn toàn DTD/XXE và giới hạn ký tự thực thể/tài liệu.
+    /// Giữ nguyên 100% đường dẫn bài viết gốc (HTTPS) từ nguồn RSS.
     /// </summary>
-    public static List<RealtimeNewsItemDto> ParseRssItemsSafely(string xmlText)
+    public static List<RealtimeNewsItemDto> ParseRssItemsSafely(
+        string xmlText,
+        string sourceLabel = "BBC Business Live",
+        string fallbackUrl = "https://www.worldbank.org/en/publication/global-economic-prospects",
+        int maxItems = 10)
     {
         var xmlSettings = new XmlReaderSettings
         {
@@ -544,19 +575,19 @@ public class RealtimeMacroFeedService : BackgroundService
                 var rawLink = (item.Element("link")?.Value ?? string.Empty).Trim();
                 var pubDate = (item.Element("pubDate")?.Value ?? string.Empty).Trim();
                 var desc = CleanText(item.Element("description")?.Value);
-                var safeLink = IsSafeHttpsUrl(rawLink) ? rawLink : "https://www.bbc.com/news/business";
+                var safeLink = IsSafeHttpsUrl(rawLink) ? rawLink : fallbackUrl;
 
                 return new RealtimeNewsItemDto
                 {
                     Title = title,
-                    Source = "BBC Business Live",
+                    Source = sourceLabel,
                     Link = safeLink,
                     PublishedAt = pubDate,
-                    Summary = desc.Length > 180 ? desc[..180] + "…" : desc
+                    Summary = desc.Length > 220 ? desc[..220] + "…" : desc
                 };
             })
             .Where(x => !string.IsNullOrWhiteSpace(x.Title))
-            .Take(10)
+            .Take(maxItems)
             .ToList();
     }
 

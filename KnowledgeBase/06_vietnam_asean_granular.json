@@ -29,11 +29,11 @@
       "capitalToLocalSpillover": "Vốn FDI từ Singapore, Hàn Quốc, Nhật Bản, Trung Quốc, Đài Loan và Hoa Kỳ chảy theo hai hành lang lớn: (1) Hành lang Công nghiệp Công nghệ cao phía Bắc (Hà Nội/Hòa Lạc – Bắc Ninh/Yên Phong – Hải Phòng/Đình Vũ) tập trung điện tử, AI server, bán dẫn và cảng nước sâu; (2) Hành lang Mega-City & Cảng-Hàng không phía Nam (TP.HCM/Quận 1-Thủ Đức-Quận 7 – Bình Dương/VSIP 1-Dĩ An – Đồng Nai/Long Thành-Biên Hòa – Cần Thơ) kết hợp tài chính CBD, KCN sinh thái, sân bay trung chuyển quốc tế và logistics nông thủy sản ĐBSCL. Mỗi 1 USD FDI chế tạo tạo hiệu ứng lan tỏa 1,4–1,8 USD nhu cầu dịch vụ B2B (logistics lạnh, tài chính chuỗi cung ứng, phần mềm, y tế-giáo dục chuyên gia).",
       "evidenceUrls": [
         "https://www.worldbank.org/en/country/vietnam",
-        "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update",
+        "https://www.worldbank.org/en/country/vietnam",
         "https://www.adb.org/where-we-work/viet-nam",
         "https://www.imf.org/en/Countries/VNM",
         "https://www.nso.gov.vn",
-        "https://fia.mpi.gov.vn",
+        "https://vnexpress.net/kinh-doanh/vi-mo",
         "https://unctad.org/topic/investment/world-investment-report"
       ]
     },
@@ -91,9 +91,9 @@
       "capitalToLocalSpillover": "Mô hình chính quyền 2 cấp rút ngắn thời gian cấp phép dự án FDI và hạ tầng từ trung tâm tỉnh/thành xuống thẳng cấp phường/xã công nghiệp và đô thị. Các phường lõi tài chính (Bến Nghé, Tràng Tiền, Thạch Thang) trở thành đầu mối huy động vốn và dịch vụ chuyên nghiệp, còn các xã/phường công nghiệp-hạ tầng (Yên Trung, Đông Hải 2, Hòa Liên, Tăng Nhơn Phú, An Phú/VSIP 1, Bình Sơn/Long Thành, Hưng Phú) hấp thụ trực tiếp vốn capex nhà máy, cảng biển và sân bay.",
       "evidenceUrls": [
         "https://www.nso.gov.vn",
-        "https://www.gso.gov.vn/",
-        "https://fia.mpi.gov.vn",
-        "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"
+        "https://www.nso.gov.vn/",
+        "https://vnexpress.net/kinh-doanh/vi-mo",
+        "https://www.worldbank.org/en/country/vietnam"
       ]
     }
   ],
@@ -149,7 +149,7 @@
       "workforceShiftPct": 49.0,
       "mechanism": "Chuyển đổi công năng KCN Biên Hòa 1 kết hợp xây dựng Cảng HKQT Long Thành tại Bình Sơn (công suất thiết kế tối đa 100 triệu khách/5 triệu tấn hàng) kéo vốn vào kho vận hàng không và chuỗi lạnh.",
       "evidenceTitle": "World Bank Taking Stock Viet Nam Economic Update",
-      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update",
+      "evidenceUrl": "https://www.worldbank.org/en/country/vietnam",
       "futureActionAdvice": "Định vị kho ngoại quan, bảo trì hàng không (MRO) và dịch vụ thương mại xung quanh trục Long Thành – An Bình."
     },
     {
@@ -279,7 +279,7 @@
         "https://www.adb.org/where-we-work/viet-nam",
         "https://www.imf.org/en/Countries/VNM",
         "https://www.nso.gov.vn",
-        "https://fia.mpi.gov.vn"
+        "https://vnexpress.net/kinh-doanh/vi-mo"
       ]
     },
     {
@@ -456,7 +456,7 @@
       "serviceDriverNote": "Cụm CNTT Duy Tân – Cầu Giấy là nơi tập trung hàng trăm doanh nghiệp phần mềm xuất khẩu, viễn thông và fintech của miền Bắc.",
       "outlook2036": "Trở thành trung tâm thiết kế AI, an ninh mạng và dịch vụ chuyển đổi số doanh nghiệp quy mô vùng Đồng bằng sông Hồng.",
       "administrativeNote2025": "Chuyển đổi sang mô hình phường trực thuộc TP. Hà Nội từ 01/07/2025.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://www.worldbank.org/en/country/vietnam"]
     },
     {
       "code": "VN-HN-CG-DV",
@@ -496,7 +496,7 @@
       "serviceDriverNote": "Đón đầu làn sóng dịch chuyển R&D về phía Tây Hà Nội nhờ Khu CNC Hòa Lạc và Đại học Quốc gia Hà Nội.",
       "outlook2036": "Đô thị vệ tinh khoa học – công nghệ Hòa Lạc kết nối tuyến metro Văn Cao – Hòa Lạc, tạo bùng nổ dịch vụ giáo dục, phòng thí nghiệm và nhà ở chuyên gia.",
       "administrativeNote2025": "Chuyển đổi sang cấp xã trực thuộc TP. Hà Nội theo Nghị quyết 202/2025/QH15.",
-      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"]
+      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam"]
     },
     {
       "code": "VN-HN-TT-HL",
@@ -509,7 +509,7 @@
       "dominantIndustries": ["Trung tâm Đổi mới Sáng tạo Quốc gia (NIC)", "Thiết kế Vi mạch & AI", "Trung tâm Dữ liệu & Hàng không Vũ trụ", "Đại học Công nghệ"],
       "serviceDriverNote": "Khu công nghệ cao lớn nhất cả nước (~1.586 ha), đóng vai trò hạt nhân ươm tạo R&D, trung tâm dữ liệu và đào tạo 50.000 kỹ sư bán dẫn-AI.",
       "outlook2036": "Thành thung lũng R&D bán dẫn, sản xuất thiết bị viễn thông 5G/6G, trung tâm dữ liệu xanh và dịch vụ sở hữu trí tuệ hàng đầu Đông Nam Á.",
-      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-HCM",
@@ -577,7 +577,7 @@
       "serviceDriverNote": "Đóng góp khoảng 1/3 GRDP TP.HCM nhờ sự kết hợp giữa cảng container lớn nhất nước (Cát Lái), Khu CNC SHTP và khu đô thị mới Thủ Thiêm.",
       "outlook2036": "Đô thị sáng tạo – tương tác cao phía Đông gắn kết trực tiếp với Bình Dương và sân bay Long Thành qua Vành đai 3 và cao tốc.",
       "administrativeNote2025": "Chuyển đổi cơ cấu phường trực thuộc TP.HCM theo mô hình 2 cấp từ 01/07/2025.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-HCM-TD-TD",
@@ -603,7 +603,7 @@
       "dominantIndustries": ["Sản xuất Linh kiện Bán dẫn & Vi mạch", "Điện tử Chính xác (Intel, Samsung, Nidec)", "Trung tâm Dữ liệu & R&D Tự động hóa"],
       "serviceDriverNote": "Tâm điểm Khu Công nghệ cao TP.HCM (SHTP) với tỷ suất vốn đầu tư công nghệ cao hàng đầu cả nước, kéo theo dịch vụ kiểm định, logistics sạch và kỹ thuật phần mềm nhúng.",
       "outlook2036": "Mở rộng công viên khoa học giai đoạn mới tập trung vào chip bán dẫn, robot công nghiệp, công nghệ sinh học và AI.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn", "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo", "https://www.worldbank.org/en/country/vietnam"]
     },
     {
       "code": "VN-HCM-Q7",
@@ -644,7 +644,7 @@
       "serviceDriverNote": "Cực tăng trưởng công nghiệp phía Bắc (GRDP 2025 tăng 10,27%, top 5 cả nước), thúc đẩy mạnh dịch vụ lưu trú chuyên gia, logistics air-cargo qua Nội Bài và tài chính nhà máy.",
       "outlook2036": "Tiến lên thành phố trực thuộc trung ương theo quy hoạch, chuyển từ lắp ráp điện tử sang kiểm thử bán dẫn, thiết bị AI và công nghiệp xanh.",
       "administrativeNote2025": "Thực hiện sắp xếp đơn vị hành chính cấp tỉnh và bỏ cấp huyện theo Nghị quyết 202/2025/QH15 từ 01/07/2025.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-BN-TP",
@@ -683,7 +683,7 @@
       "dominantIndustries": ["Tổ hợp Sản xuất Điện tử Samsung", "Chuỗi Cung ứng Linh kiện Tier-1/Tier-2", "Kho vận Hàng không Kết nối Nội Bài"],
       "serviceDriverNote": "Nằm trên trục kết nối thẳng sân bay Nội Bài, tạo lưu lượng lớn dịch vụ vận tải công nghệ cao, suất ăn công nghiệp, nhân sự và bảo trì dây chuyền.",
       "outlook2036": "Mở rộng KCN Yên Phong II-C & VSIP Bắc Ninh II đón dòng vốn bán dẫn, máy chủ AI và tự động hóa nhà máy.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-BN-YP-YT",
@@ -696,7 +696,7 @@
       "dominantIndustries": ["Sản xuất Smartphone & Thiết bị Điện tử Toàn cầu (SEV)", "Linh kiện Quang học & Pin", "Logistics Sân bay & Dịch vụ Công nhân"],
       "serviceDriverNote": "Tâm điểm xuất khẩu điện tử lớn nhất miền Bắc; kéo theo bùng nổ dịch vụ vận tải chuyên dụng, ngân hàng công nhân, nhà ở xã hội và thương mại địa phương.",
       "outlook2036": "Chuyển đổi dây chuyền sang tự động hóa robotics, linh kiện thiết bị AI và công nghiệp phát thải ròng thấp.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn", "https://www.nso.gov.vn"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo", "https://www.nso.gov.vn"]
     },
     {
       "code": "VN-HP",
@@ -710,7 +710,7 @@
       "serviceDriverNote": "Dẫn đầu tăng trưởng GRDP nhóm thành phố lớn năm 2025 (+11,81%); hệ thống cảng biển tạo giá trị gia tăng cao về khai thác cảng, hải quan số, bảo hiểm và vận tải đa phương thức.",
       "outlook2036": "Hoàn thiện các bến cảng tiếp theo tại Lạch Huyện, Khu kinh tế ven biển phía Nam và tuyến đường sắt Lào Cai – Hà Nội – Hải Phòng.",
       "administrativeNote2025": "Mở rộng không gian phát triển theo định hướng Nghị quyết 202/2025/QH15, bỏ cấp huyện từ 01/07/2025.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-HP-HB",
@@ -749,7 +749,7 @@
       "dominantIndustries": ["Cụm Cảng Đình Vũ", "Cảng Hàng không Quốc tế Cát Bi", "KCN Nam Đình Vũ & DEEP C", "Logistics Container Toàn cầu"],
       "serviceDriverNote": "Quận có mật độ hạ tầng giao thông biển – hàng không – cao tốc dày đặc nhất miền Bắc, là điểm trung chuyển hàng hóa cho toàn bộ Hà Nội, Bắc Ninh, Thái Nguyên.",
       "outlook2036": "Phát triển khu thương mại tự do ven biển, kho bãi thông minh và hạ tầng cảng xanh dùng năng lượng sạch.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-HP-HA-DH2",
@@ -841,7 +841,7 @@
       "dominantIndustries": ["Khu Công nghệ cao Đà Nẵng", "Công nghệ Thông tin Tập trung", "Logistics Đường bộ Cao tốc & Nông nghiệp Sinh thái"],
       "serviceDriverNote": "Không gian dự trữ chiến lược phía Tây cho công nghiệp công nghệ cao, khu thương mại tự do và trung tâm logistics kết nối hành lang kinh tế Đông–Tây.",
       "outlook2036": "Đô thị công nghệ – logistics phía Tây Bắc gắn liền Khu CNC Hòa Liên và cảng Liên Chiểu.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-DN-HV-HL",
@@ -854,7 +854,7 @@
       "dominantIndustries": ["Linh kiện Hàng không Vũ trụ", "Vi mạch Bán dẫn & Cơ khí Chính xác", "Công nghệ Sinh học & Tự động hóa"],
       "serviceDriverNote": "Nằm sát cảng Liên Chiểu và Khu CNC Đà Nẵng (~1.128 ha), thu hút sản xuất công nghệ cao và dịch vụ kho vận công nghiệp sạch.",
       "outlook2036": "Thành cụm công nghiệp không phát thải, đóng gói kiểm thử bán dẫn và sản xuất thiết bị y tế – hàng không miền Trung.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-BD",
@@ -868,7 +868,7 @@
       "serviceDriverNote": "Thủ phủ công nghiệp có GRDP/người thuộc nhóm cao nhất cả nước (~181–182 triệu VND năm 2024); chuyển mạnh sang dịch vụ chuỗi cung ứng, thương mại và đô thị thông minh.",
       "outlook2036": "Hòa nhập hoàn toàn vào siêu đô thị TP.HCM mở rộng, kết nối metro Suối Tiên – Thành phố mới và chuyển đổi KCN truyền thống sang KCN xanh net-zero.",
       "administrativeNote2025": "Từ 01/07/2025 theo Nghị quyết 202/2025/QH15, tỉnh Bình Dương được hợp nhất vào TP.HCM mở rộng; mã VN-BD lưu vết cụm công nghiệp trọng điểm Bình Dương.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://fia.mpi.gov.vn", "https://unctad.org/topic/investment/world-investment-report"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://vnexpress.net/kinh-doanh/vi-mo", "https://unctad.org/topic/investment/world-investment-report"]
     },
     {
       "code": "VN-BD-TA",
@@ -907,7 +907,7 @@
       "dominantIndustries": ["KCN Kiểu mẫu Việt Nam - Singapore (VSIP 1)", "Điện tử, Thực phẩm & Thiết bị Y tế FDI", "Hải quan Tại chỗ & Kho vận B2B"],
       "serviceDriverNote": "Biểu tượng hợp tác công nghiệp Việt Nam – Singapore từ năm 1996 (~500 ha), tạo mô hình chuẩn mực về hạ tầng KCN, quản trị một cửa và dịch vụ hậu cần doanh nghiệp FDI.",
       "outlook2036": "Nâng cấp sang KCN sinh thái, tích hợp điện mặt trời áp mái, tái sử dụng nước và trung tâm nghiên cứu R&D công nghiệp nhẹ.",
-      "evidenceUrls": ["https://unctad.org/topic/investment/world-investment-report", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://unctad.org/topic/investment/world-investment-report", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-BD-DA",
@@ -947,7 +947,7 @@
       "serviceDriverNote": "Top đầu Đông Nam Bộ về tăng trưởng GRDP năm 2025 (+9,63%) nhờ đại dự án Sân bay Quốc tế Long Thành, cao tốc Biên Hòa–Vũng Tàu và Vành đai 3.",
       "outlook2036": "Trở thành trung tâm trung chuyển hàng không và logistics hàng hóa lớn bậc nhất Đông Nam Á khi Long Thành khai thác thương mại quy mô lớn.",
       "administrativeNote2025": "Thực hiện tái cấu trúc chính quyền 2 cấp và hợp nhất không gian theo Nghị quyết 202/2025/QH15 từ 01/07/2025.",
-      "evidenceUrls": ["https://www.nso.gov.vn", "https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"]
+      "evidenceUrls": ["https://www.nso.gov.vn", "https://www.worldbank.org/en/country/vietnam"]
     },
     {
       "code": "VN-DNA-LT",
@@ -960,7 +960,7 @@
       "dominantIndustries": ["Cảng Hàng không Quốc tế Long Thành", "KCN Công nghệ cao Long Thành & Lộc An - Bình Sơn", "Dịch vụ Hàng không & Kho vận Xuất nhập khẩu"],
       "serviceDriverNote": "Chuyển hóa từ địa bàn nông nghiệp – cao su thành cực tăng trưởng hàng không – logistics mới, kéo dòng vốn lớn vào khách sạn sân bay, bảo trì máy bay và kho lạnh hàng không.",
       "outlook2036": "Hình thành Đô thị Sân bay (Aerotropolis) Long Thành kết nối thẳng cảng nước sâu Cái Mép – Thị Vải và lõi TP.HCM.",
-      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update", "https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam", "https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-DNA-LT-BS",
@@ -973,7 +973,7 @@
       "dominantIndustries": ["Cảng HKQT Long Thành (5.000 ha)", "Logistics Hàng không & Chuyển phát Nhanh Toàn cầu", "Dịch vụ MRO & Thương mại Phi thuế quan"],
       "serviceDriverNote": "Vị trí tâm điểm siêu sân bay quy mô thiết kế lên tới 100 triệu hành khách và 5 triệu tấn hàng hóa/năm, giải tỏa quá tải cho Tân Sơn Nhất.",
       "outlook2036": "Trạm trung chuyển hàng không khu vực Đông Nam Á phục vụ trực tiếp chuỗi cung ứng bán dẫn, thương mại điện tử xuyên biên giới và du lịch quốc tế.",
-      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam/publication/taking-stock-vietnam-economic-update"]
+      "evidenceUrls": ["https://www.worldbank.org/en/country/vietnam"]
     },
     {
       "code": "VN-DNA-BH",
@@ -1118,7 +1118,7 @@
       "dominantIndustries": ["Kinh tế Biển Nước sâu", "Năng lượng Điện lực & Hydro Xanh", "Đóng tàu & Công nghiệp Phụ trợ", "Du lịch Đảo Cao cấp"],
       "serviceDriverNote": "Hưởng lợi trực tiếp từ cao tốc Bắc–Nam phía Đông và Quốc lộ 26B nối Tây Nguyên ra cảng biển nước sâu Nam Vân Phong.",
       "outlook2036": "Thành cực công nghiệp – logistics hàng hải và năng lượng sạch mới của duyên hải Nam Trung Bộ.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo"]
     },
     {
       "code": "VN-KH-VP-KKT",
@@ -1131,7 +1131,7 @@
       "dominantIndustries": ["Cảng Tổng hợp & Trung chuyển Nước sâu (70.000-100.000 DWT)", "Hạ tầng Năng lượng & KCN Ninh Thủy", "Du lịch Nghỉ dưỡng Biển Bắc Vân Phong"],
       "serviceDriverNote": "Khu kinh tế tổng hợp ~150.000 ha (mặt đất và mặt nước), đóng vai trò trạm trung chuyển hàng hải quốc tế, hậu cần dầu khí/năng lượng và du lịch sinh thái.",
       "outlook2036": "Thu hút các dự án bán dẫn/năng lượng sạch, cảng trung chuyển container quốc tế, sân bay tương lai Vân Phong và dịch vụ hàng hải cao cấp.",
-      "evidenceUrls": ["https://fia.mpi.gov.vn", "https://www.imf.org/en/Countries/VNM"]
+      "evidenceUrls": ["https://vnexpress.net/kinh-doanh/vi-mo", "https://www.imf.org/en/Countries/VNM"]
     }
   ]
 }

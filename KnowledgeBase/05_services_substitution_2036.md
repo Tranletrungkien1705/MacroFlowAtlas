@@ -9,10 +9,10 @@
 
 | Chỉ báo Vĩ mô | Giá trị Thực chứng | Nguồn Kiểm chứng |
 |---|---|---|
-| Xuất khẩu dịch vụ toàn cầu (2025 → 2026) | **9,7 nghìn tỷ USD** (+8,3%) → hướng tới **~10 nghìn tỷ USD** | [UNCTAD Global Trade Update](https://unctad.org/topic/global-trade-update) |
-| Tỷ trọng dịch vụ trong tổng xuất khẩu toàn cầu | Tăng từ 23% (2015) lên **27% (2025)** | [UNCTAD](https://unctad.org/topic/global-trade-update) |
+| Xuất khẩu dịch vụ toàn cầu (2025 → 2026) | **9,7 nghìn tỷ USD** (+8,3%) → hướng tới **~10 nghìn tỷ USD** | [UNCTAD Global Trade Update](https://unctad.org/topic/trade-analysis) |
+| Tỷ trọng dịch vụ trong tổng xuất khẩu toàn cầu | Tăng từ 23% (2015) lên **27% (2025)** | [UNCTAD](https://unctad.org/topic/trade-analysis) |
 | Dịch vụ phân phối qua mạng số (Digitally Deliverable) | **56%** tổng xuất khẩu dịch vụ, CAGR **7,1%/năm** | [UNCTAD Digital Economy](https://unctad.org/topic/ecommerce-and-digital-economy) |
-| Tỷ trọng dịch vụ trong đầu vào trung gian toàn cầu | **71%** (78% ở nước phát triển; 61% ở nước đang phát triển) | [UNCTAD](https://unctad.org/topic/global-trade-update) |
+| Tỷ trọng dịch vụ trong đầu vào trung gian toàn cầu | **71%** (78% ở nước phát triển; 61% ở nước đang phát triển) | [UNCTAD](https://unctad.org/topic/trade-analysis) |
 | Lợi ích cải cách rào cản thương mại dịch vụ | Tiết kiệm tới **1 nghìn tỷ USD/năm** chi phí thương mại | [OECD STRI](https://www.oecd.org/en/topics/services-trade-restrictiveness-index.html) |
 | Chuyển dịch việc làm toàn cầu đến 2030 | 92 triệu mất đi — 170 triệu sinh ra (**+78 triệu ròng**) | [WEF Future of Jobs 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025/) |
 | Việc làm Kinh tế Chăm sóc (Care Economy) | **11,5%** tổng việc làm toàn cầu; khoảng trống việc làm >400 triệu | [ILO Care Economy Brief](https://www.ilo.org/publications/employment-intensive-investments-advancing-decent-work-care-economy) |
@@ -33,7 +33,7 @@ Thay vì nhìn ngành dịch vụ tách rời, bản đồ dưới đây tổng 
 
 ## 3. 12 Hồ sơ Phân tích Chuyên sâu (Deep Dossiers)
 
-1. **DOS-01 — Dịch vụ hóa Toàn cầu (Servicification) & Chuỗi Giá trị Vô hình 71%:** Services là đầu vào quyết định biên lợi nhuận của sản xuất và nông nghiệp ([UNCTAD](https://unctad.org/topic/global-trade-update)).
+1. **DOS-01 — Dịch vụ hóa Toàn cầu (Servicification) & Chuỗi Giá trị Vô hình 71%:** Services là đầu vào quyết định biên lợi nhuận của sản xuất và nông nghiệp ([UNCTAD](https://unctad.org/topic/trade-analysis)).
 2. **DOS-02 — Động học Việc làm WEF 2025–2032:** Tăng ròng +78 triệu việc làm; AI/Big Data/FinTech/Cybersecurity dẫn đầu tốc độ tăng, hành chính/nhập liệu suy giảm nhanh ([WEF](https://www.weforum.org/publications/the-future-of-jobs-report-2025/)).
 3. **DOS-03 — Rào cản Thương mại Dịch vụ (OECD STRI) & Nút thắt Dữ liệu:** Quy định định cư dữ liệu và pháp nhân tạo ra hào phòng thủ cho RegTech & Sovereign Cloud nội địa ([OECD STRI](https://www.oecd.org/en/topics/services-trade-restrictiveness-index.html)).
 4. **DOS-04 — Lạm phát Dịch vụ Dai dẳng & Chỉ số Sẵn sàng AI (IMF AIPI):** Lạm phát dịch vụ neo cao phản ánh thiếu nhân lực cấu trúc, tạo ROI vượt trội cho tự động hóa dịch vụ ([IMF AIPI](https://www.imf.org/external/datamapper/datasets/AIPI)).
