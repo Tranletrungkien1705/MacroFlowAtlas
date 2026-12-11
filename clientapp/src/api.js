@@ -135,6 +135,18 @@ export function recomputeForecast(geoCode, scenario = 'baseline') {
   });
 }
 
+/** Lấy hồ sơ Địa chính trị, Nguyên thủ, Đối thủ, Điểm yếu 2026 -> Bù đắp 2036 & Niềm tin của 14 nền kinh tế lớn. */
+export function fetchGeopoliticsOverview(year = 2036, options = {}) {
+  const q = new URLSearchParams({ year: String(year) });
+  return requestJson(`/forecast/geopolitics?${q.toString()}`, options);
+}
+
+/** So sánh đối đầu trực diện 2 nền kinh tế lớn (nguyên thủ, thuế quan, niềm tin & tác động tới Việt Nam). */
+export function fetchGeopoliticsCompare(a = 'US', b = 'CN', year = 2036, options = {}) {
+  const q = new URLSearchParams({ a, b, year: String(year) });
+  return requestJson(`/forecast/geopolitics/compare?${q.toString()}`, options);
+}
+
 /** Lấy khuyến nghị đầu tư và đánh giá hiệu ứng lấn át chính sách cho phân ngành cụ thể. */
 export function fetchInvestmentAdvice(geoCode, year, scenario = 'baseline', options = {}) {
   const q = new URLSearchParams({ geoCode, year: String(year), scenario });

@@ -675,6 +675,12 @@ public class EnrichedFlowEdgeDto
 
     /// <summary>Nhận định dễ hiểu về tác động của tuyến luồng lên nhóm ngành Dịch vụ giai đoạn 2026–2036.</summary>
     public string ServiceImpactNote { get; set; } = string.Empty;
+
+    /// <summary>Luận điểm địa chính trị song phương (Nguyên thủ A ↔ Nguyên thủ B, đối thủ, bù đắp &amp; niềm tin) cho năm dự báo.</summary>
+    public string GeopoliticalThesis { get; set; } = string.Empty;
+
+    /// <summary>Phân rã từng nhân tố định lượng (Thuế quan &amp; Lãnh đạo, China+1, Bù đắp điểm yếu, Niềm tin, Sóng ngành).</summary>
+    public FlowProjectionBreakdownDto? ProjectionBreakdown { get; set; }
 }
 
 /// <summary>
@@ -1166,4 +1172,150 @@ public class NamedWardCapitalTargetDto
     public string AnchorDriver { get; set; } = string.Empty;
     public double Lat { get; set; }
     public double Lng { get; set; }
+}
+
+/// <summary>
+/// Phân rã định lượng các nhân tố quyết định mức tăng/giảm (%) của một tuyến dòng chảy trong giai đoạn 2027–2036.
+/// </summary>
+public class FlowProjectionBreakdownDto
+{
+    public string SourceCountryCode { get; set; } = string.Empty;
+    public string TargetCountryCode { get; set; } = string.Empty;
+    public string SourceLeaderName { get; set; } = string.Empty;
+    public string TargetLeaderName { get; set; } = string.Empty;
+    public string RelationshipStatus { get; set; } = "NEUTRAL_TRADE";
+    public string RelationshipLabelVi { get; set; } = "Thương mại chuẩn";
+
+    /// <summary>Tác động cộng hưởng/ma sát lãnh đạo &amp; hàng rào thuế quan (%).</summary>
+    public double LeaderAndTariffPct { get; set; }
+
+    /// <summary>Điểm thưởng tái định tuyến chuỗi cung ứng China+1 / Friend-shoring (%).</summary>
+    public double ReroutingBonusPct { get; set; }
+
+    /// <summary>Mức bù đắp điểm yếu cấu trúc 2027–2036 của nền kinh tế đích (%).</summary>
+    public double CatchUpRealizationPct { get; set; }
+
+    /// <summary>Tác động từ biến động Chỉ số Niềm tin Tương lai 2026 ➔ 2036 (%).</summary>
+    public double FutureConfidencePct { get; set; }
+
+    /// <summary>Sóng cấu trúc công nghệ / chuyển dịch xanh / suy giảm hóa thạch (%).</summary>
+    public double SectorWavePct { get; set; }
+
+    /// <summary>Tổng biến động ròng (%) so với mốc 2026 tại năm đang xem.</summary>
+    public double TotalChangePct { get; set; }
+
+    /// <summary>Tóm tắt công thức nhân tố dễ hiểu bằng tiếng Việt.</summary>
+    public string FormulaSummaryVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Đối thủ chiến lược và ma sát cạnh tranh của một nền kinh tế lớn.
+/// </summary>
+public class StrategicRivalItemDto
+{
+    public string RivalGeoCode { get; set; } = string.Empty;
+    public string RivalNameVi { get; set; } = string.Empty;
+    public string FrictionType { get; set; } = string.Empty;
+    public int IntensityScore { get; set; }
+    public string RivalStrategyVi { get; set; } = string.Empty;
+    public string ImpactSummaryVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Điểm nghẽn thực tế năm 2026 của một quốc gia.
+/// </summary>
+public class CountryWeaknessItemDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string Severity { get; set; } = "Cao";
+    public string DetailVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Đòn bẩy bù đắp điểm yếu trong 5–10 năm tới (2027–2036).
+/// </summary>
+public class CatchUpDriverItemDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string RealizationHorizon { get; set; } = "2027–2033";
+    public int OffsetPowerScore { get; set; }
+    public string OffsetsWeakness { get; set; } = string.Empty;
+    public string DetailVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Hồ sơ Địa chính trị, Nguyên thủ, Đối thủ, Điểm yếu 2026 → Bù đắp 2036 và Niềm tin Tương lai của 1 trong 14 nền kinh tế lớn.
+/// </summary>
+public class CountryGeopoliticalProfileDto
+{
+    public string GeoCode { get; set; } = string.Empty;
+    public string CountryNameVi { get; set; } = string.Empty;
+    public string FlagEmoji { get; set; } = string.Empty;
+    public string RegionTag { get; set; } = string.Empty;
+    public string LeaderName { get; set; } = string.Empty;
+    public string LeaderRole { get; set; } = string.Empty;
+    public string TermContext { get; set; } = string.Empty;
+    public string PersonalityAndDoctrine { get; set; } = string.Empty;
+    public string LeadershipStyleTag { get; set; } = string.Empty;
+    public List<StrategicRivalItemDto> RivalsAndStrategicFriction { get; set; } = new();
+    public List<CountryWeaknessItemDto> Current2026Weaknesses { get; set; } = new();
+    public List<CatchUpDriverItemDto> CatchUpDrivers2027To2036 { get; set; } = new();
+    public int FutureConfidenceIndex2026 { get; set; }
+    public int FutureConfidenceIndexAtYear { get; set; }
+    public int FutureConfidenceIndex2036 { get; set; }
+    public int ConfidenceDelta2026To2036 { get; set; }
+    public string ConfidenceRationaleVi { get; set; } = string.Empty;
+    public double CatchUpRealizationPctAtYear { get; set; }
+    public double NetStructuralMomentumPct { get; set; }
+    public string MacroOutlookSummaryVi { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Mối quan hệ ma sát / đồng minh song phương giữa hai nền kinh tế.
+/// </summary>
+public class BilateralFrictionDto
+{
+    public string CountryA { get; set; } = string.Empty;
+    public string CountryB { get; set; } = string.Empty;
+    public string CountryANameVi { get; set; } = string.Empty;
+    public string CountryBNameVi { get; set; } = string.Empty;
+    public string RelationshipStatus { get; set; } = "NEUTRAL_TRADE";
+    public string RelationshipLabelVi { get; set; } = string.Empty;
+    public double LeaderFrictionImpactPct { get; set; }
+    public double TariffDragPct { get; set; }
+    public double ChinaPlusOneReroutingBonusPct { get; set; }
+    public string StrategicThesisVi { get; set; } = string.Empty;
+    public List<string> KeyFlashpoints { get; set; } = new();
+}
+
+/// <summary>
+/// Phản hồi tổng quan Địa chính trị &amp; Lãnh đạo cho GET /api/v1/forecast/geopolitics?year=2036.
+/// </summary>
+public class GeopoliticalOverviewResponseDto
+{
+    public int Year { get; set; }
+    public string GlobalMacroRegimeTitleVi { get; set; } = string.Empty;
+    public string GlobalMacroRegimeThesisVi { get; set; } = string.Empty;
+    public string Post2029CycleNoteVi { get; set; } = string.Empty;
+    public string ModelFormulaVi { get; set; } = string.Empty;
+    public List<CountryGeopoliticalProfileDto> Countries { get; set; } = new();
+    public List<BilateralFrictionDto> TopRivalMatchups { get; set; } = new();
+}
+
+/// <summary>
+/// Phản hồi so sánh đối đầu trực diện 2 nền kinh tế cho GET /api/v1/forecast/geopolitics/compare?a=US&amp;b=CN&amp;year=2036.
+/// </summary>
+public class GeopoliticalComparisonDto
+{
+    public int Year { get; set; }
+    public CountryGeopoliticalProfileDto CountryA { get; set; } = new();
+    public CountryGeopoliticalProfileDto CountryB { get; set; } = new();
+    public BilateralFrictionDto BilateralRelation { get; set; } = new();
+    public string LeaderClashAnalysisVi { get; set; } = string.Empty;
+    public int ConfidenceGap2026 { get; set; }
+    public int ConfidenceGapAtYear { get; set; }
+    public int ConfidenceGap2036 { get; set; }
+    public string WinnerBy2036VerdictVi { get; set; } = string.Empty;
+    public List<string> SupplyChainShiftCorridorsVi { get; set; } = new();
+    public string VietnamSpilloverVi { get; set; } = string.Empty;
 }

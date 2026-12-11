@@ -241,7 +241,9 @@ public class ProductCatalogService : IProductCatalogService
                 Baseline2026VolumeUsdBn = edge.Baseline2026VolumeUsdBn > 0 ? edge.Baseline2026VolumeUsdBn : Math.Round(edge.VolumeBillionUsd, 2),
                 ShiftStatus = string.IsNullOrWhiteSpace(edge.ShiftStatus) ? "STABLE" : edge.ShiftStatus,
                 ShiftStatusLabelVi = string.IsNullOrWhiteSpace(edge.ShiftStatusLabelVi) ? "Ổn định" : edge.ShiftStatusLabelVi,
-                ServiceImpactNote = edge.ServiceImpactNote ?? string.Empty
+                ServiceImpactNote = edge.ServiceImpactNote ?? string.Empty,
+                GeopoliticalThesis = edge.GeopoliticalThesis ?? string.Empty,
+                ProjectionBreakdown = edge.ProjectionBreakdown
             };
 
             _adminAtlas?.EnrichFlowDestination(enriched);

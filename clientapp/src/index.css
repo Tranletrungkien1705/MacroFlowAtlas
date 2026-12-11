@@ -3270,3 +3270,566 @@ html, body, #root {
   line-height: 1.4;
 }
 .service-vn-impact-list strong { color: #f8fafc; }
+
+/* =========================================================================
+   GEOPOLITICAL LEADERSHIP, RIVALS, CATCH-UP & CONFIDENCE PANEL (2026->2036)
+   ========================================================================= */
+.forecast-mini-btn.geopol {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.28));
+  border-color: rgba(192, 132, 252, 0.65);
+  color: #f3e8ff;
+}
+.forecast-mini-btn.geopol:hover {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.44), rgba(56, 189, 248, 0.42));
+  color: #ffffff;
+}
+
+.flow-popup-geopol-box {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flow-popup-geopol-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  font-weight: 800;
+  color: #e9d5ff;
+}
+
+.flow-popup-geopol-rel {
+  font-size: 9.2px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.flow-popup-factor-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.factor-chip {
+  font-size: 9.4px;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.factor-chip.up {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+}
+.factor-chip.down {
+  background: rgba(244, 63, 94, 0.18);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fda4af;
+}
+
+.flow-popup-geopol-thesis {
+  font-size: 9.9px;
+  color: #cbd5e1;
+  line-height: 1.38;
+}
+
+.geo-pol-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geo-pol-hero {
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  background: linear-gradient(180deg, rgba(18, 14, 42, 0.94) 0%, rgba(8, 15, 32, 0.94) 100%);
+}
+
+.geo-pol-kicker {
+  font-size: 9.4px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #c084fc;
+  margin-bottom: 3px;
+}
+
+.geo-pol-title {
+  margin: 0 0 4px;
+  font-size: 12.6px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.32;
+}
+
+.geo-pol-desc {
+  margin: 0 0 6px;
+  font-size: 10.6px;
+  color: #cbd5e1;
+  line-height: 1.42;
+}
+
+.geo-pol-formula-pill {
+  font-size: 9.8px;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-radius: 8px;
+  padding: 5px 7px;
+  line-height: 1.38;
+  margin-bottom: 7px;
+}
+
+.geo-pol-year-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.geo-pol-country-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.geo-pol-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 10.3px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.geo-pol-pill:hover {
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #fff;
+}
+.geo-pol-pill.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.3), rgba(168, 85, 247, 0.28));
+  border-color: rgba(192, 132, 252, 0.8);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.24);
+}
+
+.geo-pol-pill-delta {
+  font-size: 9.2px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.geo-pol-pill-delta.up { color: #4ade80; }
+.geo-pol-pill-delta.down { color: #fda4af; }
+
+.geo-pol-leader-card {
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.geo-pol-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.geo-pol-card-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(168, 85, 247, 0.18);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.geo-pol-card-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.geo-pol-leader-name {
+  font-size: 12.8px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.geo-pol-leader-role {
+  font-size: 10.3px;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.geo-pol-style-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  border-radius: 7px;
+  padding: 3px 7px;
+  margin-bottom: 6px;
+}
+
+.geo-pol-term-box {
+  font-size: 10.3px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.66);
+  border-radius: 7px;
+  padding: 5px 7px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.geo-pol-term-box strong { color: #e2e8f0; }
+
+.geo-pol-body-text {
+  margin: 0;
+  font-size: 10.6px;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+
+.geo-pol-conf-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.geo-pol-conf-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}
+
+.geo-pol-conf-yr {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.geo-pol-conf-yr.target { color: #f8fafc; }
+
+.geo-pol-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  width: 100%;
+}
+
+.geo-pol-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.geo-pol-bar-fill.base { background: #64748b; }
+.geo-pol-bar-fill.up { background: linear-gradient(90deg, #0ea5e9, #10b981); }
+.geo-pol-bar-fill.down { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+.geo-pol-conf-num {
+  font-size: 10px;
+  font-weight: 800;
+  color: #cbd5e1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.geo-pol-conf-num.up { color: #4ade80; }
+.geo-pol-conf-num.down { color: #fda4af; }
+
+.geo-pol-rival-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.geo-pol-rival-item {
+  padding: 7px 8px;
+  border-radius: 9px;
+  background: rgba(30, 14, 24, 0.56);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.geo-pol-rival-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.geo-pol-intensity-badge {
+  font-size: 9.4px;
+  font-weight: 800;
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.2);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.geo-pol-rival-type {
+  font-size: 10.2px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.geo-pol-rival-detail,
+.geo-pol-rival-impact {
+  font-size: 10.2px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+.geo-pol-rival-detail strong,
+.geo-pol-rival-impact strong { color: #f1f5f9; }
+
+.geo-pol-inline-cmp-btn {
+  align-self: flex-start;
+  margin-top: 3px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 9.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.geo-pol-inline-cmp-btn:hover {
+  background: rgba(56, 189, 248, 0.26);
+  color: #fff;
+}
+
+.geo-pol-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 380px) {
+  .geo-pol-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.geo-pol-col {
+  border-radius: 9px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.geo-pol-col.weakness {
+  background: rgba(34, 14, 22, 0.65);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+.geo-pol-col.catchup {
+  background: rgba(8, 30, 28, 0.68);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+}
+
+.geo-pol-col-head {
+  font-size: 10.2px;
+  font-weight: 800;
+  color: #f8fafc;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.geo-pol-wc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.geo-pol-wc-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #f1f5f9;
+  line-height: 1.3;
+}
+
+.geo-pol-sev-pill {
+  font-size: 8.8px;
+  font-weight: 800;
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.2);
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.geo-pol-horizon-pill {
+  font-size: 8.8px;
+  font-weight: 800;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.geo-pol-offset-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.2px;
+  color: #6ee7b7;
+  font-weight: 700;
+}
+.geo-pol-offset-bar-row span {
+  white-space: nowrap;
+}
+
+.geo-pol-wc-desc {
+  margin: 0;
+  font-size: 9.7px;
+  color: #cbd5e1;
+  line-height: 1.38;
+}
+
+.geo-pol-outlook-box {
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  font-size: 10.3px;
+  color: #e0f2fe;
+  line-height: 1.42;
+}
+
+.geo-pol-compare-card {
+  border-color: rgba(245, 158, 11, 0.36);
+}
+
+.geo-pol-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.geo-pol-preset-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 10.2px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+.geo-pol-preset-btn:hover {
+  border-color: #fbbf24;
+  color: #fff;
+}
+.geo-pol-preset-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(244, 63, 94, 0.26));
+  border-color: rgba(251, 191, 36, 0.78);
+  color: #fef3c7;
+}
+
+.geo-pol-compare-body {
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.geo-pol-cmp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: #f8fafc;
+}
+
+.geo-pol-cmp-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.geo-pol-cmp-kpi {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.geo-pol-cmp-kpi span {
+  font-size: 9.2px;
+  color: #94a3b8;
+}
+.geo-pol-cmp-kpi strong {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.geo-pol-cmp-kpi strong.up { color: #4ade80; }
+.geo-pol-cmp-kpi strong.down { color: #fda4af; }
+
+.geo-pol-verdict-box {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid rgba(192, 132, 252, 0.34);
+  font-size: 10.2px;
+  color: #f3e8ff;
+  line-height: 1.4;
+}
+
+.geo-pol-shift-list {
+  margin: 6px 0 0;
+  padding-left: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.1px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.geo-pol-vn-spillover {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  font-size: 10.2px;
+  color: #d1fae5;
+  line-height: 1.4;
+}

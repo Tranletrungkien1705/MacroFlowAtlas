@@ -307,6 +307,14 @@ public class SectorFlowEdge
     /// <summary>Nhận định tác động trực tiếp của tuyến luồng lên nhóm ngành Dịch vụ.</summary>
     [NotMapped]
     public string ServiceImpactNote { get; set; } = string.Empty;
+
+    /// <summary>Luận điểm địa chính trị, nguyên thủ, đối thủ &amp; cơ chế bù đắp cho năm dự báo 2027–2036.</summary>
+    [NotMapped]
+    public string GeopoliticalThesis { get; set; } = string.Empty;
+
+    /// <summary>Phân rã minh bạch các nhân tố cấu thành % biến động dự báo 2027–2036.</summary>
+    [NotMapped]
+    public FlowProjectionBreakdownDto? ProjectionBreakdown { get; set; }
 }
 
 /// <summary>

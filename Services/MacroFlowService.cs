@@ -11,11 +11,13 @@ namespace MacroFlowAtlas.Services;
 public class MacroFlowService : IMacroFlowService
 {
     private readonly AppDbContext _db;
+    private readonly GeopoliticalForecastEngine _geoEngine;
 
     /// <summary>Khởi tạo MacroFlowService.</summary>
-    public MacroFlowService(AppDbContext db)
+    public MacroFlowService(AppDbContext db, GeopoliticalForecastEngine? geoEngine = null)
     {
         _db = db;
+        _geoEngine = geoEngine ?? new GeopoliticalForecastEngine();
     }
 
     /// <inheritdoc />
@@ -300,7 +302,7 @@ public class MacroFlowService : IMacroFlowService
             "Cảnh báo trực diện cho nhóm Dịch vụ truyền thống: doanh nghiệp BPO/môi giới giấy tờ không chuyển đổi sang AI Ops sẽ mất gần một nửa thị phần.")
     };
 
-    private static List<SectorFlowEdge> ApplyForecastStructuralProjection(
+    private List<SectorFlowEdge> ApplyForecastStructuralProjection(
         List<SectorFlowEdge> baseEdges,
         int targetYear,
         string? sectorCodeFilter,
@@ -308,7 +310,6 @@ public class MacroFlowService : IMacroFlowService
         Dictionary<string, GeoNode> nodeMap)
     {
         double rawProgress = Math.Clamp((targetYear - 2026) / 10.0, 0.0, 1.0);
-        // Đường cong chữ S nhẹ để 2031 (~48% bước chuyển) và 2036 (100% bước chuyển) tách biệt rõ ràng
         double progress = Math.Pow(rawProgress, 1.05);
 
         var projected = new List<SectorFlowEdge>(baseEdges.Count + StructuralCorridors2036.Length);
@@ -316,9 +317,16 @@ public class MacroFlowService : IMacroFlowService
         foreach (var edge in baseEdges)
         {
             double baseVol = Math.Max(0.2, edge.VolumeBillionUsd);
-            var (change2036Pct, status, statusLabelVi, driverTag, serviceNote) = EvaluateCorridorStructuralShift(edge);
+            var (sectorWave2036Pct, driverTag, serviceNote) = EvaluateSectorStructuralWave(edge);
 
-            double effectiveChangePct = Math.Round(change2036Pct * progress, 1);
+            var (effectiveChangePct, status, statusLabelVi, geoThesis, breakdown) =
+                _geoEngine.EvaluateCorridorProjection(
+                    edge,
+                    targetYear,
+                    sectorWave2036Pct,
+                    driverTag,
+                    isEmergingCorridor: false);
+
             double newVol = Math.Round(Math.Max(0.15, baseVol * (1.0 + effectiveChangePct / 100.0)), 2);
 
             double intensityDelta = status switch
@@ -331,17 +339,17 @@ public class MacroFlowService : IMacroFlowService
 
             double newGrowth = status switch
             {
-                "SURGING" => Math.Round(Math.Max(edge.GrowthRatePct * 1.35, 11.5 + (change2036Pct / 28.0)), 1),
-                "DECLINING" => Math.Round(Math.Min(-2.4, -(Math.Abs(change2036Pct) / 9.2)), 1),
-                _ => Math.Round(Math.Clamp(edge.GrowthRatePct * (0.92 + 0.12 * progress), 1.2, 8.8), 1)
+                "SURGING" => Math.Round(Math.Clamp(Math.Max(edge.GrowthRatePct * 1.22, 9.5 + (effectiveChangePct / 18.0)), 8.5, 28.0), 1),
+                "DECLINING" => Math.Round(Math.Clamp(Math.Min(-2.2, -(Math.Abs(effectiveChangePct) / 8.5)), -16.0, -1.8), 1),
+                _ => Math.Round(Math.Clamp(edge.GrowthRatePct * (0.90 + 0.14 * progress) + (effectiveChangePct / 40.0), 0.5, 9.2), 1)
             };
 
             string sign = effectiveChangePct >= 0 ? "+" : "";
             string shiftHeadline = status switch
             {
-                "SURGING" => $"[Dự báo {targetYear} vs 2026: ▲ {sign}{effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {driverTag}.",
-                "DECLINING" => $"[Dự báo {targetYear} vs 2026: ▼ {effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {driverTag}.",
-                _ => $"[Dự báo {targetYear} vs 2026: {sign}{effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {driverTag}."
+                "SURGING" => $"[Dự báo {targetYear} vs 2026: ▲ {sign}{effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {breakdown.FormulaSummaryVi}.",
+                "DECLINING" => $"[Dự báo {targetYear} vs 2026: ▼ {effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {breakdown.FormulaSummaryVi}.",
+                _ => $"[Dự báo {targetYear} vs 2026: {sign}{effectiveChangePct:0.#}% · ${baseVol:0.#}B ➔ ${newVol:0.#}B] {breakdown.FormulaSummaryVi}."
             };
 
             projected.Add(new SectorFlowEdge
@@ -360,12 +368,14 @@ public class MacroFlowService : IMacroFlowService
                 VolumeBillionUsd = newVol,
                 GrowthRatePct = newGrowth,
                 DirectionLabel = edge.DirectionLabel,
-                Narrative = Truncate($"{shiftHeadline} {edge.Narrative}", 600),
+                Narrative = Truncate($"{shiftHeadline} {geoThesis}", 600),
                 Baseline2026VolumeUsdBn = Math.Round(baseVol, 2),
                 VolumeChangePctVs2026 = effectiveChangePct,
                 ShiftStatus = status,
                 ShiftStatusLabelVi = statusLabelVi,
-                ServiceImpactNote = serviceNote
+                ServiceImpactNote = serviceNote,
+                GeopoliticalThesis = geoThesis,
+                ProjectionBreakdown = breakdown
             });
         }
 
@@ -390,9 +400,34 @@ public class MacroFlowService : IMacroFlowService
                 continue;
             }
 
-            double effectiveChangePct = Math.Round(spec.TargetChange2036Pct * progress, 1);
+            bool isDecliningSpec = spec.ShiftStatus == "DECLINING";
+            var syntheticProbe = new SectorFlowEdge
+            {
+                Id = spec.SyntheticId,
+                Year = targetYear,
+                SectorCode = spec.SectorCode,
+                SubIndustryCode = spec.SubIndustryCode,
+                SourceGeoCode = spec.SourceGeo,
+                TargetGeoCode = spec.TargetGeo,
+                DirectionLabel = spec.DirectionLabel,
+                Narrative = spec.Narrative2036
+            };
+
+            // Tách phần sóng ngành lõi cho tuyến mới để cộng hưởng cùng Lãnh đạo + China+1 + Bù đắp đích + Niềm tin
+            double coreSectorWave = isDecliningSpec
+                ? spec.TargetChange2036Pct * 1.15
+                : Math.Max(65.0, spec.TargetChange2036Pct * 0.62);
+
+            var (effectiveChangePct, computedStatus, computedLabelVi, geoThesis, breakdown) =
+                _geoEngine.EvaluateCorridorProjection(
+                    syntheticProbe,
+                    targetYear,
+                    coreSectorWave,
+                    spec.DirectionLabel,
+                    isEmergingCorridor: !isDecliningSpec);
+
             double vol = Math.Round(Math.Max(1.2, spec.Base2026VolumeUsdBn * (1.0 + effectiveChangePct / 100.0)), 2);
-            bool isDeclining = spec.ShiftStatus == "DECLINING";
+            bool isDeclining = isDecliningSpec || computedStatus == "DECLINING";
             double intensity = isDeclining
                 ? Math.Round(Math.Clamp(62.0 - 26.0 * progress, 24.0, 62.0), 1)
                 : Math.Round(Math.Clamp(78.0 + 20.0 * progress, 76.0, 99.0), 1);
@@ -401,10 +436,11 @@ public class MacroFlowService : IMacroFlowService
                 : Math.Round(spec.Base2036GrowthPct * (0.75 + 0.25 * progress), 1);
 
             string sign = effectiveChangePct >= 0 ? "+" : "";
-            string labelVi = isDeclining ? "Thu hẹp / Thay thế" : "Tuyến mới 2031–2036";
+            string finalStatus = isDeclining ? "DECLINING" : "EMERGING_2036";
+            string labelVi = isDeclining ? computedLabelVi : "Tuyến mới 2031–2036";
             string narrative = isDeclining
-                ? $"[Dự báo {targetYear} vs 2026: ▼ {effectiveChangePct:0.#}% · ${spec.Base2026VolumeUsdBn:0.#}B ➔ ${vol:0.#}B] {spec.Narrative2036}"
-                : $"[Tuyến mới {targetYear} vs 2026: ✨ {sign}{effectiveChangePct:0.#}% · ${spec.Base2026VolumeUsdBn:0.#}B ➔ ${vol:0.#}B] {spec.Narrative2036}";
+                ? $"[Dự báo {targetYear} vs 2026: ▼ {effectiveChangePct:0.#}% · ${spec.Base2026VolumeUsdBn:0.#}B ➔ ${vol:0.#}B] {breakdown.FormulaSummaryVi}. {spec.Narrative2036}"
+                : $"[Tuyến mới {targetYear} vs 2026: ✨ {sign}{effectiveChangePct:0.#}% · ${spec.Base2026VolumeUsdBn:0.#}B ➔ ${vol:0.#}B] {breakdown.FormulaSummaryVi}. {spec.Narrative2036}";
 
             projected.Add(new SectorFlowEdge
             {
@@ -425,9 +461,11 @@ public class MacroFlowService : IMacroFlowService
                 Narrative = Truncate(narrative, 600),
                 Baseline2026VolumeUsdBn = Math.Round(spec.Base2026VolumeUsdBn, 2),
                 VolumeChangePctVs2026 = effectiveChangePct,
-                ShiftStatus = spec.ShiftStatus,
+                ShiftStatus = finalStatus,
                 ShiftStatusLabelVi = labelVi,
-                ServiceImpactNote = spec.ServiceImpactNote
+                ServiceImpactNote = spec.ServiceImpactNote,
+                GeopoliticalThesis = geoThesis,
+                ProjectionBreakdown = breakdown
             });
         }
 
@@ -438,28 +476,23 @@ public class MacroFlowService : IMacroFlowService
             .ToList();
     }
 
-    private static (double Change2036Pct, string Status, string StatusLabelVi, string DriverTag, string ServiceImpactNote)
-        EvaluateCorridorStructuralShift(SectorFlowEdge edge)
+    private static (double SectorWave2036Pct, string DriverTag, string ServiceImpactNote)
+        EvaluateSectorStructuralWave(SectorFlowEdge edge)
     {
         var sec = (edge.SectorCode ?? string.Empty).Trim().ToUpperInvariant();
         var sub = (edge.SubIndustryCode ?? string.Empty).Trim().ToUpperInvariant();
         var text = $"{edge.DirectionLabel} {edge.Narrative}";
         var src = (edge.SourceGeoCode ?? string.Empty).Trim().ToUpperInvariant();
         var tgt = (edge.TargetGeoCode ?? string.Empty).Trim().ToUpperInvariant();
-        int hashSeed = Math.Abs(HashCode.Combine(sec, src, tgt, edge.Id));
 
-        // 1. Nhóm tuyến truyền thống / hóa thạch / gia công biên mỏng bị thu hẹp (-28% đến -58% vào 2036)
         bool isFossilKeyword = ContainsAny(text, "dầu", "khí", "than", "hóa thạch", "oil", "gas", "coal", "crude", "lọc dầu", "nhiệt điện", "fossil", "lng", "tái định tuyến");
         bool isGreenEnergyKeyword = ContainsAny(text, "xanh", "tái tạo", "gió", "mặt trời", "hydro", "bess", "jetp", "pin", "sạch", "esg", "carbon", "lưới điện", "clean", "solar", "wind");
         bool isLegacyManualKeyword = ContainsAny(text, "lắp ráp", "dệt may", "da giày", "gia công", "thủ công", "môi giới", "bpo", "call center", "nông sản thô", "thép", "xi măng", "khai khoáng", "hàng rời");
 
         if ((sec == "ENERGY" && !isGreenEnergyKeyword) || (isFossilKeyword && !isGreenEnergyKeyword))
         {
-            double drop = -34.0 - (hashSeed % 25); // -34% .. -58%
             return (
-                drop,
-                "DECLINING",
-                "Thu hẹp / Thay thế",
+                -52.0,
                 "Nhiên liệu hóa thạch thu hẹp mạnh do điện tái tạo, pin BESS & thuế carbon EU CBAM",
                 "Dịch vụ môi giới – vận tải nhiên liệu hóa thạch suy giảm, vốn dịch chuyển sang tư vấn ESG & kiểm toán carbon."
             );
@@ -467,25 +500,18 @@ public class MacroFlowService : IMacroFlowService
 
         if (isLegacyManualKeyword)
         {
-            double drop = -28.0 - (hashSeed % 22); // -28% .. -49%
             return (
-                drop,
-                "DECLINING",
-                "Thu hẹp / Thay thế",
+                -44.0,
                 "Phân khúc gia công thủ công / biên lợi nhuận mỏng bị tự động hóa & AI thay thế",
                 "Dịch vụ truyền thống (BPO nhập liệu, môi giới giấy tờ) giảm -46%, đòi hỏi nâng cấp lên dịch vụ AI & logistics số."
             );
         }
 
-        // 2. Nhóm tuyến bứt phá cấu trúc mạnh (+90% đến +265% vào 2036)
         if (sec == "SCIENCE" || sub is "AI_AUTOMATION" or "SEMICONDUCTOR" or "CLOUD_CYBER" ||
             ContainsAny(text, "ai", "bán dẫn", "chip", "vi mạch", "cloud", "data center", "phần mềm", "r&d", "công nghệ"))
         {
-            double boost = 155.0 + (hashSeed % 110); // +155% .. +264%
             return (
-                boost,
-                "SURGING",
-                "Bứt phá mạnh",
+                122.0,
                 "Siêu chu kỳ AI tác nhân, điện toán đám mây & bán dẫn thế hệ mới",
                 "Kéo nhóm Dịch vụ AI, Cloud & Phần mềm SaaS bứt phá +265%, nâng tỷ trọng dịch vụ tri thức lên >55% GDP."
             );
@@ -496,52 +522,33 @@ public class MacroFlowService : IMacroFlowService
             bool isDigitalSvc = ContainsAny(text, "fintech", "tài chính", "số", "tmđt", "cloud", "ai", "du lịch", "công nghệ", "phần mềm", "ngân hàng", "cbd", "trung tâm");
             if (isDigitalSvc || src is "US" or "SG" or "JP" or "AE" or "GB" || tgt.StartsWith("VN", StringComparison.Ordinal))
             {
-                double boost = 112.0 + (hashSeed % 84); // +112% .. +195%
                 return (
-                    boost,
-                    "SURGING",
-                    "Bứt phá mạnh",
+                    86.0,
                     "Dịch vụ hóa xuyên biên giới: FinTech, TMĐT D2C & dịch vụ doanh nghiệp AI",
                     "Ngành Dịch vụ tái cấu trúc mạnh: Dịch vụ số & Tài chính số (+148%) thế chỗ hoàn toàn dịch vụ thủ công (-46%)."
                 );
             }
-            // Một phần tuyến dịch vụ truyền thống thu hẹp nhẹ khi số hóa
-            if (hashSeed % 5 == 0)
-            {
-                double drop = -26.0 - (hashSeed % 18);
-                return (
-                    drop,
-                    "DECLINING",
-                    "Thu hẹp / Thay thế",
-                    "Dịch vụ trung gian truyền thống & văn phòng thủ công bị nền tảng tự động thay thế",
-                    "Lao động dịch vụ phổ thông dịch chuyển sang vận hành nền tảng số, chăm sóc khách hàng AI & thương mại đa kênh."
-                );
-            }
+            return (
+                26.0,
+                "Dịch vụ thương mại & doanh nghiệp chuyển đổi dần sang mô hình số hóa",
+                "Lao động dịch vụ phổ thông dịch chuyển sang vận hành nền tảng số, chăm sóc khách hàng AI & thương mại đa kênh."
+            );
         }
 
         if (sec == "TRANSPORT" || sub is "SMART_COLD_LOGISTICS" or "PORT_ICD_3PL" or "AVIATION_AIRCARGO")
         {
             bool isModernLogistics = ContainsAny(text, "lạnh", "thông minh", "tự động", "cảng", "hàng không", "air", "3pl", "4pl", "container", "đường sắt", "xanh");
-            if (isModernLogistics || tgt.StartsWith("VN", StringComparison.Ordinal) || src is "SG" or "CN" or "KR" or "NL")
-            {
-                double boost = 92.0 + (hashSeed % 58); // +92% .. +149%
-                return (
-                    boost,
-                    "SURGING",
-                    "Bứt phá mạnh",
-                    "Logistics tự hành, kho lạnh IoT & vận tải xanh giảm 25% chi phí chuỗi cung ứng",
-                    "Nhóm Logistics thông minh, Fulfillment & Chuỗi lạnh tăng +118%, mở khóa TMĐT xuyên biên giới và xuất khẩu nông sản sâu."
-                );
-            }
+            return (
+                isModernLogistics ? 72.0 : 38.0,
+                "Logistics tự hành, kho lạnh IoT & vận tải xanh giảm 25% chi phí chuỗi cung ứng",
+                "Nhóm Logistics thông minh, Fulfillment & Chuỗi lạnh tăng +118%, mở khóa TMĐT xuyên biên giới và xuất khẩu nông sản sâu."
+            );
         }
 
         if (sec == "HEALTHCARE" || sub == "BIOPHARMA")
         {
-            double boost = 105.0 + (hashSeed % 56); // +105% .. +160%
             return (
-                boost,
-                "SURGING",
-                "Bứt phá mạnh",
+                84.0,
                 "Kinh tế bạc, Y tế số (Telemedicine) & chẩn đoán AI bùng nổ toàn cầu",
                 "Nhóm Y tế số, Du lịch y tế & Giáo dục trực tuyến tăng +154%, ít chịu biến động chu kỳ lãi suất."
             );
@@ -549,11 +556,8 @@ public class MacroFlowService : IMacroFlowService
 
         if (sec == "ENERGY" && isGreenEnergyKeyword)
         {
-            double boost = 125.0 + (hashSeed % 68); // +125% .. +192%
             return (
-                boost,
-                "SURGING",
-                "Bứt phá mạnh",
+                96.0,
                 "Tài chính xanh, điện gió ngoài khơi, DPPA & lưu trữ năng lượng BESS",
                 "Mở ra dịch vụ tư vấn ESG, giao dịch tín chỉ carbon và vận hành lưới điện thông minh tăng tốc mạnh."
             );
@@ -561,35 +565,25 @@ public class MacroFlowService : IMacroFlowService
 
         if (sec == "ECONOMY")
         {
-            double boost = 95.0 + (hashSeed % 62); // +95% .. +156%
             return (
-                boost,
-                "SURGING",
-                "Bứt phá mạnh",
+                62.0,
                 "Dòng vốn FDI thế hệ mới & thanh toán liên ngân hàng tức thời mở rộng mạnh",
                 "Hạ chi phí vốn cho doanh nghiệp dịch vụ số, kích hoạt làn sóng mở rộng FinTech & quản lý tài sản."
             );
         }
 
-        // 3. Phân hóa Công nghiệp / Nông nghiệp / Xây dựng: một phần bị thu hẹp nếu tăng trưởng thấp, phần còn lại ổn định hoặc nâng cấp
-        if ((sec is "INDUSTRY" or "AGRICULTURE") && (edge.GrowthRatePct < 4.8 || hashSeed % 4 == 0))
+        if (sec is "INDUSTRY" or "AGRICULTURE" && edge.GrowthRatePct < 4.5)
         {
-            double drop = -25.0 - (hashSeed % 21); // -25% .. -45%
             return (
-                drop,
-                "DECLINING",
-                "Thu hẹp / Thay thế",
+                -34.0,
                 "Xuất khẩu thô / công nghiệp thâm dụng lao động nhường chỗ cho chuỗi giá trị xanh & tự động hóa",
                 "Buộc dịch vụ logistics và thương mại chuyển sang truy xuất nguồn gốc số, chế biến sâu và chứng nhận phát thải thấp."
             );
         }
 
-        double stableGain = 18.0 + (hashSeed % 36); // +18% .. +53%
         return (
-            stableGain,
-            "STABLE",
-            "Ổn định",
-            "Hành lang thương mại & hạ tầng cốt lõi duy trì tăng trưởng bền vững theo quy mô GDP",
+            24.0,
+            "Hành lang thương mại & hạ tầng cốt lõi duy trì tăng trưởng theo quy mô GDP và dịch chuyển chuỗi cung ứng",
             "Tạo nền cầu ổn định cho dịch vụ cảng biển, bảo hiểm hàng hóa, tài trợ thương mại L/C và dịch vụ B2B."
         );
     }

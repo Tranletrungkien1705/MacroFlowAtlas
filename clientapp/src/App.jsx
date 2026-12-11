@@ -191,6 +191,7 @@ const NAV_GROUPS = [
     id: 'g3',
     title: 'Thuế quan & Rủi ro',
     items: [
+      { key: 'geopolitics', label: '🏛️ Địa chính trị, Nguyên thủ & Niềm tin 2036', tab: 'geopolitics' },
       { key: 'shock-sim', label: '🛡️ Thuế quan, thuế carbon EU & Mô phỏng cú sốc', tab: 'shock-sim' },
       { key: 'watchlist', label: '🔔 Theo dõi cảnh báo & Giá nhập về kho', tab: 'watchlist' },
       { key: 'knowledge', label: '📚 Kho kiến thức kinh tế', tab: 'knowledge' }
@@ -1393,6 +1394,11 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     setDrawerOpen(true);
   };
 
+  const handleOpenGeopoliticsPanel = () => {
+    setActiveTab('geopolitics');
+    setDrawerOpen(true);
+  };
+
   const handleOpenMatrixModal = () => {
     setMatrixModalLifecycle(regionLifecycle);
     setMatrixModalOpen(true);
@@ -1462,6 +1468,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         year={year}
         onYearChange={handleYearChange}
         onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
+        onOpenGeopoliticsPanel={handleOpenGeopoliticsPanel}
         activeSector={activeSector}
         flowTypeFilter={flowTypeFilter}
         onFlowTypeChange={setFlowTypeFilter}

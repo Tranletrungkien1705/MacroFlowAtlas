@@ -595,7 +595,7 @@ public class MacroFlowAtlasTests
             """;
         var parsed = RealtimeMacroFeedService.ParseRssItemsSafely(mixedLinkRss);
         Assert.Equal(2, parsed.Count);
-        Assert.Equal("https://www.bbc.com/news/business", parsed[0].Link);
+        Assert.Equal("https://www.worldbank.org/en/publication/global-economic-prospects", parsed[0].Link);
         Assert.Equal("https://www.bbc.com/news/business-ai", parsed[1].Link);
 
         // 3. ReadBoundedUtf8Async phải chặn payload vượt ngưỡng byte
@@ -1815,6 +1815,104 @@ public class MacroFlowAtlasTests
         Assert.Equal(6, svcReport.ServiceSubSectorShifts.Count);
         Assert.Contains(svcReport.ServiceSubSectorShifts, s => s.Code == "AI_CLOUD_SAAS" && s.Change2026To2036Pct >= 260);
         Assert.Contains(svcReport.ServiceSubSectorShifts, s => s.Code == "LEGACY_MANUAL_SERVICES" && s.Change2026To2036Pct <= -40);
+    }
+
+    [Fact]
+    public async Task GeopoliticalForecastEngine_ShouldDifferentiateUsCnTariffDragVsVietnamCatchUpAndConfidence()
+    {
+        await using var db = await CreateSeededContextAsync();
+        await GlobalCountriesExpansionSeeder.SeedAsync(db);
+
+        var geoEngine = new GeopoliticalForecastEngine();
+        var fcEngine = new ForecastEngineService(db);
+        var fcCtrl = new ForecastController(fcEngine, geoEngine);
+
+        // 1. Endpoint GET /api/v1/forecast/geopolitics?year=2036 phải đủ 14 nền kinh tế lớn
+        var overviewRes = Assert.IsType<OkObjectResult>(fcCtrl.GetGeopoliticsOverview(2036).Result);
+        var overview = Assert.IsType<GeopoliticalOverviewResponseDto>(overviewRes.Value);
+        Assert.Equal(2036, overview.Year);
+        Assert.Equal(14, overview.Countries.Count);
+        Assert.Contains(overview.Countries, c => c.GeoCode == "US" && c.LeaderName.Contains("Donald Trump"));
+        Assert.Contains(overview.Countries, c => c.GeoCode == "CN" && c.LeaderName.Contains("Tập Cận Bình"));
+        Assert.Contains(overview.Countries, c => c.GeoCode == "VN" && c.LeaderName.Contains("Tô Lâm") && c.FutureConfidenceIndex2036 > c.FutureConfidenceIndex2026);
+        Assert.Contains(overview.Countries, c => c.GeoCode == "RU" && c.LeaderName.Contains("Vladimir Putin") && c.FutureConfidenceIndex2036 < c.FutureConfidenceIndex2026);
+        Assert.All(overview.Countries, c =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(c.PersonalityAndDoctrine));
+            Assert.NotEmpty(c.RivalsAndStrategicFriction);
+            Assert.NotEmpty(c.Current2026Weaknesses);
+            Assert.NotEmpty(c.CatchUpDrivers2027To2036);
+        });
+
+        // 2. Endpoint GET /api/v1/forecast/geopolitics/compare?a=US&b=CN&year=2036
+        var cmpRes = Assert.IsType<OkObjectResult>(fcCtrl.CompareGeopolitics("US", "CN", 2036).Result);
+        var cmp = Assert.IsType<GeopoliticalComparisonDto>(cmpRes.Value);
+        Assert.Equal("US", cmp.CountryA.GeoCode);
+        Assert.Equal("CN", cmp.CountryB.GeoCode);
+        Assert.Equal("RIVAL_HIGH_FRICTION", cmp.BilateralRelation.RelationshipStatus);
+        Assert.True(cmp.BilateralRelation.TariffDragPct < -20, $"Expected steep US-CN tariff drag, got {cmp.BilateralRelation.TariffDragPct}");
+        Assert.False(string.IsNullOrWhiteSpace(cmp.VietnamSpilloverVi));
+
+        // 3. Kiểm tra trực tiếp trên luồng 2036: US->CN bị kéo tụt bởi thuế quan & ma sát lãnh đạo,
+        // trong khi CN->VN và US->VN bứt phá nhờ China+1 + bù đắp điểm yếu + niềm tin tăng mạnh
+        var probeUsCn = new SectorFlowEdge
+        {
+            Id = 9991,
+            Year = 2026,
+            SectorCode = "INDUSTRY",
+            SourceGeoCode = "US",
+            TargetGeoCode = "CN",
+            VolumeBillionUsd = 100,
+            DirectionLabel = "Mỹ -> Trung Quốc (Thiết bị & Linh kiện)",
+            Narrative = "Thương mại song phương công nghiệp."
+        };
+        var probeCnVn = new SectorFlowEdge
+        {
+            Id = 9992,
+            Year = 2026,
+            SectorCode = "INDUSTRY",
+            SourceGeoCode = "CN",
+            TargetGeoCode = "VN",
+            VolumeBillionUsd = 100,
+            DirectionLabel = "Trung Quốc -> Việt Nam (Linh kiện China+1)",
+            Narrative = "Chuyển dịch chuỗi cung ứng sang Việt Nam."
+        };
+        var probeUsVn = new SectorFlowEdge
+        {
+            Id = 9993,
+            Year = 2026,
+            SectorCode = "SERVICES",
+            SourceGeoCode = "US",
+            TargetGeoCode = "VN",
+            VolumeBillionUsd = 100,
+            DirectionLabel = "Mỹ -> Việt Nam (AI Cloud & SaaS)",
+            Narrative = "Dịch vụ AI và điện toán đám mây."
+        };
+
+        var usCnProj = geoEngine.EvaluateCorridorProjection(probeUsCn, 2036, 24.0, "Thương mại công nghiệp");
+        var cnVnProj = geoEngine.EvaluateCorridorProjection(probeCnVn, 2036, 24.0, "Thương mại công nghiệp");
+        var usVnProj = geoEngine.EvaluateCorridorProjection(probeUsVn, 2036, 86.0, "Dịch vụ AI Cloud");
+
+        Assert.True(usCnProj.Breakdown.LeaderAndTariffPct <= -40, $"US->CN leader+tariff drag expected <= -40, got {usCnProj.Breakdown.LeaderAndTariffPct}");
+        Assert.True(usCnProj.TotalChangePct < 0, $"US->CN 2036 total change expected < 0, got {usCnProj.TotalChangePct}");
+        Assert.True(cnVnProj.Breakdown.ReroutingBonusPct >= 20, $"CN->VN China+1 rerouting bonus expected >= 20, got {cnVnProj.Breakdown.ReroutingBonusPct}");
+        Assert.True(cnVnProj.Breakdown.CatchUpRealizationPct >= 20, $"CN->VN catch-up expected >= 20, got {cnVnProj.Breakdown.CatchUpRealizationPct}");
+        Assert.True(cnVnProj.TotalChangePct > usCnProj.TotalChangePct + 80, $"CN->VN ({cnVnProj.TotalChangePct}%) should strongly outperform US->CN ({usCnProj.TotalChangePct}%)");
+        Assert.True(usVnProj.TotalChangePct > 120 && usVnProj.Breakdown.FutureConfidencePct > 10, $"US->VN ({usVnProj.TotalChangePct}%) should surge with strong confidence delta");
+
+        // 4. Toàn bộ luồng từ FlowsController năm 2036 đều phải có GeopoliticalThesis & ProjectionBreakdown
+        var flowSvc = new MacroFlowService(db, geoEngine);
+        var productSvc = new ProductCatalogService(db);
+        var flowsCtrl = new FlowsController(flowSvc, productSvc);
+        var flowsRes = Assert.IsType<OkObjectResult>(await flowsCtrl.GetFlows(2036, "ALL"));
+        var flows2036 = Assert.IsType<List<EnrichedFlowEdgeDto>>(flowsRes.Value);
+        Assert.NotEmpty(flows2036);
+        Assert.All(flows2036, f =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(f.GeopoliticalThesis));
+            Assert.NotNull(f.ProjectionBreakdown);
+            Assert.False(string.IsNullOrWhiteSpace(f.ProjectionBreakdown!.FormulaSummaryVi));
+        });
     }
 
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)

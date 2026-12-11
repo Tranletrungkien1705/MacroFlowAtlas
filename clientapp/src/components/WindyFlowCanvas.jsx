@@ -280,6 +280,7 @@ export default function WindyFlowCanvas({
   year = 2026,
   onYearChange,
   onOpenServiceShiftPanel,
+  onOpenGeopoliticsPanel,
   activeSector,
   flowTypeFilter = 'ALL',
   onFlowTypeChange,
@@ -1599,6 +1600,16 @@ export default function WindyFlowCanvas({
                 {yBtn === 2026 ? 'So sánh 2026' : `Xem ${yBtn}`}
               </button>
             ))}
+            {onOpenGeopoliticsPanel && (
+              <button
+                type="button"
+                data-testid="map-banner-geopolitics-btn"
+                className="forecast-mini-btn geopol"
+                onClick={onOpenGeopoliticsPanel}
+              >
+                🏛️ Lãnh đạo, Đối thủ &amp; Niềm tin {year}
+              </button>
+            )}
             {onOpenServiceShiftPanel && (
               <button
                 type="button"
@@ -1816,6 +1827,40 @@ export default function WindyFlowCanvas({
               {hoveredEdgeInfo.edge.serviceImpactNote && (
                 <div style={{ fontSize: 10.2, color: '#e2e8f0', lineHeight: 1.38 }}>
                   <strong style={{ color: '#38bdf8' }}>Tác động Dịch vụ:</strong> {hoveredEdgeInfo.edge.serviceImpactNote}
+                </div>
+              )}
+              {hoveredEdgeInfo.edge.projectionBreakdown && (
+                <div className="flow-popup-geopol-box" data-testid="flow-popup-geopolitics-breakdown">
+                  <div className="flow-popup-geopol-head">
+                    <span>
+                      🏛️ {hoveredEdgeInfo.edge.projectionBreakdown.sourceLeaderName} ↔ {hoveredEdgeInfo.edge.projectionBreakdown.targetLeaderName}
+                    </span>
+                    <span className="flow-popup-geopol-rel">
+                      {hoveredEdgeInfo.edge.projectionBreakdown.relationshipLabelVi}
+                    </span>
+                  </div>
+                  <div className="flow-popup-factor-grid">
+                    <span className={`factor-chip ${Number(hoveredEdgeInfo.edge.projectionBreakdown.leaderAndTariffPct) >= 0 ? 'up' : 'down'}`}>
+                      Thuế &amp; Lãnh đạo: {Number(hoveredEdgeInfo.edge.projectionBreakdown.leaderAndTariffPct) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.projectionBreakdown.leaderAndTariffPct || 0).toFixed(0)}%
+                    </span>
+                    <span className={`factor-chip ${Number(hoveredEdgeInfo.edge.projectionBreakdown.reroutingBonusPct) >= 0 ? 'up' : 'down'}`}>
+                      China+1: {Number(hoveredEdgeInfo.edge.projectionBreakdown.reroutingBonusPct) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.projectionBreakdown.reroutingBonusPct || 0).toFixed(0)}%
+                    </span>
+                    <span className={`factor-chip ${Number(hoveredEdgeInfo.edge.projectionBreakdown.catchUpRealizationPct) >= 0 ? 'up' : 'down'}`}>
+                      Bù đắp: {Number(hoveredEdgeInfo.edge.projectionBreakdown.catchUpRealizationPct) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.projectionBreakdown.catchUpRealizationPct || 0).toFixed(0)}%
+                    </span>
+                    <span className={`factor-chip ${Number(hoveredEdgeInfo.edge.projectionBreakdown.futureConfidencePct) >= 0 ? 'up' : 'down'}`}>
+                      Niềm tin: {Number(hoveredEdgeInfo.edge.projectionBreakdown.futureConfidencePct) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.projectionBreakdown.futureConfidencePct || 0).toFixed(0)}%
+                    </span>
+                    <span className={`factor-chip ${Number(hoveredEdgeInfo.edge.projectionBreakdown.sectorWavePct) >= 0 ? 'up' : 'down'}`}>
+                      Sóng ngành: {Number(hoveredEdgeInfo.edge.projectionBreakdown.sectorWavePct) >= 0 ? '+' : ''}{Number(hoveredEdgeInfo.edge.projectionBreakdown.sectorWavePct || 0).toFixed(0)}%
+                    </span>
+                  </div>
+                  {hoveredEdgeInfo.edge.geopoliticalThesis && (
+                    <div className="flow-popup-geopol-thesis">
+                      {hoveredEdgeInfo.edge.geopoliticalThesis}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

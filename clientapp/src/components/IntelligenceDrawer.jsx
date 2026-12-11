@@ -12,6 +12,7 @@ import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
 import YearlyShiftPanel from './YearlyShiftPanel';
 import ServiceSectorShiftPanel from './ServiceSectorShiftPanel';
+import GeopoliticalLeadershipPanel from './GeopoliticalLeadershipPanel';
 import AdminAtlasPanel from './AdminAtlasPanel';
 import PaginationBar from './PaginationBar';
 import ShockSimulatorPanel from './ShockSimulatorPanel';
@@ -45,6 +46,7 @@ const TIME_PRESETS = [
 
 const DRAWER_TABS = [
   { id: 'lifecycle', label: 'Chu kỳ & Chuyển đổi' },
+  { id: 'geopolitics', label: '🏛️ Địa chính trị & Lãnh đạo' },
   { id: 'yield-policy', label: '📈 Lãi suất NHTW' },
   { id: 'shock-sim', label: '⚡ Sốc Vĩ mô' },
   { id: 'watchlist', label: '🔔 Watchlist' },
@@ -201,6 +203,7 @@ function escapeCsvCell(val) {
 }
 
 const CHILD_PANEL_TABS = new Set([
+  'geopolitics',
   'yield-policy',
   'shock-sim',
   'watchlist',
@@ -999,7 +1002,7 @@ export default function IntelligenceDrawer({
         </div>
 
         <div className="drawer-body">
-          {activeTab !== 'services' && activeTab !== 'yearly-shift' && !(activeTab === 'lifecycle' && (year >= 2027 || activeSector === 'SERVICES')) && (
+          {activeTab !== 'geopolitics' && activeTab !== 'services' && activeTab !== 'yearly-shift' && !(activeTab === 'lifecycle' && (year >= 2027 || activeSector === 'SERVICES')) && (
           <div className="atlas-wf-wrap">
             <VinaWorkflowMap
               compact
@@ -1091,6 +1094,15 @@ export default function IntelligenceDrawer({
               onSelectStep={(step) => step?.action?.()}
             />
           </div>
+          )}
+
+          {activeTab === 'geopolitics' && (
+            <GeopoliticalLeadershipPanel
+              year={year}
+              onYearChange={onYearChange}
+              selectedGeoCode={selectedGeo?.code || 'VN'}
+              onSelectGeo={onSelectGeo}
+            />
           )}
 
           {activeTab === 'yield-policy' && (
