@@ -318,7 +318,7 @@ function SsoGate({ children }) {
             Đăng nhập tập trung qua MiniSSO
           </button>
           <a
-            href="https://minisso.onrender.com/register"
+            href="https://minisso-pw2f.onrender.com/register"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#38bdf8', fontSize: 12.5 }}
@@ -492,7 +492,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     }
   };
 
-  const ssoAuthority = ssoSession?.ssoAuthority || 'https://minisso.onrender.com';
+  const ssoAuthority = ssoSession?.ssoAuthority || 'https://minisso-pw2f.onrender.com';
   const ssoLoginUrl = `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   const ssoRegisterUrl = ssoSession?.ssoRegisterUrl || `${ssoAuthority}/register`;
   const ssoUserBadge = ssoSession?.authenticated

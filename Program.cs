@@ -308,7 +308,7 @@ public partial class Program
     private static readonly HashSet<string> AllowedCorsHosts = new(StringComparer.OrdinalIgnoreCase)
     {
         "macroflowatlas.onrender.com",
-        "minisso.onrender.com",
+        "minisso-pw2f.onrender.com",
         "vinacore-portal.pages.dev"
     };
 

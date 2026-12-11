@@ -745,7 +745,7 @@ public class MacroFlowAtlasTests
     public void CorsOriginPolicy_ShouldAllowConfiguredOriginsAndRejectUnknownOrigins()
     {
         Assert.True(Program.IsAllowedCorsOrigin("https://macroflowatlas.onrender.com"));
-        Assert.True(Program.IsAllowedCorsOrigin("https://minisso.onrender.com"));
+        Assert.True(Program.IsAllowedCorsOrigin("https://minisso-pw2f.onrender.com"));
         Assert.True(Program.IsAllowedCorsOrigin("https://vinacore-portal.pages.dev"));
         Assert.True(Program.IsAllowedCorsOrigin("http://localhost:5173"));
         Assert.True(Program.IsAllowedCorsOrigin("http://127.0.0.1:8170"));
