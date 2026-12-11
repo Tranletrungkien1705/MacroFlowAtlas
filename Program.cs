@@ -6,6 +6,8 @@ using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using VinaCore.Core;
@@ -16,6 +18,14 @@ PdfLayoutWriter.EnsureFontResolver();
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddMemoryCache();
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.Providers.Add<BrotliCompressionProvider>();
+    o.Providers.Add<GzipCompressionProvider>();
+    o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[] { "application/json", "text/plain" });
+});
 
 var portEnv = Environment.GetEnvironmentVariable("PORT");
 if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out int port))
@@ -259,6 +269,50 @@ else
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost
+});
+app.UseResponseCompression();
+
+// Fast in-memory read cache (90s) for heavy read-only MacroFlow Atlas GET queries (cuts 1.8s DB queries -> ~5ms)
+var cacheablePrefixes = new[]
+{
+    "/api/v1/flows", "/api/v1/transitions", "/api/v1/geo", "/api/v1/products",
+    "/api/v1/lifecycle", "/api/v1/analysis", "/api/v1/forecast", "/api/v1/knowledge", "/api/v1/advisor"
+};
+app.Use(async (ctx, next) =>
+{
+    if (HttpMethods.IsGet(ctx.Request.Method))
+    {
+        var path = ctx.Request.Path.Value ?? string.Empty;
+        if (cacheablePrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+        {
+            var mem = ctx.RequestServices.GetRequiredService<IMemoryCache>();
+            var cacheKey = "mfa_get:" + path + ctx.Request.QueryString.Value;
+            if (mem.TryGetValue(cacheKey, out (string ContentType, byte[] Body) cached))
+            {
+                ctx.Response.Headers["X-MacroCache"] = "HIT";
+                ctx.Response.Headers["Cache-Control"] = "public, max-age=60";
+                ctx.Response.ContentType = cached.ContentType;
+                await ctx.Response.Body.WriteAsync(cached.Body, ctx.RequestAborted);
+                return;
+            }
+            var origBody = ctx.Response.Body;
+            await using var buf = new MemoryStream();
+            ctx.Response.Body = buf;
+            await next();
+            buf.Position = 0;
+            var bytes = buf.ToArray();
+            if (ctx.Response.StatusCode == StatusCodes.Status200OK && bytes.Length > 0 && bytes.Length < 2_000_000)
+            {
+                mem.Set(cacheKey, (ctx.Response.ContentType ?? "application/json; charset=utf-8", bytes), TimeSpan.FromSeconds(90));
+            }
+            ctx.Response.Body = origBody;
+            ctx.Response.Headers["X-MacroCache"] = "MISS";
+            ctx.Response.Headers["Cache-Control"] = "public, max-age=60";
+            await origBody.WriteAsync(bytes, ctx.RequestAborted);
+            return;
+        }
+    }
+    await next();
 });
 
 app.UseSwagger();

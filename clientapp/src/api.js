@@ -6,26 +6,61 @@
  */
 
 const BASE = '/api/v1';
+const GET_CACHE_TTL_MS = 120_000;
+const _getCache = new Map();
+const _inflightGets = new Map();
+
+function isCacheableGet(url, options) {
+  const method = (options?.method || 'GET').toUpperCase();
+  if (method !== 'GET') return false;
+  if (url.startsWith('/realtime') || url.startsWith('/health') || url.startsWith('/scanner') || url.startsWith('/admin')) return false;
+  return true;
+}
 
 async function requestJson(url, options = {}) {
-  const resp = await fetch(`${BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
-  });
-  if (!resp.ok) {
-    const text = await resp.text();
-    let detail = text || resp.statusText;
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed?.message) detail = parsed.message;
-    } catch {
-      // ignore non-JSON body
-    }
-    throw new Error(`HTTP ${resp.status}: ${detail}`);
+  const method = (options?.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    _getCache.clear();
   }
-  if (resp.status === 204) return null;
-  const text = await resp.text();
-  return text ? JSON.parse(text) : null;
+  const canCache = isCacheableGet(url, options);
+  if (canCache) {
+    const hit = _getCache.get(url);
+    if (hit && hit.exp > Date.now()) return hit.data;
+    if (_inflightGets.has(url)) return _inflightGets.get(url);
+  }
+
+  const run = (async () => {
+    const resp = await fetch(`${BASE}${url}`, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+    if (!resp.ok) {
+      const text = await resp.text();
+      let detail = text || resp.statusText;
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed?.message) detail = parsed.message;
+      } catch {
+        // ignore non-JSON body
+      }
+      throw new Error(`HTTP ${resp.status}: ${detail}`);
+    }
+    if (resp.status === 204) return null;
+    const text = await resp.text();
+    const data = text ? JSON.parse(text) : null;
+    if (canCache) {
+      if (_getCache.size > 300) _getCache.clear();
+      _getCache.set(url, { data, exp: Date.now() + GET_CACHE_TTL_MS });
+    }
+    return data;
+  })();
+
+  if (canCache) {
+    const tracked = run.finally(() => _inflightGets.delete(url));
+    _inflightGets.set(url, tracked);
+    return tracked;
+  }
+  return run;
 }
 
 /** Lấy danh sách nút địa lý theo cấp hành chính hoặc mã cha. */
