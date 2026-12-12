@@ -47,6 +47,8 @@ import SectorRail from './components/SectorRail';
 import ProductDock from './components/ProductDock';
 import TimelineScrubber, { TIMELINE_ANCHORS } from './components/TimelineScrubber';
 import IntelligenceDrawer from './components/IntelligenceDrawer';
+import CountryDeepDivePage from './components/CountryDeepDivePage';
+import AnalyticsWorkspacePage from './components/AnalyticsWorkspacePage';
 import ApiMapModal from './components/ApiMapModal';
 import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
@@ -167,13 +169,80 @@ function isAbortError(err) {
  * - Thanh lớp Ngành Windy nổi (9 Ngành + 45 Ngành con) luôn hiển thị trên bản đồ
  * - Dock Trái (92 Sản phẩm & Chuỗi giá trị) + Dock Phải (9 tab thương mại: Sản phẩm, Khu vực, So sánh, Screener CSV...)
  */
+const WORKSPACE_ROUTE_ALIASES = {
+  'yearly-shift': 'yearly-shift',
+  'admin-atlas': 'admin-atlas',
+  simulator: 'simulator',
+  'shock-sim': 'simulator',
+  compare: 'compare',
+  screener: 'screener',
+  geopolitics: 'geopolitics',
+  corridors: 'corridors',
+  watchlist: 'watchlist',
+  'yield-policy': 'yield-policy',
+  realtime: 'realtime',
+  products: 'products',
+  services: 'services',
+  transitions: 'transitions',
+  forecast: 'forecast',
+  knowledge: 'knowledge',
+  scanner: 'scanner'
+};
+
+function parseAtlasRoute() {
+  if (typeof window === 'undefined') return { mode: 'map' };
+  const rawHash = (window.location.hash || '').replace(/^#/, '');
+  const rawPath = rawHash.startsWith('/') ? rawHash : (window.location.pathname || '/');
+  const [pathPart, hashQuery] = rawPath.split('?');
+  const searchParams = new URLSearchParams(hashQuery || window.location.search || '');
+  const cleanPath = (pathPart || '/').replace(/\/+$/, '') || '/';
+
+  const countryMatch = cleanPath.match(/^\/country\/([a-zA-Z0-9_-]+)$/);
+  if (countryMatch) {
+    return {
+      mode: 'country',
+      countryCode: countryMatch[1].toUpperCase(),
+      tab: searchParams.get('tab') || 'overview'
+    };
+  }
+
+  const wsMatch = cleanPath.match(/^\/workspace\/([a-zA-Z0-9_-]+)$/);
+  if (wsMatch) {
+    const key = wsMatch[1].toLowerCase();
+    return {
+      mode: 'workspace',
+      panel: WORKSPACE_ROUTE_ALIASES[key] || 'yearly-shift'
+    };
+  }
+
+  const directSlug = cleanPath.replace(/^\//, '').toLowerCase();
+  if (directSlug && WORKSPACE_ROUTE_ALIASES[directSlug]) {
+    return {
+      mode: 'workspace',
+      panel: WORKSPACE_ROUTE_ALIASES[directSlug]
+    };
+  }
+
+  return { mode: 'map' };
+}
+
+function buildWorkspacePath(panel) {
+  const normalized = WORKSPACE_ROUTE_ALIASES[(panel || '').toLowerCase()] || 'yearly-shift';
+  if (['yearly-shift', 'admin-atlas', 'simulator', 'compare', 'screener'].includes(normalized)) {
+    return `/${normalized}`;
+  }
+  return `/workspace/${normalized}`;
+}
+
 const NAV_GROUPS = [
   {
     id: 'g1',
     title: 'Dữ liệu & Bản đồ',
     items: [
-      { key: 'realtime', label: '⚡ Số liệu kinh tế & Tỷ giá trực tiếp', tab: 'realtime' },
-      { key: 'admin-atlas', label: '🗺️ Bản đồ hành chính (xã/phường & 46 quốc gia)', tab: 'admin-atlas' },
+      { key: 'map-home', label: '🌍 Bản đồ Trực quan (Map HUD)', action: 'map-home' },
+      { key: 'country-deepdive', label: '📊 Hồ sơ Quốc gia Toàn trang (1440px)', action: 'country-deepdive', primary: true },
+      { key: 'realtime', label: '⚡ Số liệu kinh tế & Tỷ giá trực tiếp', workspace: 'realtime' },
+      { key: 'admin-atlas', label: '🗺️ Bản đồ hành chính (xã/phường & 46 quốc gia)', workspace: 'admin-atlas' },
       { key: 'dock', label: '📦 Danh mục 92 Sản phẩm', action: 'dock' },
       { key: 'api', label: '🔑 Nguồn bản đồ miễn phí', action: 'api' }
     ]
@@ -182,19 +251,21 @@ const NAV_GROUPS = [
     id: 'g2',
     title: 'Dòng tiền & Lãi suất',
     items: [
-      { key: 'corridors', label: '🌐 Tuyến thương mại & Dòng vốn', tab: 'corridors' },
-      { key: 'yield-policy', label: '📈 Lợi suất trái phiếu & Lãi suất ngân hàng trung ương', tab: 'yield-policy' },
-      { key: 'lifecycle', label: '🔄 Chu kỳ ngành & Chuyển dịch 2026–2036', tab: 'lifecycle' }
+      { key: 'yearly-shift', label: '📈 Dự báo Dịch chuyển Cơ cấu 2026–2036', workspace: 'yearly-shift' },
+      { key: 'corridors', label: '🌐 Tuyến thương mại & Dòng vốn', workspace: 'corridors' },
+      { key: 'yield-policy', label: '🏦 Lợi suất trái phiếu & Lãi suất NHTW', workspace: 'yield-policy' },
+      { key: 'compare', label: '⚖️ So sánh Đa Quốc gia & Thời kỳ', workspace: 'compare' },
+      { key: 'screener', label: '🔎 Screener Cơ hội Đầu tư Toàn cầu', workspace: 'screener' }
     ]
   },
   {
     id: 'g3',
     title: 'Thuế quan & Rủi ro',
     items: [
-      { key: 'geopolitics', label: '🏛️ Địa chính trị, Nguyên thủ & Niềm tin 2036', tab: 'geopolitics' },
-      { key: 'shock-sim', label: '🛡️ Thuế quan, thuế carbon EU & Mô phỏng cú sốc', tab: 'shock-sim' },
-      { key: 'watchlist', label: '🔔 Theo dõi cảnh báo & Giá nhập về kho', tab: 'watchlist' },
-      { key: 'knowledge', label: '📚 Kho kiến thức kinh tế', tab: 'knowledge' }
+      { key: 'geopolitics', label: '🏛️ Địa chính trị, Nguyên thủ & Niềm tin 2036', workspace: 'geopolitics' },
+      { key: 'shock-sim', label: '🛡️ Thuế quan, thuế carbon EU & Mô phỏng cú sốc', workspace: 'simulator' },
+      { key: 'watchlist', label: '🔔 Theo dõi cảnh báo & Giá nhập về kho', workspace: 'watchlist' },
+      { key: 'knowledge', label: '📚 Kho kiến thức kinh tế', workspace: 'knowledge' }
     ]
   },
   {
@@ -380,10 +451,14 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const [apiModalOpen, setApiModalOpen] = useState(false);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
+  const [atlasRoute, setAtlasRoute] = useState(() => parseAtlasRoute());
   const [allNodes, setAllNodes] = useState([]);
   const [sectors, setSectors] = useState([]);
   const [subIndustries, setSubIndustries] = useState([]);
-  const [selectedGeoCode, setSelectedGeoCode] = useState('WORLD');
+  const [selectedGeoCode, setSelectedGeoCode] = useState(() => {
+    const r = parseAtlasRoute();
+    return r.mode === 'country' && r.countryCode ? r.countryCode : 'WORLD';
+  });
   const [breadcrumb, setBreadcrumb] = useState([]);
   const [childNodes, setChildNodes] = useState([]);
   const [regionDetail, setRegionDetail] = useState(null);
@@ -1442,8 +1517,89 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     }
   };
 
+  const pushAtlasUrl = (path, nextRoute) => {
+    try {
+      if (window.location.pathname + window.location.search !== path) {
+        window.history.pushState({}, '', path);
+      }
+    } catch {
+      // ignore history errors in sandboxed frames
+    }
+    setAtlasRoute(nextRoute);
+  };
+
+  const navigateToMap = () => {
+    pushAtlasUrl('/', { mode: 'map' });
+    setTimeout(() => {
+      try {
+        mapInstanceRef.current?.invalidateSize();
+      } catch {}
+    }, 60);
+  };
+
+  const navigateToCountry = (codeOrNode, tab = 'overview') => {
+    const rawCode = typeof codeOrNode === 'string' ? codeOrNode : codeOrNode?.code;
+    const resolved = (rawCode && rawCode.toUpperCase() !== 'WORLD' ? rawCode.toUpperCase() : 'VN');
+    setActiveAdminTarget(null);
+    setSelectedGeoCode(resolved);
+    const qs = tab && tab !== 'overview' ? `?tab=${encodeURIComponent(tab)}` : '';
+    pushAtlasUrl(`/country/${encodeURIComponent(resolved)}${qs}`, {
+      mode: 'country',
+      countryCode: resolved,
+      tab: tab || 'overview'
+    });
+  };
+
+  const navigateToWorkspace = (panel) => {
+    const normalized = WORKSPACE_ROUTE_ALIASES[(panel || '').toLowerCase()] || 'yearly-shift';
+    const nextPath = buildWorkspacePath(normalized);
+    pushAtlasUrl(nextPath, { mode: 'workspace', panel: normalized });
+  };
+
+  const handleOpenFullPageFromHud = (tab) => {
+    if (!tab || tab === 'lifecycle' || tab === 'country') {
+      navigateToCountry(selectedGeoCode === 'WORLD' ? 'VN' : selectedGeoCode, 'overview');
+      return;
+    }
+    navigateToWorkspace(tab);
+  };
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const parsed = parseAtlasRoute();
+      setAtlasRoute(parsed);
+      if (parsed.mode === 'country' && parsed.countryCode) {
+        setSelectedGeoCode(parsed.countryCode);
+      } else if (parsed.mode === 'map') {
+        setTimeout(() => {
+          try {
+            mapInstanceRef.current?.invalidateSize();
+          } catch {}
+        }, 60);
+      }
+    };
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
+  }, []);
+
   const runNavItem = (item) => {
     setMobileMenuOpen(false);
+    if (item.action === 'map-home') {
+      navigateToMap();
+      return;
+    }
+    if (item.action === 'country-deepdive') {
+      navigateToCountry(selectedGeoCode === 'WORLD' ? 'VN' : selectedGeoCode, 'overview');
+      return;
+    }
+    if (item.workspace) {
+      navigateToWorkspace(item.workspace);
+      return;
+    }
     if (item.tab) {
       setActiveTab(item.tab);
       setDrawerOpen(true);
@@ -1451,6 +1607,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       return;
     }
     if (item.action === 'dock') {
+      navigateToMap();
       setDrawerOpen(false);
       setLeftDockOpen(true);
     } else if (item.action === 'api') {
@@ -1476,41 +1633,45 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const countryCount = healthStats?.countries || allNodes.filter((n) => n.level === 1).length || 46;
   const filteredBreadcrumb = breadcrumb.filter((n) => n.code !== 'WORLD').slice(-2);
 
+  const isMapMode = atlasRoute.mode === 'map';
+
   return (
-    <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'}`}>
+    <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'} ${isMapMode ? 'mode-map' : 'mode-fullpage'}`}>
       <div
         ref={mapContainerRef}
         data-testid="windy-map-container"
-        style={{ position: 'absolute', inset: 0 }}
+        style={{ position: 'absolute', inset: 0, display: isMapMode ? 'block' : 'none' }}
       />
 
-      <WindyFlowCanvas
-        map={mapReady}
-        flows={flows}
-        year={year}
-        onYearChange={handleYearChange}
-        onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
-        onOpenGeopoliticsPanel={handleOpenGeopoliticsPanel}
-        activeSector={activeSector}
-        flowTypeFilter={flowTypeFilter}
-        onFlowTypeChange={setFlowTypeFilter}
-        selectedGeoCode={selectedGeoCode}
-        selectedProduct={selectedProduct}
-        allNodes={allNodes}
-        visibleMarkers={visibleMarkers}
-        lifecycleSummaryMap={lifecycleSummaryMap}
-        isDarkBasemap={resolvedBasemap.isDark}
-        leftSafePx={leftDockOpen ? 336 : 36}
-        rightSafePx={rightSafeInset}
-        leftDockOpen={leftDockOpen}
-        showCountryBadges={showCountryBadges}
-        onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
-        onSelectFlowBadge={handleSelectFlowBadge}
-        activeAdminTarget={activeAdminTarget}
-      />
+      {isMapMode && (
+        <>
+          <WindyFlowCanvas
+            map={mapReady}
+            flows={flows}
+            year={year}
+            onYearChange={handleYearChange}
+            onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
+            onOpenGeopoliticsPanel={handleOpenGeopoliticsPanel}
+            activeSector={activeSector}
+            flowTypeFilter={flowTypeFilter}
+            onFlowTypeChange={setFlowTypeFilter}
+            selectedGeoCode={selectedGeoCode}
+            selectedProduct={selectedProduct}
+            allNodes={allNodes}
+            visibleMarkers={visibleMarkers}
+            lifecycleSummaryMap={lifecycleSummaryMap}
+            isDarkBasemap={resolvedBasemap.isDark}
+            leftSafePx={leftDockOpen ? 336 : 36}
+            rightSafePx={rightSafeInset}
+            leftDockOpen={leftDockOpen}
+            showCountryBadges={showCountryBadges}
+            onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
+            onSelectFlowBadge={handleSelectFlowBadge}
+            activeAdminTarget={activeAdminTarget}
+          />
 
-      {/* COMPACT EXECUTIVE TOPBAR (52px) */}
-      <header className="top-hud glass-panel" data-testid="executive-topbar">
+          {/* COMPACT EXECUTIVE TOPBAR (52px) */}
+          <header className="top-hud glass-panel" data-testid="executive-topbar">
         <div className="topbar-left">
           <button
             type="button"
@@ -1600,6 +1761,17 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         </div>
 
         <div className="topbar-right">
+          <button
+            type="button"
+            data-testid="topbar-fullpage-btn"
+            className="pill-btn primary desktop-only-pill"
+            style={{ whiteSpace: 'nowrap', background: 'linear-gradient(135deg, #059669, #0284c7)' }}
+            onClick={() => navigateToCountry(selectedGeoCode === 'WORLD' ? 'VN' : selectedGeoCode, 'overview')}
+            title="Chuyển sang Không gian Phân tích Toàn trang 1440px"
+          >
+            🧭 Toàn trang ↗
+          </button>
+
           <button
             type="button"
             data-testid="topbar-matrix-btn"
@@ -1944,6 +2116,8 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         onCorridorsChanged={reloadFlows}
         onOpenProductDock={() => setLeftDockOpen(true)}
         onExportReport={handleExportReport}
+        onOpenFullPage={handleOpenFullPageFromHud}
+        onOpenCountryDeepDive={(code) => navigateToCountry(code, 'overview')}
       />
 
       {/* BOTTOM TIMELINE + LIVE YEAR PRODUCT STRIP */}
@@ -1957,6 +2131,123 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         allProducts={allProducts}
         onSelectProduct={handleSelectProduct}
       />
+        </>
+      )}
+
+      {atlasRoute.mode === 'country' && (
+        <CountryDeepDivePage
+          selectedGeo={selectedGeo}
+          allNodes={allNodes}
+          year={year}
+          onYearChange={handleYearChange}
+          scenario={scenario}
+          onScenarioChange={setScenario}
+          activeSector={activeSector}
+          onSelectSector={handleSelectSector}
+          sectors={sectors}
+          subIndustries={subIndustries}
+          allProducts={allProducts}
+          regionDetail={regionDetail}
+          regionIndustries={regionIndustries}
+          regionLifecycle={regionLifecycle}
+          analysis={analysis}
+          forecast={forecast}
+          adminSummary={adminSummary}
+          activeAdminTarget={activeAdminTarget}
+          yearlyShiftData={yearlyShiftData}
+          yearlyShiftLoading={yearlyShiftLoading}
+          yearlyShiftError={yearlyShiftError}
+          initialTab={atlasRoute.tab || 'overview'}
+          onTabChange={(nextTab) => {
+            const code = selectedGeo?.code === 'WORLD' ? 'VN' : (selectedGeo?.code || 'VN');
+            const qs = nextTab && nextTab !== 'overview' ? `?tab=${encodeURIComponent(nextTab)}` : '';
+            pushAtlasUrl(`/country/${encodeURIComponent(code)}${qs}`, {
+              mode: 'country',
+              countryCode: code,
+              tab: nextTab
+            });
+          }}
+          onSelectGeo={(codeOrNode) => navigateToCountry(codeOrNode, atlasRoute.tab || 'overview')}
+          onBackToMap={navigateToMap}
+          onNavigateWorkspace={navigateToWorkspace}
+          onSelectProduct={(prod) => {
+            setSelectedProduct(prod);
+            navigateToWorkspace('products');
+          }}
+          onOpenMatrixModal={handleOpenMatrixModal}
+          onFocusAdminTarget={(target, opts) => {
+            handleFocusAdminTarget(target, opts);
+          }}
+          onClearAdminTarget={() => setActiveAdminTarget(null)}
+          onOpenYearlyShiftForTarget={(target) => {
+            handleFocusAdminTarget(target, { switchToYearly: false });
+          }}
+          onCorridorsChanged={reloadFlows}
+          onRecomputeForecast={handleRecomputeForecast}
+          busyAction={busyAction}
+          onExportReport={handleExportReport}
+          exportingType={exportingType}
+          hasPageExport={hasPageExport}
+        />
+      )}
+
+      {atlasRoute.mode === 'workspace' && (
+        <AnalyticsWorkspacePage
+          activePanel={atlasRoute.panel}
+          onSelectPanel={navigateToWorkspace}
+          selectedGeo={selectedGeo}
+          allNodes={allNodes}
+          year={year}
+          onYearChange={handleYearChange}
+          scenario={scenario}
+          onScenarioChange={setScenario}
+          activeSector={activeSector}
+          onSelectSector={handleSelectSector}
+          sectors={sectors}
+          subIndustries={subIndustries}
+          allProducts={allProducts}
+          selectedProduct={selectedProduct}
+          onSelectProduct={setSelectedProduct}
+          analysis={analysis}
+          forecast={forecast}
+          investmentAdvice={investmentAdvice}
+          transitions={transitions}
+          dossierResponse={dossierResponse}
+          knowledgeFilters={knowledgeFilters}
+          onKnowledgeFiltersChange={setKnowledgeFilters}
+          realtimeSnapshot={realtimeSnapshot}
+          signalRConnected={signalRConnected}
+          onRefreshRealtime={handleRefreshRealtime}
+          scannerLogs={scannerLogs}
+          scannerStatus={scannerStatus}
+          adminSummary={adminSummary}
+          activeAdminTarget={activeAdminTarget}
+          yearlyShiftData={yearlyShiftData}
+          yearlyShiftLoading={yearlyShiftLoading}
+          yearlyShiftError={yearlyShiftError}
+          onSelectGeo={(codeOrNode) => {
+            const code = typeof codeOrNode === 'string' ? codeOrNode : codeOrNode?.code;
+            if (code) setSelectedGeoCode(code.toUpperCase());
+          }}
+          onOpenCountryDeepDive={(code) => navigateToCountry(code, 'overview')}
+          onBackToMap={navigateToMap}
+          onOpenMatrixModal={handleOpenMatrixModal}
+          onFocusAdminTarget={(target, opts) => handleFocusAdminTarget(target, opts)}
+          onClearAdminTarget={() => setActiveAdminTarget(null)}
+          onOpenYearlyShiftForTarget={(target) => {
+            handleFocusAdminTarget(target, { switchToYearly: false });
+            navigateToWorkspace('yearly-shift');
+          }}
+          onCorridorsChanged={reloadFlows}
+          onSyncWorldBank={handleSyncWorldBank}
+          onRecomputeForecast={handleRecomputeForecast}
+          onReloadKnowledgePacks={handleReloadKnowledgePacks}
+          busyAction={busyAction}
+          onExportReport={handleExportReport}
+          exportingType={exportingType}
+          hasPageExport={hasPageExport}
+        />
+      )}
 
       <ApiMapModal
         isOpen={apiModalOpen}

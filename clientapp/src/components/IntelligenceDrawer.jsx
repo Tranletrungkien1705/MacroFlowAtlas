@@ -277,7 +277,9 @@ export default function IntelligenceDrawer({
   onOpenYearlyShiftForTarget,
   onCorridorsChanged,
   onOpenProductDock,
-  onExportReport
+  onExportReport,
+  onOpenFullPage,
+  onOpenCountryDeepDive
 }) {
   const [subFilterQuery, setSubFilterQuery] = useState('');
   const [subSectorFilter, setSubSectorFilter] = useState('ALL');
@@ -985,6 +987,27 @@ export default function IntelligenceDrawer({
               ▶
             </button>
           </div>
+        </div>
+
+        <div className="drawer-fullpage-cta" data-testid="drawer-fullpage-cta">
+          <button
+            type="button"
+            data-testid="drawer-expand-fullpage-btn"
+            className="pill-btn primary mf-hud-expand-btn"
+            onClick={() => onOpenFullPage?.(activeTab)}
+            title="Mở toàn trang phân tích 1440px (không còn bó hẹp 380px)"
+          >
+            <span>Mở toàn trang phân tích ↗</span>
+          </button>
+          <button
+            type="button"
+            data-testid="drawer-country-deepdive-btn"
+            className="pill-btn mf-hud-country-btn"
+            onClick={() => onOpenCountryDeepDive?.(selectedGeo?.code === 'WORLD' ? 'VN' : (selectedGeo?.code || 'VN'))}
+            title="Mở trang Phân tích Quốc gia Toàn diện 6 tab"
+          >
+            🌍 Hồ sơ {selectedGeo?.code === 'WORLD' ? 'VN' : (selectedGeo?.code || 'VN')}
+          </button>
         </div>
 
         <div className="drawer-tabs-dense">
