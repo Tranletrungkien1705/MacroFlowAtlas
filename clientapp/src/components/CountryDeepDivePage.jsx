@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { downloadMacroTableExport } from '../api';
-import {
-  VinaAppSwitcherButton,
-  VinaLanguageSwitcher,
-  VinaNotifBell,
-  useVinaPageExport
-} from '../vinacore-ui';
+import { useVinaPageExport } from '../vinacore-ui';
 import { formatDisplayYear } from './TimelineScrubber';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
@@ -336,10 +331,6 @@ export default function CountryDeepDivePage({
                 </button>
               </div>
             )}
-
-            <VinaAppSwitcherButton />
-            <VinaNotifBell />
-            <VinaLanguageSwitcher />
           </div>
         </div>
       </header>

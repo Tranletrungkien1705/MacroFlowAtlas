@@ -54,7 +54,6 @@ import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
 import './vinacore-ui/styles/vinacore-responsive.css';
 import {
-  VinaAppSwitcherButton,
   VinaCopilotDrawer,
   VinaLanguageSwitcher,
   VinaNotifBell,
@@ -62,6 +61,7 @@ import {
   VinaRowDetailHost,
   useVinaPageExportContext
 } from './vinacore-ui';
+import { VinaSkyTopbar } from './vinacore-ui/components/VinaSkyTopbar.jsx';
 
 function resolveLevelFromZoom(zoom) {
   if (zoom >= 12) return 4;
@@ -234,46 +234,58 @@ function buildWorkspacePath(panel) {
   return `/workspace/${normalized}`;
 }
 
-const NAV_GROUPS = [
+const SKY_NAV_GROUPS = [
+  {
+    id: 'map',
+    label: 'Bản đồ',
+    direct: true,
+    items: [
+      { id: 'map-home', label: 'Bản đồ Trực quan (Map HUD)', action: 'map-home' }
+    ]
+  },
   {
     id: 'g1',
-    title: 'Dữ liệu & Bản đồ',
+    label: 'Dữ liệu & Quốc gia',
     items: [
-      { key: 'map-home', label: '🌍 Bản đồ Trực quan (Map HUD)', action: 'map-home' },
-      { key: 'country-deepdive', label: '📊 Hồ sơ Quốc gia Toàn trang (1440px)', action: 'country-deepdive', primary: true },
-      { key: 'realtime', label: '⚡ Số liệu kinh tế & Tỷ giá trực tiếp', workspace: 'realtime' },
-      { key: 'admin-atlas', label: '🗺️ Bản đồ hành chính (xã/phường & 46 quốc gia)', workspace: 'admin-atlas' },
-      { key: 'dock', label: '📦 Danh mục 92 Sản phẩm', action: 'dock' },
-      { key: 'api', label: '🔑 Nguồn bản đồ miễn phí', action: 'api' }
+      { id: 'country-deepdive', label: 'Hồ sơ Quốc gia Toàn trang', action: 'country-deepdive' },
+      { id: 'realtime', label: 'Số liệu Kinh tế & Tỷ giá Live', workspace: 'realtime' },
+      { id: 'admin-atlas', label: 'Bản đồ Hành chính (Xã/Phường & 46 QG)', workspace: 'admin-atlas' },
+      { id: 'products', label: 'Danh mục 92 Sản phẩm & Chuỗi Giá trị', workspace: 'products' },
+      { id: 'dock', label: 'Mở Dock 92 Sản phẩm trên Bản đồ', action: 'dock' },
+      { id: 'api', label: 'Nguồn Bản đồ Miễn phí (API Free)', action: 'api' }
     ]
   },
   {
     id: 'g2',
-    title: 'Dòng tiền & Lãi suất',
+    label: 'Dòng tiền & Dự báo',
     items: [
-      { key: 'yearly-shift', label: '📈 Dự báo Dịch chuyển Cơ cấu 2026–2036', workspace: 'yearly-shift' },
-      { key: 'corridors', label: '🌐 Tuyến thương mại & Dòng vốn', workspace: 'corridors' },
-      { key: 'yield-policy', label: '🏦 Lợi suất trái phiếu & Lãi suất NHTW', workspace: 'yield-policy' },
-      { key: 'compare', label: '⚖️ So sánh Đa Quốc gia & Thời kỳ', workspace: 'compare' },
-      { key: 'screener', label: '🔎 Screener Cơ hội Đầu tư Toàn cầu', workspace: 'screener' }
+      { id: 'yearly-shift', label: 'Dự báo Dịch chuyển Cơ cấu 2026–2036', workspace: 'yearly-shift' },
+      { id: 'corridors', label: 'Tuyến Thương mại & Dòng vốn', workspace: 'corridors' },
+      { id: 'yield-policy', label: 'Lợi suất Trái phiếu & Lãi suất NHTW', workspace: 'yield-policy' },
+      { id: 'services', label: 'Sức khỏe Dịch vụ & Cố vấn Đầu tư', workspace: 'services' },
+      { id: 'forecast', label: 'Dự báo Kịch bản P10 / P50 / P90', workspace: 'forecast' },
+      { id: 'transitions', label: 'Chuyển đổi & Thay thế Ngành Lịch sử', workspace: 'transitions' }
     ]
   },
   {
     id: 'g3',
-    title: 'Thuế quan & Rủi ro',
+    label: 'Phân tích & Rủi ro',
     items: [
-      { key: 'geopolitics', label: '🏛️ Địa chính trị, Nguyên thủ & Niềm tin 2036', workspace: 'geopolitics' },
-      { key: 'shock-sim', label: '🛡️ Thuế quan, thuế carbon EU & Mô phỏng cú sốc', workspace: 'simulator' },
-      { key: 'watchlist', label: '🔔 Theo dõi cảnh báo & Giá nhập về kho', workspace: 'watchlist' },
-      { key: 'knowledge', label: '📚 Kho kiến thức kinh tế', workspace: 'knowledge' }
+      { id: 'compare', label: 'So sánh Đa Quốc gia & Thời kỳ', workspace: 'compare' },
+      { id: 'screener', label: 'Screener Cơ hội Đầu tư Toàn cầu', workspace: 'screener' },
+      { id: 'geopolitics', label: 'Địa chính trị, Nguyên thủ & Niềm tin 2036', workspace: 'geopolitics' },
+      { id: 'simulator', label: 'Thuế quan, CBAM EU & Mô phỏng Cú sốc', workspace: 'simulator' },
+      { id: 'watchlist', label: 'Watchlist & Cảnh báo Ngưỡng SLA', workspace: 'watchlist' },
+      { id: 'knowledge', label: 'Kho Tri thức Địa kinh tế Toàn văn', workspace: 'knowledge' },
+      { id: 'scanner', label: 'World Bank Auto-Scan & Luồng DB', workspace: 'scanner' }
     ]
   },
   {
     id: 'g4',
-    title: 'Quản lý & Tài khoản',
+    label: 'Quản trị',
     items: [
-      { key: 'matrix', label: '📊 Bảng chu kỳ 46 quốc gia', action: 'matrix', primary: true },
-      { key: 'privacy', label: '🛡️ Quyền riêng tư (NĐ 13/2023)', action: 'privacy' }
+      { id: 'matrix', label: 'Bảng Chu kỳ 46 Quốc gia', action: 'matrix' },
+      { id: 'privacy', label: 'Quyền riêng tư (NĐ 13/2023)', action: 'privacy' }
     ]
   }
 ];
@@ -550,21 +562,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     }
   };
 
-  const [openGroups, setOpenGroups] = useState({});
-
-  const navQueryNorm = navQuery.trim().toLowerCase();
-
-  // Lọc menu theo từ khóa; khi có từ khóa thì mở toàn bộ nhóm khớp
-  const visibleNavGroups = useMemo(() => {
-    if (!navQueryNorm) return NAV_GROUPS;
-    return NAV_GROUPS
-      .map((g) => ({ ...g, items: g.items.filter((it) => it.label.toLowerCase().includes(navQueryNorm)) }))
-      .filter((g) => g.items.length > 0);
-  }, [navQueryNorm]);
-
-  const toggleNavGroup = (id) => {
-    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  // SkyCS topbar active item key
+  const activeSkyKey = atlasRoute.mode === 'country'
+    ? 'country-deepdive'
+    : atlasRoute.mode === 'workspace'
+      ? atlasRoute.panel
+      : 'map-home';
 
   const handleSsoLogout = async () => {
     try {
@@ -1636,371 +1639,244 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const isMapMode = atlasRoute.mode === 'map';
 
   return (
-    <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'} ${isMapMode ? 'mode-map' : 'mode-fullpage'}`}>
-      <div
-        ref={mapContainerRef}
-        data-testid="windy-map-container"
-        style={{ position: 'absolute', inset: 0, display: isMapMode ? 'block' : 'none' }}
+    <div className="vsky-shell mf-vsky-shell">
+      <VinaSkyTopbar
+        brandName="MacroFlow Atlas"
+        brandMark="MF"
+        showAppSwitcher={true}
+        onBrandClick={navigateToMap}
+        groups={SKY_NAV_GROUPS}
+        activeKey={activeSkyKey}
+        onNavigate={(it) => runNavItem(it)}
+        rightSlot={
+          <>
+            <button
+              type="button"
+              data-testid="topbar-matrix-btn"
+              className="mf-sky-btn primary"
+              onClick={handleOpenMatrixModal}
+              title="Mở Toàn cảnh Sankey & Ma trận Chu kỳ 46+ Quốc gia"
+            >
+              Ma trận 46 QG
+            </button>
+            <VinaNotifBell />
+            <VinaLanguageSwitcher />
+            {ssoSession?.authenticated ? (
+              <>
+                <span
+                  className="mf-sky-pill"
+                  title={`Đang đăng nhập MiniSSO (${ssoSession.email || ''})`}
+                >
+                  {ssoUserBadge}
+                </span>
+                <button
+                  type="button"
+                  data-testid="topbar-sso-logout-btn"
+                  className="mf-sky-btn"
+                  onClick={handleSsoLogout}
+                >
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <>
+                <a
+                  href={ssoLoginUrl}
+                  data-testid="topbar-sso-login-btn"
+                  className="mf-sky-btn primary"
+                >
+                  Đăng nhập MiniSSO
+                </a>
+                <a
+                  href={ssoRegisterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mf-sky-btn"
+                >
+                  Đăng ký
+                </a>
+              </>
+            )}
+          </>
+        }
       />
 
-      {isMapMode && (
-        <>
-          <WindyFlowCanvas
-            map={mapReady}
-            flows={flows}
-            year={year}
-            onYearChange={handleYearChange}
-            onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
-            onOpenGeopoliticsPanel={handleOpenGeopoliticsPanel}
-            activeSector={activeSector}
-            flowTypeFilter={flowTypeFilter}
-            onFlowTypeChange={setFlowTypeFilter}
-            selectedGeoCode={selectedGeoCode}
-            selectedProduct={selectedProduct}
-            allNodes={allNodes}
-            visibleMarkers={visibleMarkers}
-            lifecycleSummaryMap={lifecycleSummaryMap}
-            isDarkBasemap={resolvedBasemap.isDark}
-            leftSafePx={leftDockOpen ? 336 : 36}
-            rightSafePx={rightSafeInset}
-            leftDockOpen={leftDockOpen}
-            showCountryBadges={showCountryBadges}
-            onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
-            onSelectFlowBadge={handleSelectFlowBadge}
-            activeAdminTarget={activeAdminTarget}
+      <main className={`vsky-main is-flush ${isMapMode ? 'mf-map-stage' : 'mf-fullpage-stage'}`}>
+        <div className={`atlas-shell ${resolvedBasemap.isDark ? 'theme-dark' : 'theme-light'} ${isMapMode ? 'mode-map' : 'mode-fullpage'}`}>
+          <div
+            ref={mapContainerRef}
+            data-testid="windy-map-container"
+            style={{ position: 'absolute', inset: 0, display: isMapMode ? 'block' : 'none' }}
           />
 
-          {/* COMPACT EXECUTIVE TOPBAR (52px) */}
-          <header className="top-hud glass-panel" data-testid="executive-topbar">
-        <div className="topbar-left">
-          <button
-            type="button"
-            className="mobile-hud-menu-btn"
-            data-testid="mobile-menu-btn"
-            aria-label="Mở menu quy trình 4 tầng"
-            aria-expanded={mobileMenuOpen}
-            title="Mở Menu Quy trình 4 Tầng"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-          >
-            ☰
-          </button>
-          <VinaAppSwitcherButton />
-          <div className="brand-logo">MF</div>
-          <div className="brand-text">
-            <div className="brand-title">MacroFlow Atlas</div>
-            <div className="brand-kpis">
-              <span className="kpi-pill" data-testid="kpi-countries-count">{countryCount} Quốc gia</span>
-              <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 92} SP</span>
-              <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
-              <button
-                type="button"
-                data-testid="topbar-realtime-badge"
-                className={`realtime-pill ${signalRConnected ? 'live' : 'polling'}`}
-                title="Mở bảng Realtime Live Telemetry (SignalR 60s)"
-                onClick={() => {
-                  setActiveTab('realtime');
-                  setDrawerOpen(true);
-                }}
-              >
-                <span className="realtime-dot" />
-                <span>{signalRConnected ? 'REALTIME' : 'LIVE'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="topbar-realtime-refresh-btn"
-                className="kpi-pill"
-                style={{ cursor: 'pointer', color: '#38bdf8', borderColor: 'rgba(56,189,248,0.4)' }}
-                disabled={busyAction === 'realtime'}
-                onClick={handleRefreshRealtime}
-                title="Làm mới tỷ giá & tin kinh tế Live ngay"
-              >
-                {busyAction === 'realtime' ? '⟳...' : '⟳ Live'}
-              </button>
-            </div>
-          </div>
-
-          <nav className="breadcrumb-pill" data-testid="geo-breadcrumb">
-            <button
-              type="button"
-              data-testid="crumb-WORLD"
-              className={`crumb-btn ${selectedGeoCode === 'WORLD' ? 'active' : ''}`}
-              onClick={() => handleSelectGeo('WORLD')}
-            >
-              🌍 Toàn cầu
-            </button>
-            {filteredBreadcrumb.map((node) => (
-              <span key={node.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ color: '#64748b', fontSize: 11 }}>›</span>
-                <button
-                  type="button"
-                  data-testid={`crumb-${node.code}`}
-                  className={`crumb-btn ${node.code === selectedGeoCode ? 'active' : ''}`}
-                  onClick={() => handleSelectGeo(node)}
-                >
-                  {node.name}
-                </button>
-              </span>
-            ))}
-            {childNodes.length > 0 && (
-              <select
-                data-testid="drilldown-child-select"
-                className="atlas-select"
-                style={{ width: 122, minWidth: 108, flexShrink: 0, padding: '3px 6px', fontSize: 11 }}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) handleSelectGeo(e.target.value);
-                }}
-              >
-                <option value="">↳ Cấp con ({childNodes.length})</option>
-                {childNodes.map((ch) => (
-                  <option key={ch.code} value={ch.code}>{ch.name}</option>
-                ))}
-              </select>
-            )}
-          </nav>
-        </div>
-
-        <div className="topbar-right">
-          <button
-            type="button"
-            data-testid="topbar-fullpage-btn"
-            className="pill-btn primary desktop-only-pill"
-            style={{ whiteSpace: 'nowrap', background: 'linear-gradient(135deg, #059669, #0284c7)' }}
-            onClick={() => navigateToCountry(selectedGeoCode === 'WORLD' ? 'VN' : selectedGeoCode, 'overview')}
-            title="Chuyển sang Không gian Phân tích Toàn trang 1440px"
-          >
-            🧭 Toàn trang ↗
-          </button>
-
-          <button
-            type="button"
-            data-testid="topbar-matrix-btn"
-            className="pill-btn primary desktop-only-pill"
-            style={{ whiteSpace: 'nowrap' }}
-            onClick={handleOpenMatrixModal}
-            title="Mở Toàn cảnh Sankey & Ma trận Chu kỳ 46+ Quốc gia"
-          >
-            📊 Ma trận 46 QG
-          </button>
-
-          <div className="basemap-switcher" data-testid="basemap-switcher">
-            {availableBasemaps.map((bm) => (
-              <button
-                key={bm.id}
-                type="button"
-                data-testid={`basemap-btn-${bm.id}`}
-                className={`basemap-btn ${effectiveBasemapId === bm.id ? 'active' : ''}`}
-                title={bm.label}
-                onClick={() => setBasemapId(bm.id)}
-              >
-                {bm.shortLabel}
-              </button>
-            ))}
-            <button
-              type="button"
-              data-testid="basemap-btn-custom"
-              className={`basemap-btn ${effectiveBasemapId === 'custom' ? 'active' : ''}`}
-              onClick={() => setApiModalOpen(true)}
-            >
-              🔑 API Free
-            </button>
-          </div>
-
-          <button
-            type="button"
-            data-testid="topbar-privacy-consent-btn"
-            className="pill-btn desktop-only-pill"
-            style={{
-              padding: '5px 8px',
-              fontSize: 10.5,
-              whiteSpace: 'nowrap'
-            }}
-            onClick={() => setPrivacyModalOpen(true)}
-            title="Quản lý Đồng thuận Dữ liệu Cá nhân NĐ 13/2023/NĐ-CP"
-          >
-            🛡️ NĐ 13
-          </button>
-
-          <VinaNotifBell />
-          <VinaLanguageSwitcher />
-
-          {ssoSession?.authenticated ? (
+          {isMapMode && (
             <>
-              <span
-                className="pill-btn desktop-only-pill topbar-user-badge"
-                style={{
-                  padding: '5px 9px',
-                  fontSize: 10.5,
-                  whiteSpace: 'nowrap'
-                }}
-                title={`Đang đăng nhập MiniSSO (${ssoSession.email || ''})`}
-              >
-                {ssoUserBadge}
-              </span>
-              <button
-                type="button"
-                data-testid="topbar-sso-logout-btn"
-                className="pill-btn desktop-only-pill"
-                style={{ padding: '5px 8px', fontSize: 10.5, whiteSpace: 'nowrap' }}
-                onClick={handleSsoLogout}
-              >
-                Đăng xuất
-              </button>
-            </>
-          ) : (
-            <>
-              <a
-                href={ssoLoginUrl}
-                data-testid="topbar-sso-login-btn"
-                className="pill-btn primary desktop-only-pill"
-                style={{ padding: '5px 9px', fontSize: 10.5, whiteSpace: 'nowrap' }}
-              >
-                Đăng nhập MiniSSO
-              </a>
-              <a
-                href={ssoRegisterUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pill-btn desktop-only-pill"
-                style={{ padding: '5px 8px', fontSize: 10.5, whiteSpace: 'nowrap' }}
-              >
-                Đăng ký
-              </a>
-            </>
-          )}
-        </div>
-      </header>
+              <WindyFlowCanvas
+                map={mapReady}
+                flows={flows}
+                year={year}
+                onYearChange={handleYearChange}
+                onOpenServiceShiftPanel={handleOpenServiceShiftPanel}
+                onOpenGeopoliticsPanel={handleOpenGeopoliticsPanel}
+                activeSector={activeSector}
+                flowTypeFilter={flowTypeFilter}
+                onFlowTypeChange={setFlowTypeFilter}
+                selectedGeoCode={selectedGeoCode}
+                selectedProduct={selectedProduct}
+                allNodes={allNodes}
+                visibleMarkers={visibleMarkers}
+                lifecycleSummaryMap={lifecycleSummaryMap}
+                isDarkBasemap={resolvedBasemap.isDark}
+                leftSafePx={leftDockOpen ? 336 : 36}
+                rightSafePx={rightSafeInset}
+                leftDockOpen={leftDockOpen}
+                showCountryBadges={showCountryBadges}
+                onToggleCountryBadges={() => setShowCountryBadges((v) => !v)}
+                onSelectFlowBadge={handleSelectFlowBadge}
+                activeAdminTarget={activeAdminTarget}
+              />
 
-      {hasPageExport && (
-        <div className="page-export-bar glass-panel" data-testid="page-export-bar">
-          {exportConfig?.onExportExcel && (
-            <button
-              type="button"
-              data-testid="page-export-xlsx-btn"
-              className="pill-btn"
-              disabled={!!exportingType}
-              onClick={() => handleExportReport('xlsx')}
-              title={`Xuất Excel (.xlsx) · ${exportConfig?.title || 'MacroFlow Atlas'}`}
-            >
-              {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-            </button>
-          )}
-          {exportConfig?.onExportPdf && (
-            <button
-              type="button"
-              data-testid="page-export-pdf-btn"
-              className="pill-btn"
-              disabled={!!exportingType}
-              onClick={() => handleExportReport('pdf')}
-              title={`In / Tải PDF · ${exportConfig?.title || 'MacroFlow Atlas'}`}
-            >
-              {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
-            </button>
-          )}
-        </div>
-      )}
+              {/* COMPACT MAP CONTEXT BAR (KPIs + Breadcrumb + Basemap Switcher) */}
+              <div className="top-hud glass-panel" data-testid="executive-topbar">
+                <div className="topbar-left">
+                  <div className="brand-kpis">
+                    <span className="kpi-pill" data-testid="kpi-countries-count">{countryCount} Quốc gia</span>
+                    <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 92} SP</span>
+                    <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
+                    <button
+                      type="button"
+                      data-testid="topbar-realtime-badge"
+                      className={`realtime-pill ${signalRConnected ? 'live' : 'polling'}`}
+                      title="Mở bảng Realtime Live Telemetry (SignalR 60s)"
+                      onClick={() => {
+                        setActiveTab('realtime');
+                        setDrawerOpen(true);
+                      }}
+                    >
+                      <span className="realtime-dot" />
+                      <span>{signalRConnected ? 'REALTIME' : 'LIVE'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="topbar-realtime-refresh-btn"
+                      className="kpi-pill"
+                      style={{ cursor: 'pointer', color: '#38bdf8', borderColor: 'rgba(56,189,248,0.4)' }}
+                      disabled={busyAction === 'realtime'}
+                      onClick={handleRefreshRealtime}
+                      title="Làm mới tỷ giá & tin kinh tế Live ngay"
+                    >
+                      {busyAction === 'realtime' ? '⟳...' : '⟳ Live'}
+                    </button>
+                  </div>
 
-      {mobileMenuOpen && (
-        <div
-          className="mobile-nav-backdrop"
-          data-testid="mobile-nav-backdrop"
-          onMouseDown={(e) => { mobileNavBackdropRef.current = e.target === e.currentTarget; }}
-          onClick={(e) => {
-            if (mobileNavBackdropRef.current && e.target === e.currentTarget) setMobileMenuOpen(false);
-            mobileNavBackdropRef.current = false;
-          }}
-        />
-      )}
-
-      <aside
-        className={`mobile-hud-drawer vc-enterprise-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
-        data-testid="mobile-hud-drawer"
-        aria-label="Điều hướng MacroFlow Atlas"
-      >
-        <div className="dock-header">
-          <div className="dock-title">
-            <span className="brand-logo" style={{ width: 28, height: 28, fontSize: 11.5 }}>MF</span>
-            <div>
-              <div className="vc-sb-brand-name">MacroFlow Atlas</div>
-              <div className="vc-sb-brand-sub">Dòng vốn · Vĩ mô · Địa chính trị</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="icon-close-btn"
-            aria-label="Đóng menu"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="mobile-hud-drawer-body">
-          <input
-            type="search"
-            className="atlas-input vc-sb-search"
-            data-testid="nav-search-input"
-            placeholder="Tìm menu..."
-            value={navQuery}
-            onChange={(e) => setNavQuery(e.target.value)}
-          />
-          {visibleNavGroups.map((group) => {
-            const isOpen = Boolean(navQueryNorm) || Boolean(openGroups[group.id]);
-            return (
-              <div key={group.id} className="nav-group">
-                <button
-                  type="button"
-                  className="nav-group-btn mobile-hud-section-title"
-                  aria-expanded={isOpen}
-                  data-testid={`nav-group-${group.id}`}
-                  onClick={() => toggleNavGroup(group.id)}
-                >
-                  <span>{group.title}</span>
-                  <span className="nav-group-chev" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-                </button>
-                {isOpen && (
-                  <div className="nav-group-items">
-                    {group.items.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        className={`pill-btn vc-sb-item ${item.primary ? 'primary' : ''} ${item.tab && activeTab === item.tab ? 'active' : ''}`}
-                        onClick={() => runNavItem(item)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                    {group.id === 'g4' && !navQueryNorm && (
-                      ssoSession?.authenticated ? (
+                  <nav className="breadcrumb-pill" data-testid="geo-breadcrumb">
+                    <button
+                      type="button"
+                      data-testid="crumb-WORLD"
+                      className={`crumb-btn ${selectedGeoCode === 'WORLD' ? 'active' : ''}`}
+                      onClick={() => handleSelectGeo('WORLD')}
+                    >
+                      🌍 Toàn cầu
+                    </button>
+                    {filteredBreadcrumb.map((node) => (
+                      <span key={node.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ color: '#64748b', fontSize: 11 }}>›</span>
                         <button
                           type="button"
-                          className="pill-btn vc-sb-item"
-                          onClick={() => {
-                            setMobileMenuOpen(false);
-                            handleSsoLogout();
-                          }}
+                          data-testid={`crumb-${node.code}`}
+                          className={`crumb-btn ${node.code === selectedGeoCode ? 'active' : ''}`}
+                          onClick={() => handleSelectGeo(node)}
                         >
-                          🔓 Đăng xuất ({ssoUserBadge})
+                          {node.name}
                         </button>
-                      ) : (
-                        <a
-                          href={ssoLoginUrl}
-                          className="pill-btn primary vc-sb-item"
-                          onClick={() => setMobileMenuOpen(false)}
-                        >
-                          🔐 Đăng nhập MiniSSO
-                        </a>
-                      )
+                      </span>
+                    ))}
+                    {childNodes.length > 0 && (
+                      <select
+                        data-testid="drilldown-child-select"
+                        className="atlas-select"
+                        style={{ width: 122, minWidth: 108, flexShrink: 0, padding: '3px 6px', fontSize: 11 }}
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) handleSelectGeo(e.target.value);
+                        }}
+                      >
+                        <option value="">↳ Cấp con ({childNodes.length})</option>
+                        {childNodes.map((ch) => (
+                          <option key={ch.code} value={ch.code}>{ch.name}</option>
+                        ))}
+                      </select>
                     )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </aside>
+                  </nav>
+                </div>
 
-      {/* LIVE REALTIME WORLD ECONOMY TICKER STRIP (26px) */}
+                <div className="topbar-right">
+                  <button
+                    type="button"
+                    data-testid="topbar-fullpage-btn"
+                    className="pill-btn primary desktop-only-pill"
+                    style={{ whiteSpace: 'nowrap', background: 'linear-gradient(135deg, #059669, #0284c7)' }}
+                    onClick={() => navigateToCountry(selectedGeoCode === 'WORLD' ? 'VN' : selectedGeoCode, 'overview')}
+                    title="Chuyển sang Không gian Phân tích Toàn trang"
+                  >
+                    🧭 Toàn trang ↗
+                  </button>
+
+                  <div className="basemap-switcher" data-testid="basemap-switcher">
+                    {availableBasemaps.map((bm) => (
+                      <button
+                        key={bm.id}
+                        type="button"
+                        data-testid={`basemap-btn-${bm.id}`}
+                        className={`basemap-btn ${effectiveBasemapId === bm.id ? 'active' : ''}`}
+                        title={bm.label}
+                        onClick={() => setBasemapId(bm.id)}
+                      >
+                        {bm.shortLabel}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      data-testid="basemap-btn-custom"
+                      className={`basemap-btn ${effectiveBasemapId === 'custom' ? 'active' : ''}`}
+                      onClick={() => setApiModalOpen(true)}
+                    >
+                      🔑 API Free
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {hasPageExport && (
+                <div className="page-export-bar glass-panel" data-testid="page-export-bar">
+                  {exportConfig?.onExportExcel && (
+                    <button
+                      type="button"
+                      data-testid="page-export-xlsx-btn"
+                      className="pill-btn"
+                      disabled={!!exportingType}
+                      onClick={() => handleExportReport('xlsx')}
+                      title={`Xuất Excel (.xlsx) · ${exportConfig?.title || 'MacroFlow Atlas'}`}
+                    >
+                      {exportingType === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                    </button>
+                  )}
+                  {exportConfig?.onExportPdf && (
+                    <button
+                      type="button"
+                      data-testid="page-export-pdf-btn"
+                      className="pill-btn"
+                      disabled={!!exportingType}
+                      onClick={() => handleExportReport('pdf')}
+                      title={`In / Tải PDF · ${exportConfig?.title || 'MacroFlow Atlas'}`}
+                    >
+                      {exportingType === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* LIVE REALTIME WORLD ECONOMY TICKER STRIP (26px) */}
       <div
         className="live-ticker-bar glass-panel"
         data-testid="live-realtime-ticker"
@@ -2293,7 +2169,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
           data-testid="atlas-toast"
           className="glass-panel"
           style={{
-            position: 'absolute',
+            position: 'fixed',
             top: 66,
             left: '50%',
             transform: 'translateX(-50%)',
@@ -2309,6 +2185,8 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
           {toastMsg}
         </div>
       )}
+        </div>
+      </main>
     </div>
   );
 }
@@ -2319,11 +2197,7 @@ export default function App() {
       <VinaRowDetailHost />
       <SsoGate>
         {(session, setSession) => (
-          <div style={{ display: 'flex', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-            <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
-              <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
-            </div>
-          </div>
+          <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
         )}
       </SsoGate>
     </VinaPageExportProvider>

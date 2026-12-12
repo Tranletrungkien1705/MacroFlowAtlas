@@ -5,12 +5,7 @@ import {
   fetchSectorMetrics,
   fetchServiceAnalysis
 } from '../api';
-import {
-  VinaAppSwitcherButton,
-  VinaLanguageSwitcher,
-  VinaNotifBell,
-  useVinaPageExport
-} from '../vinacore-ui';
+import { useVinaPageExport } from '../vinacore-ui';
 import { formatDisplayYear } from './TimelineScrubber';
 import { getVerdictStyle } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
@@ -401,34 +396,12 @@ export default function AnalyticsWorkspacePage({
                 </button>
               </div>
             )}
-
-            <VinaAppSwitcherButton />
-            <VinaNotifBell />
-            <VinaLanguageSwitcher />
           </div>
         </div>
       </header>
 
-      {/* BODY: COMPACT WORKSPACE NAV RAIL + FULL-WIDTH 1440PX CONTENT */}
+      {/* BODY: FULL-WIDTH 100% CONTENT (Navigation via VinaSkyTopbar) */}
       <div className="mf-ws-layout">
-        <aside className="mf-ws-rail" aria-label="Danh mục Không gian Phân tích" data-testid="workspace-nav-rail">
-          <div className="mf-ws-rail-title">Không gian Phân tích (1440px)</div>
-          <div className="mf-ws-rail-list">
-            {WORKSPACE_CATALOG.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`ws-nav-${item.id}`}
-                className={`mf-ws-nav-item ${normalizedPanel === item.id ? 'active' : ''}`}
-                onClick={() => onSelectPanel?.(item.id)}
-              >
-                <span className="mf-ws-nav-ico">{item.icon}</span>
-                <span className="mf-ws-nav-lbl">{item.shortLabel}</span>
-              </button>
-            ))}
-          </div>
-        </aside>
-
         <main className="mf-ws-main">
           <div className="mf-ws-page-head">
             <div>
