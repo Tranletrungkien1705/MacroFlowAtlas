@@ -88,6 +88,7 @@ public static class DbUtil
     {
         await db.Database.EnsureCreatedAsync();
 
+        await VinaCore.Data.VinaEfSchemaHealer.EnsureSchemaAsync(db);
         // Nếu đang dùng SQLite, thực thi lệnh bổ sung phòng hờ trường hợp DB cũ thiếu bảng/cột
         if (db.Database.IsSqlite())
         {
