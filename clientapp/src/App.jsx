@@ -250,18 +250,48 @@ function SsoGate({ children }) {
 
   const startSsoLogin = () => {
     window.location.assign(
-      `${session?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`
+      `${session?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`
     );
   };
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1';
+        } catch {
+          return false;
+        }
+      })()
+  );
+
   useEffect(() => {
-    if (checked && !authenticated && !ssoError) {
-      startSsoLogin();
+    if (authenticated) {
+      try {
+        sessionStorage.removeItem('vc_sso_retried');
+      } catch {}
+      return;
     }
+    if (!checked) return;
+    if (!ssoError) {
+      startSsoLogin();
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try {
+            sessionStorage.setItem('vc_sso_retried', '1');
+          } catch {}
+          startSsoLogin();
+        }, 1200);
+        return () => clearTimeout(t);
+      }
+    } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checked, authenticated, ssoError]);
 
-  if (!checked || (!authenticated && !ssoError)) {
+  if (!checked || (!authenticated && (!ssoError || ssoRetrying))) {
     return (
       <div
         data-testid="sso-splash"
@@ -313,16 +343,8 @@ function SsoGate({ children }) {
             Đăng nhập MiniSSO không hoàn tất ({ssoError}).
           </div>
           <button type="button" className="pill-btn primary" style={{ padding: '10px 14px', fontSize: 13 }} onClick={startSsoLogin}>
-            Đăng nhập tập trung qua MiniSSO
+            Đăng nhập qua MiniSSO
           </button>
-          <a
-            href="https://minisso-pw2f.onrender.com/register"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: '#38bdf8', fontSize: 12.5 }}
-          >
-            Đăng ký tài khoản mới
-          </a>
         </div>
       </div>
     );
@@ -484,7 +506,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   };
 
   const ssoAuthority = ssoSession?.ssoAuthority || 'https://minisso-pw2f.onrender.com';
-  const ssoLoginUrl = `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  const ssoLoginUrl = `${ssoSession?.ssoLoginUrl || '/api/auth/sso/login'}?returnTo=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`;
   const ssoRegisterUrl = ssoSession?.ssoRegisterUrl || `${ssoAuthority}/register`;
   const ssoUserBadge = ssoSession?.authenticated
     ? `[${ssoSession?.tenant || 'VinaCore'}] ${ssoSession?.name || ssoSession?.email || 'Tài khoản'}`
