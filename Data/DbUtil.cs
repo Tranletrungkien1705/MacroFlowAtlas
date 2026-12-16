@@ -47,7 +47,7 @@ public static class DbUtil
 
         if (IsPostgres(raw))
         {
-            return (true, raw);
+            return (true, EnforcePoolLimits(raw));
         }
 
         return (false, raw);
@@ -311,6 +311,26 @@ public static class DbUtil
     }
 
     /// <summary>
+    /// Áp đặt giới hạn pool chuẩn Neon PostgreSQL (Maximum Pool Size=5;Minimum Pool Size=0;Connection Idle Lifetime=60;Timeout=15;Keepalive=30).
+    /// </summary>
+    private static string EnforcePoolLimits(string connStr)
+    {
+        var csb = new Npgsql.NpgsqlConnectionStringBuilder(connStr);
+        ApplyPoolDefaults(csb);
+        return csb.ConnectionString;
+    }
+
+    private static void ApplyPoolDefaults(Npgsql.NpgsqlConnectionStringBuilder csb)
+    {
+        csb.Pooling = true;
+        csb.MaxPoolSize = 5;
+        csb.MinPoolSize = 0;
+        csb.ConnectionIdleLifetime = 60;
+        csb.Timeout = 15;
+        csb.KeepAlive = 30;
+    }
+
+    /// <summary>
     /// Chuyển đổi URI chuẩn postgres://user:pass@host:port/db?sslmode=require thành chuỗi kết nối Npgsql.
     /// </summary>
     private static string ConvertPostgresUriToNpgsql(string uriText)
@@ -330,6 +350,7 @@ public static class DbUtil
             Username = username,
             Password = password
         };
+        ApplyPoolDefaults(csb);
 
         if (uriText.Contains("sslmode=require", StringComparison.OrdinalIgnoreCase) ||
             uri.Host.Contains("neon.tech", StringComparison.OrdinalIgnoreCase))

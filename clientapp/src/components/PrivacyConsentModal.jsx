@@ -42,9 +42,7 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
         setTier2(Boolean(data.hasAcceptedTier2));
         if (!fullName && data.latestRecord.fullName) setFullName(data.latestRecord.fullName);
       }
-    } catch {
-      // Non-blocking lookup
-    }
+    } catch (err) { console.warn('[VinaCore]', err?.message || err); }
   }
 
   useEffect(() => {
@@ -84,9 +82,7 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
           IDENTITY_KEY,
           JSON.stringify({ email: saved.email, fullName: saved.fullName, role, tier1: true, tier2 })
         );
-      } catch {
-        // Ignore storage quota error
-      }
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
       await refreshStatus(saved.email);
       notify?.('Đã lưu đồng thuận dữ liệu cá nhân NĐ 13/2023/NĐ-CP.');
     } catch (err) {

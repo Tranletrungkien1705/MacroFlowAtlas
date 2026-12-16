@@ -5,6 +5,7 @@ using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Caching.Memory;
@@ -139,7 +140,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    // SEC-05 Global FallbackPolicy: giữ công khai dashboard đọc (GET/HEAD/OPTIONS), SPA, SignalR hub,
+    // /healthz và auth/consent/copilot; chặn HTTP 401 mọi API ghi/sửa/xóa (POST/PUT/PATCH/DELETE) chưa đăng nhập.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAssertion(ctx =>
+        {
+            if (ctx.User.Identity?.IsAuthenticated == true) return true;
+            var http = ctx.Resource as HttpContext
+                ?? (ctx.Resource as Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext)?.HttpContext;
+            if (http is null) return false;
+            var p = http.Request.Path;
+            if (!p.StartsWithSegments("/api")) return true;
+            if (p.StartsWithSegments("/api/auth")
+                || p.StartsWithSegments("/api/v1/auth")
+                || p.StartsWithSegments("/api/v1/consent")
+                || p.StartsWithSegments("/api/v1/copilot"))
+                return true;
+            return HttpMethods.IsGet(http.Request.Method)
+                || HttpMethods.IsHead(http.Request.Method)
+                || HttpMethods.IsOptions(http.Request.Method);
+        })
+        .Build();
+});
 
 builder.Services.AddHttpClient("WorldBank", client =>
 {
@@ -353,7 +377,7 @@ app.MapGet("/healthz", (DatabaseSeedState state) => Results.Ok(new
     seedError = state.LastError,
     timestampUtc = DateTime.UtcNow
 })).AllowAnonymous();
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
 

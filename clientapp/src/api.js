@@ -42,9 +42,7 @@ async function requestJson(url, options = {}) {
       try {
         const parsed = JSON.parse(text);
         if (parsed?.message) detail = parsed.message;
-      } catch {
-        // ignore non-JSON body
-      }
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
       throw new Error(`HTTP ${resp.status}: ${detail}`);
     }
     if (resp.status === 204) return null;

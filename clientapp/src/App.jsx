@@ -138,9 +138,7 @@ function readStorage(key, fallback) {
 function writeStorage(key, value) {
   try {
     window.localStorage.setItem(key, value);
-  } catch {
-    // Bỏ qua nếu trình duyệt chặn storage
-  }
+  } catch (err) { console.warn('[VinaCore]', err?.message || err); }
 }
 
 function escapeHtml(value) {
@@ -309,9 +307,7 @@ function SsoGate({ children }) {
         const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
         window.history.replaceState({}, '', nextUrl);
       }
-    } catch {
-      // ignore URL parsing error
-    }
+    } catch (err) { console.warn('[VinaCore]', err?.message || err); }
   }, []);
 
   useEffect(() => {
@@ -352,7 +348,7 @@ function SsoGate({ children }) {
     if (authenticated) {
       try {
         sessionStorage.removeItem('vc_sso_retried');
-      } catch {}
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
       return;
     }
     if (!checked) return;
@@ -365,12 +361,12 @@ function SsoGate({ children }) {
         const t = setTimeout(() => {
           try {
             sessionStorage.setItem('vc_sso_retried', '1');
-          } catch {}
+          } catch (err) { console.warn('[VinaCore]', err?.message || err); }
           startSsoLogin();
         }, 1200);
         return () => clearTimeout(t);
       }
-    } catch {}
+    } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checked, authenticated, ssoError]);
 
@@ -1525,9 +1521,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       if (window.location.pathname + window.location.search !== path) {
         window.history.pushState({}, '', path);
       }
-    } catch {
-      // ignore history errors in sandboxed frames
-    }
+    } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     setAtlasRoute(nextRoute);
   };
 
@@ -1536,7 +1530,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     setTimeout(() => {
       try {
         mapInstanceRef.current?.invalidateSize();
-      } catch {}
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     }, 60);
   };
 
@@ -1577,7 +1571,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         setTimeout(() => {
           try {
             mapInstanceRef.current?.invalidateSize();
-          } catch {}
+          } catch (err) { console.warn('[VinaCore]', err?.message || err); }
         }, 60);
       }
     };
