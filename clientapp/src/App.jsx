@@ -637,9 +637,16 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
 
     const syncMapMeta = () => {
       if (mapContainerRef.current) {
-        const c = map.getCenter();
-        mapContainerRef.current.setAttribute('data-center', `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`);
-        mapContainerRef.current.setAttribute('data-zoom', String(map.getZoom()));
+        try {
+          const c = map.getCenter();
+          if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+            mapContainerRef.current.setAttribute('data-center', `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`);
+          }
+          const z = map.getZoom();
+          if (Number.isFinite(z)) {
+            mapContainerRef.current.setAttribute('data-zoom', String(z));
+          }
+        } catch {}
       }
     };
     syncMapMeta();
@@ -663,6 +670,16 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       setMapReady(null);
     };
   }, []);
+
+  useEffect(() => {
+    const m = mapInstanceRef.current;
+    if (!m) return;
+    if (atlasRoute.mode !== 'map') {
+      try { m.stop(); } catch {}
+    } else {
+      try { m.invalidateSize({ animate: false }); } catch {}
+    }
+  }, [atlasRoute.mode]);
 
   // 1b. Tải cấu hình MapTiler HD từ máy chủ & cập nhật lớp bản đồ nền (không lộ khóa API)
   useEffect(() => {
@@ -1162,9 +1179,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       const view = resolveTargetView(resolvedCode === 'WORLD' ? { code: 'WORLD', level: -1 } : node);
       const safeCenter = toFiniteLatLng(view?.center?.[0], view?.center?.[1]);
       const safeZoom = Number.isFinite(Number(view?.zoom)) ? Number(view.zoom) : 2;
-      mapInstanceRef.current.flyTo(safeCenter, safeZoom, {
-        duration: 0.8
-      });
+      const m = mapInstanceRef.current;
+      const mSize = m.getSize();
+      try {
+        m.stop();
+        if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, safeZoom, { animate: false });
+      } catch {}
     }
   };
 
@@ -1190,9 +1210,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     if (mapInstanceRef.current && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
       const safeCenter = toFiniteLatLng(lat, lng);
       const targetZoom = target.level === 4 ? 11 : target.level === 3 ? 9 : 6.5;
-      mapInstanceRef.current.flyTo(safeCenter, targetZoom, {
-        duration: 0.85
-      });
+      const m = mapInstanceRef.current;
+      const mSize = m.getSize();
+      try {
+        m.stop();
+        if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, targetZoom, { animate: false });
+      } catch {}
     }
   };
 
@@ -1221,9 +1244,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         const view = resolveTargetView(matchNode);
         const safeCenter = toFiniteLatLng(view?.center?.[0], view?.center?.[1]);
         const safeZoom = Number.isFinite(Number(view?.zoom)) ? Math.max(4, Number(view.zoom)) : 4;
-        mapInstanceRef.current.flyTo(safeCenter, safeZoom, {
-          duration: 0.8
-        });
+        const m = mapInstanceRef.current;
+        const mSize = m.getSize();
+        try {
+          m.stop();
+          if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, safeZoom, { animate: false });
+        } catch {}
       }
     }
   };
@@ -1264,6 +1290,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     const renderMarkers = () => {
       layer.clearLayers();
       const mapSize = map.getSize();
+      if (!mapSize || mapSize.x <= 0 || mapSize.y <= 0) return;
       const safeRightX = Math.max(220, mapSize.x - rightSafeInset);
       const safeLeftX = leftDockOpen ? 324 : 20;
       const curZoom = map.getZoom();

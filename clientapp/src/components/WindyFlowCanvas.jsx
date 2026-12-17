@@ -556,8 +556,12 @@ export default function WindyFlowCanvas({
       return;
     }
     const size = map.getSize();
-    const width = size.x;
-    const height = size.y;
+    const width = size?.x || 0;
+    const height = size?.y || 0;
+    if (width <= 0 || height <= 0) {
+      setCorridorBadges([]);
+      return;
+    }
     const currentFlows = displayFlowsRef.current || [];
     const sel = (selectedGeoRef.current || 'WORLD').toUpperCase();
     const isFocusCountry = sel !== 'WORLD' && !sel.startsWith('REG-');
@@ -792,6 +796,7 @@ export default function WindyFlowCanvas({
     // Xây dựng trường vector 2D (48x30) nội suy từ tất cả hành lang đang hiển thị
     const rebuildVectorField = () => {
       const size = map.getSize();
+      if (!size || size.x <= 0 || size.y <= 0) return;
       const width = Math.max(1, size.x);
       const height = Math.max(1, size.y);
       const currentFlows = displayFlowsRef.current || [];
@@ -952,8 +957,9 @@ export default function WindyFlowCanvas({
     // Heatmap IDW liên tục phong cách Windy Thermal (navy -> sapphire -> emerald -> amber -> coral)
     const drawHeatmap = () => {
       const size = map.getSize();
-      const width = size.x;
-      const height = size.y;
+      const width = size?.x || 0;
+      const height = size?.y || 0;
+      if (width <= 0 || height <= 0) return;
       hCtx.clearRect(0, 0, width, height);
 
       if (!showHeatmapRef.current || !ohCtx) return;
@@ -1135,8 +1141,13 @@ export default function WindyFlowCanvas({
         const node = nodes[i];
         const isSel = node.code?.toUpperCase() === activeGeo;
         if (!isSel) continue;
+        const nLat = node.lat !== null && node.lat !== undefined && node.lat !== '' ? Number(node.lat) : NaN;
+        const nLng = node.lng !== null && node.lng !== undefined && node.lng !== '' ? Number(node.lng) : NaN;
+        if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) continue;
 
-        const pt = map.latLngToContainerPoint([node.lat, node.lng]);
+        let pt;
+        try { pt = map.latLngToContainerPoint([nLat, nLng]); } catch { continue; }
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
         if (pt.x < -50 || pt.x > width + 50 || pt.y < -50 || pt.y > height + 50) continue;
 
         const phase = (tick * 1.35) % 1;
@@ -1155,8 +1166,9 @@ export default function WindyFlowCanvas({
 
     const drawScene = () => {
       const size = map.getSize();
-      const width = size.x;
-      const height = size.y;
+      const width = size?.x || 0;
+      const height = size?.y || 0;
+      if (width <= 0 || height <= 0) return;
       ctx.clearRect(0, 0, width, height);
 
       drawGridFallback(width, height);
