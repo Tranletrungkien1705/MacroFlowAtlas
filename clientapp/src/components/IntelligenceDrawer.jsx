@@ -2164,6 +2164,7 @@ export default function IntelligenceDrawer({
                         value={leftGeo}
                         onChange={(e) => setLeftGeo(e.target.value)}
                       >
+                        {countryNodes.length === 0 && <option value="">-- Đang tải --</option>}
                         {countryNodes.map((n) => (
                           <option key={`ca-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
                         ))}
@@ -2178,6 +2179,7 @@ export default function IntelligenceDrawer({
                         value={rightGeo}
                         onChange={(e) => setRightGeo(e.target.value)}
                       >
+                        {countryNodes.length === 0 && <option value="">-- Đang tải --</option>}
                         {countryNodes.map((n) => (
                           <option key={`cb-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
                         ))}
@@ -2777,14 +2779,17 @@ export default function IntelligenceDrawer({
                 <form onSubmit={handleSubmitFlow} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                     <select className="atlas-select" data-testid="flow-src-select" value={flowForm.sourceGeoCode} onChange={(e) => setFlowForm({ ...flowForm, sourceGeoCode: e.target.value })}>
+                      {allNodes.length === 0 && <option value="">-- Đang tải nguồn --</option>}
                       {allNodes.map((n) => (<option key={`src-${n.code}`} value={n.code}>{n.name}</option>))}
                     </select>
                     <select className="atlas-select" data-testid="flow-tgt-select" value={flowForm.targetGeoCode} onChange={(e) => setFlowForm({ ...flowForm, targetGeoCode: e.target.value })}>
+                      {allNodes.length === 0 && <option value="">-- Đang tải đích --</option>}
                       {allNodes.map((n) => (<option key={`tgt-${n.code}`} value={n.code}>{n.name}</option>))}
                     </select>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
                     <select className="atlas-select" value={flowForm.sectorCode} onChange={(e) => setFlowForm({ ...flowForm, sectorCode: e.target.value })}>
+                      {sectors.length === 0 && <option value="">-- Ngành --</option>}
                       {sectors.map((s) => (<option key={s.code} value={s.code}>{s.code}</option>))}
                     </select>
                     <input className="atlas-input" type="number" min="1" max="100" value={flowForm.flowIntensity} onChange={(e) => setFlowForm({ ...flowForm, flowIntensity: e.target.value })} />

@@ -351,6 +351,7 @@ export default function AnalyticsWorkspacePage({
               }}
               aria-label="Chọn quốc gia"
             >
+              {quickJumpCountries.length === 0 && <option value="">-- Đang tải quốc gia --</option>}
               {quickJumpCountries.map((c) => (
                 <option key={`ws-geo-${c.code}`} value={c.code}>
                   {c.name} ({c.code})
@@ -543,6 +544,7 @@ export default function AnalyticsWorkspacePage({
                           Nền kinh tế A
                         </label>
                         <select className="atlas-select" value={leftGeo} onChange={(e) => setLeftGeo(e.target.value)}>
+                          {countryNodes.length === 0 && <option value="">-- Đang tải --</option>}
                           {countryNodes.map((n) => (
                             <option key={`fpa-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
                           ))}
@@ -553,6 +555,7 @@ export default function AnalyticsWorkspacePage({
                           Nền kinh tế B
                         </label>
                         <select className="atlas-select" value={rightGeo} onChange={(e) => setRightGeo(e.target.value)}>
+                          {countryNodes.length === 0 && <option value="">-- Đang tải --</option>}
                           {countryNodes.map((n) => (
                             <option key={`fpb-${n.code}`} value={n.code}>{n.name} ({n.code})</option>
                           ))}

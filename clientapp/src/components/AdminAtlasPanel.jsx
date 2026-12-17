@@ -530,6 +530,7 @@ export default function AdminAtlasPanel({
                 setSelectedWardCode('');
               }}
             >
+              {countryOptions.length === 0 && <option value="">-- Đang tải danh sách quốc gia --</option>}
               {countryOptions.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name} ({c.code})

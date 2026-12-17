@@ -99,6 +99,7 @@ export default function LifecycleMatrixModal({
               value={activeLifecycle?.geoCode || selectedGeoCode || 'WORLD'}
               onChange={(e) => onInspectGeoInModal && onInspectGeoInModal(e.target.value)}
             >
+              {(!summaries || summaries.length === 0) && <option value="">-- Chưa có dữ liệu quốc gia --</option>}
               {(summaries || []).map((s) => (
                 <option key={`mc-${s.geoCode}`} value={s.geoCode}>
                   {s.geoName} ({s.geoCode}) — {s.conversionRatePct}%

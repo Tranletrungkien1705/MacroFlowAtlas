@@ -255,6 +255,7 @@ export default function CountryDeepDivePage({
               }}
               aria-label="Chọn quốc gia phân tích"
             >
+              {quickJumpCountries.length === 0 && <option value="">-- Đang tải quốc gia --</option>}
               {quickJumpCountries.map((c) => (
                 <option key={`fp-geo-${c.code}`} value={c.code}>
                   {c.name} ({c.code})
