@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -56,6 +57,7 @@ public class ProductsController : ControllerBase
     }
 
     /// <summary>Tạo mới sản phẩm / hàng hóa kinh tế (Master CRUD).</summary>
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateProduct([FromBody] UpsertEconomicProductRequest request, CancellationToken ct = default)
     {
@@ -76,6 +78,7 @@ public class ProductsController : ControllerBase
     }
 
     /// <summary>Cập nhật sản phẩm / hàng hóa theo mã Code (Master CRUD).</summary>
+    [Authorize]
     [HttpPut("{code}")]
     public async Task<IActionResult> UpdateProduct(string code, [FromBody] UpsertEconomicProductRequest request, CancellationToken ct = default)
     {
@@ -93,6 +96,7 @@ public class ProductsController : ControllerBase
     }
 
     /// <summary>Xóa sản phẩm / hàng hóa theo mã Code (Master CRUD).</summary>
+    [Authorize]
     [HttpDelete("{code}")]
     public async Task<IActionResult> DeleteProduct(string code, CancellationToken ct = default)
     {

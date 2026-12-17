@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -26,6 +27,7 @@ public class ScenarioSimulatorController : ControllerBase
     }
 
     /// <summary>Chạy mô phỏng cú sốc vĩ mô thời gian thực lên 9 ngành và danh mục hàng hóa (không ghi đè DB).</summary>
+    [Authorize]
     [HttpPost("shock")]
     public async Task<IActionResult> RunShockSimulation([FromBody] MacroShockRequest request, CancellationToken ct = default)
     {

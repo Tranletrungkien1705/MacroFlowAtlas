@@ -1,6 +1,7 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -65,6 +66,7 @@ public class ForecastController : ControllerBase
     /// <summary>
     /// Tính toán lại toàn bộ dự báo 2027-2036 và lưu xuống cơ sở dữ liệu.
     /// </summary>
+    [Authorize]
     [HttpPost("recompute")]
     public async Task<IActionResult> Recompute(
         [FromBody] RecomputeForecastRequest? request,

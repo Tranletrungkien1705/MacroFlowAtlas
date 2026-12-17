@@ -1,4 +1,5 @@
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -22,6 +23,7 @@ public sealed class MonetaryPolicyController(MonetaryYieldService service) : Con
         return Ok(res);
     }
 
+    [Authorize]
     [HttpPost("simulate-shift")]
     public async Task<IActionResult> SimulateShift([FromBody] YieldShiftSimulationRequest request, CancellationToken ct = default)
     {

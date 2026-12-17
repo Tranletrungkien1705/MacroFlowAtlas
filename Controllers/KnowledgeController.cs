@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -44,6 +45,7 @@ public class KnowledgeController : ControllerBase
     }
 
     /// <summary>Quét và nạp lại toàn bộ các tệp *.json trong thư mục KnowledgeBase/ vào DB.</summary>
+    [Authorize]
     [HttpPost("reload-packs")]
     public async Task<IActionResult> ReloadPacks(CancellationToken ct = default)
     {
@@ -52,6 +54,7 @@ public class KnowledgeController : ControllerBase
     }
 
     /// <summary>Đọc hiểu toàn văn một báo cáo/bài viết kinh tế mới và tổng hợp cơ hội mới vào DB.</summary>
+    [Authorize]
     [HttpPost("analyze-text")]
     public async Task<IActionResult> AnalyzeFullText(
         [FromBody] FullTextComprehensionRequest request,

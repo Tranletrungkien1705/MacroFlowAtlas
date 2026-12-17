@@ -1,4 +1,5 @@
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -28,6 +29,7 @@ public class RealtimeController : ControllerBase
     }
 
     /// <summary>Kích hoạt làm mới dữ liệu trực tiếp ngay lập tức (có cooldown 15 giây) và phát qua SignalR.</summary>
+    [Authorize]
     [HttpPost("refresh")]
     public async Task<IActionResult> RefreshNow(CancellationToken ct)
     {

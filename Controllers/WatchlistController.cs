@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -38,6 +39,7 @@ public class WatchlistController : ControllerBase
         return Ok(paged);
     }
 
+    [Authorize]
     [HttpPost("rules")]
     public async Task<IActionResult> CreateRule([FromBody] UpsertWatchAlertRuleRequest request, CancellationToken ct = default)
     {
@@ -53,6 +55,7 @@ public class WatchlistController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("rules/{id:int}")]
     public async Task<IActionResult> UpdateRule(int id, [FromBody] UpsertWatchAlertRuleRequest request, CancellationToken ct = default)
     {
@@ -62,6 +65,7 @@ public class WatchlistController : ControllerBase
         return Ok(updated);
     }
 
+    [Authorize]
     [HttpPost("rules/{id:int}/toggle")]
     public async Task<IActionResult> ToggleRule(int id, CancellationToken ct = default)
     {
@@ -70,6 +74,7 @@ public class WatchlistController : ControllerBase
         return Ok(updated);
     }
 
+    [Authorize]
     [HttpDelete("rules/{id:int}")]
     public async Task<IActionResult> DeleteRule(int id, CancellationToken ct = default)
     {
@@ -78,6 +83,7 @@ public class WatchlistController : ControllerBase
         return NoContent();
     }
 
+    [Authorize]
     [HttpPost("evaluate")]
     public async Task<IActionResult> EvaluateAll(CancellationToken ct = default)
     {
@@ -95,6 +101,7 @@ public class WatchlistController : ControllerBase
         return Ok(paged);
     }
 
+    [Authorize]
     [HttpPost("alerts/{id:int}/ack")]
     public async Task<IActionResult> AcknowledgeAlert(int id, CancellationToken ct = default)
     {

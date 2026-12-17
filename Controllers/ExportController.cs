@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -91,8 +92,8 @@ public class ExportController(IMacroExportService exportService) : ControllerBas
     }
 
     /// <summary>Xuất Excel (.xlsx) đúng bảng dữ liệu của màn hình/tab đang mở.</summary>
+    [Authorize]
     [HttpPost("table.xlsx")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     public IActionResult ExportTableExcel([FromBody] MacroExportTableRequest req)
     {
         if (req.Columns is null || req.Columns.Count == 0)
@@ -103,8 +104,8 @@ public class ExportController(IMacroExportService exportService) : ControllerBas
     }
 
     /// <summary>Xuất báo cáo PDF (.pdf) đúng bảng dữ liệu của màn hình/tab đang mở.</summary>
+    [Authorize]
     [HttpPost("table.pdf")]
-    [Produces("application/pdf")]
     public IActionResult ExportTablePdf([FromBody] MacroExportTableRequest req)
     {
         if (req.Columns is null || req.Columns.Count == 0)

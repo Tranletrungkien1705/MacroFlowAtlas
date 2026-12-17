@@ -1,6 +1,7 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -90,6 +91,7 @@ public class FlowsController : ControllerBase
     }
 
     /// <summary>Thêm mới hoặc cập nhật hàng loạt luồng dòng chảy trực tiếp vào cơ sở dữ liệu server.</summary>
+    [Authorize]
     [HttpPost("batch")]
     public async Task<IActionResult> UpsertBatch(
         [FromBody] List<FlowEdgeUpsertRequest> requests,
@@ -150,6 +152,7 @@ public class FlowsController : ControllerBase
     }
 
     /// <summary>Tạo mới một hành lang dòng vốn (Master CRUD).</summary>
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateCorridor([FromBody] FlowEdgeUpsertRequest request, CancellationToken ct = default)
     {
@@ -162,6 +165,7 @@ public class FlowsController : ControllerBase
     }
 
     /// <summary>Cập nhật hành lang dòng vốn theo Id (Master CRUD).</summary>
+    [Authorize]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateCorridor(int id, [FromBody] FlowEdgeUpsertRequest request, CancellationToken ct = default)
     {
@@ -171,6 +175,7 @@ public class FlowsController : ControllerBase
     }
 
     /// <summary>Xóa hành lang dòng vốn theo Id (Master CRUD).</summary>
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteCorridor(int id, CancellationToken ct = default)
     {

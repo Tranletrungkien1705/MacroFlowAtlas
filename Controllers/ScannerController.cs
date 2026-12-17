@@ -1,5 +1,6 @@
 using MacroFlowAtlas.Interfaces;
 using MacroFlowAtlas.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MacroFlowAtlas.Controllers;
@@ -24,6 +25,7 @@ public class ScannerController : ControllerBase
     /// <summary>
     /// Kích hoạt đồng bộ dữ liệu thực tế từ World Bank Open Data API v2 (kèm fallback an toàn).
     /// </summary>
+    [Authorize]
     [HttpPost("sync")]
     public async Task<IActionResult> SyncWorldBank(
         [FromBody] ScannerSyncRequest? request,
@@ -43,6 +45,7 @@ public class ScannerController : ControllerBase
     /// <summary>
     /// Nạp trực tiếp dữ liệu chỉ số tri thức vĩ mô dạng JSON tùy chỉnh.
     /// </summary>
+    [Authorize]
     [HttpPost("ingest")]
     public async Task<IActionResult> IngestCustom(
         [FromBody] CustomKnowledgeIngestRequest request,

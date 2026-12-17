@@ -646,7 +646,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
           if (Number.isFinite(z)) {
             mapContainerRef.current.setAttribute('data-zoom', String(z));
           }
-        } catch {}
+        } catch (err) {
+          console.warn('[MacroFlowAtlas] syncMapMeta skipped:', err?.message || err);
+        }
       }
     };
     syncMapMeta();
@@ -675,9 +677,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     const m = mapInstanceRef.current;
     if (!m) return;
     if (atlasRoute.mode !== 'map') {
-      try { m.stop(); } catch {}
+      try { m.stop(); } catch (err) { console.warn('[MacroFlowAtlas] map stop skipped:', err?.message || err); }
     } else {
-      try { m.invalidateSize({ animate: false }); } catch {}
+      try { m.invalidateSize({ animate: false }); } catch (err) { console.warn('[MacroFlowAtlas] map invalidateSize skipped:', err?.message || err); }
     }
   }, [atlasRoute.mode]);
 
@@ -1184,7 +1186,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       try {
         m.stop();
         if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, safeZoom, { animate: false });
-      } catch {}
+      } catch (err) {
+        console.warn('[MacroFlowAtlas] handleSelectGeo setView skipped:', err?.message || err);
+        showToast('Không thể định vị bản đồ tới khu vực đã chọn.');
+      }
     }
   };
 
@@ -1215,7 +1220,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       try {
         m.stop();
         if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, targetZoom, { animate: false });
-      } catch {}
+      } catch (err) {
+        console.warn('[MacroFlowAtlas] handleFocusAdminTarget setView skipped:', err?.message || err);
+        showToast('Không thể định vị bản đồ tới địa bàn mục tiêu.');
+      }
     }
   };
 
@@ -1249,7 +1257,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         try {
           m.stop();
           if (mSize && mSize.x > 40 && mSize.y > 40) m.setView(safeCenter, safeZoom, { animate: false });
-        } catch {}
+        } catch (err) {
+          console.warn('[MacroFlowAtlas] handleSelectProduct setView skipped:', err?.message || err);
+          showToast('Không thể định vị bản đồ tới thị trường sản phẩm.');
+        }
       }
     }
   };
