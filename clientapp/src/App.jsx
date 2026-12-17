@@ -70,11 +70,21 @@ function resolveLevelFromZoom(zoom) {
   return 1;
 }
 
+const DEFAULT_LAT_LNG = [22.0, 22.0];
+
+function toFiniteLatLng(lat, lng, fallback = DEFAULT_LAT_LNG) {
+  const latOk = lat !== null && lat !== undefined && lat !== '';
+  const lngOk = lng !== null && lng !== undefined && lng !== '';
+  const nLat = latOk ? Number(lat) : NaN;
+  const nLng = lngOk ? Number(lng) : NaN;
+  return Number.isFinite(nLat) && Number.isFinite(nLng) ? [nLat, nLng] : fallback;
+}
+
 function resolveTargetView(node) {
-  if (!node) return { center: [22.0, 22.0], zoom: 1.5 };
+  if (!node) return { center: [...DEFAULT_LAT_LNG], zoom: 1.5 };
   const upper = (node.code || '').toUpperCase();
   if (upper === 'WORLD' || node.level < 0) {
-    return { center: [22.0, 22.0], zoom: 1.5 };
+    return { center: [...DEFAULT_LAT_LNG], zoom: 1.5 };
   }
   if (upper === 'RU') {
     // Khung nhìn Á-Âu để thấy rõ cả Nga + hành lang tới Trung Quốc, Ấn Độ, Thổ Nhĩ Kỳ, UAE, Châu Âu
@@ -89,19 +99,20 @@ function resolveTargetView(node) {
   if (upper === 'CN') {
     return { center: [26.0, 96.0], zoom: 2.5 };
   }
+  const center = toFiniteLatLng(node.lat, node.lng);
   switch (node.level) {
     case 0:
-      return { center: [node.lat, node.lng], zoom: 3 };
+      return { center, zoom: 3 };
     case 1:
-      return { center: [node.lat, node.lng], zoom: ['BR', 'CA', 'AU'].includes(upper) ? 3.5 : 4.5 };
+      return { center, zoom: ['BR', 'CA', 'AU'].includes(upper) ? 3.5 : 4.5 };
     case 2:
-      return { center: [node.lat, node.lng], zoom: 9 };
+      return { center, zoom: 9 };
     case 3:
-      return { center: [node.lat, node.lng], zoom: 12 };
+      return { center, zoom: 12 };
     case 4:
-      return { center: [node.lat, node.lng], zoom: 14 };
+      return { center, zoom: 14 };
     default:
-      return { center: [node.lat, node.lng], zoom: 4 };
+      return { center, zoom: 4 };
   }
 }
 
@@ -1149,7 +1160,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
 
     if (mapInstanceRef.current) {
       const view = resolveTargetView(resolvedCode === 'WORLD' ? { code: 'WORLD', level: -1 } : node);
-      mapInstanceRef.current.flyTo(view.center, view.zoom, {
+      const safeCenter = toFiniteLatLng(view?.center?.[0], view?.center?.[1]);
+      const safeZoom = Number.isFinite(Number(view?.zoom)) ? Number(view.zoom) : 2;
+      mapInstanceRef.current.flyTo(safeCenter, safeZoom, {
         duration: 0.8
       });
     }
@@ -1172,11 +1185,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       setDrawerOpen(true);
     }
 
-    const lat = Number(target.lat);
-    const lng = Number(target.lng);
+    const lat = target.lat !== null && target.lat !== undefined && target.lat !== '' ? Number(target.lat) : NaN;
+    const lng = target.lng !== null && target.lng !== undefined && target.lng !== '' ? Number(target.lng) : NaN;
     if (mapInstanceRef.current && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      const safeCenter = toFiniteLatLng(lat, lng);
       const targetZoom = target.level === 4 ? 11 : target.level === 3 ? 9 : 6.5;
-      mapInstanceRef.current.flyTo([lat, lng], targetZoom, {
+      mapInstanceRef.current.flyTo(safeCenter, targetZoom, {
         duration: 0.85
       });
     }
@@ -1205,7 +1219,9 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       if (matchNode && mapInstanceRef.current) {
         setSelectedGeoCode(matchNode.code);
         const view = resolveTargetView(matchNode);
-        mapInstanceRef.current.flyTo(view.center, Math.max(4, view.zoom), {
+        const safeCenter = toFiniteLatLng(view?.center?.[0], view?.center?.[1]);
+        const safeZoom = Number.isFinite(Number(view?.zoom)) ? Math.max(4, Number(view.zoom)) : 4;
+        mapInstanceRef.current.flyTo(safeCenter, safeZoom, {
           duration: 0.8
         });
       }
@@ -1265,7 +1281,8 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       const placedBoxes = [];
 
       ordered.forEach((node) => {
-        const pt = map.latLngToContainerPoint([node.lat, node.lng]);
+        const [safeLat, safeLng] = toFiniteLatLng(node?.lat, node?.lng);
+        const pt = map.latLngToContainerPoint([safeLat, safeLng]);
         if (pt.x > safeRightX + 18 || pt.x < safeLeftX - 18 || pt.y < 86 || pt.y > mapSize.y - 86) {
           return;
         }
@@ -1342,7 +1359,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
           });
         }
 
-        const marker = L.marker([node.lat, node.lng], { icon });
+        const marker = L.marker([safeLat, safeLng], { icon });
         if (!canPlaceWithBadge && overlapsPlain) {
           marker.bindTooltip(tooltipText, { direction: 'top', offset: [0, -6] });
         }
