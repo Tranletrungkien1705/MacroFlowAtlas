@@ -707,4 +707,15 @@ public class EconomicProduct
     /// <summary>Mô tả tổng quan ngắn gọn vai trò vĩ mô của sản phẩm.</summary>
     [Required, MaxLength(800)]
     public string SummaryVi { get; set; } = string.Empty;
+
+    /// <summary>Danh sách URL hoặc data:image SVG/PNG minh họa sản phẩm.</summary>
+    public string ImageUrls { get; set; } = string.Empty;
+
+    /// <summary>URL hoặc data:video/mp4 giới thiệu sản phẩm &amp; chuỗi giá trị.</summary>
+    [MaxLength(2000)]
+    public string VideoUrl { get; set; } = string.Empty;
+
+    /// <summary>URL tài liệu PDF đặc tả kỹ thuật / hồ sơ sản phẩm.</summary>
+    [MaxLength(2000)]
+    public string PdfSpecUrl { get; set; } = string.Empty;
 }

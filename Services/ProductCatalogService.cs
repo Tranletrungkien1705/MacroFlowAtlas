@@ -445,7 +445,10 @@ public class ProductCatalogService : IProductCatalogService
             ActionableOpportunityVi = req.ActionableOpportunityVi.Trim(),
             InvestmentVerdict = string.IsNullOrWhiteSpace(req.InvestmentVerdict) ? "TÍCH LŨY" : req.InvestmentVerdict.Trim().ToUpperInvariant(),
             EvidenceUrl = safeUrl,
-            SummaryVi = req.SummaryVi.Trim()
+            SummaryVi = req.SummaryVi.Trim(),
+            ImageUrls = SanitizeMediaField(req.ImageUrls),
+            VideoUrl = SanitizeMediaField(req.VideoUrl),
+            PdfSpecUrl = SanitizeMediaField(req.PdfSpecUrl)
         };
 
         _db.EconomicProducts.Add(entity);
@@ -480,6 +483,9 @@ public class ProductCatalogService : IProductCatalogService
         entity.InvestmentVerdict = string.IsNullOrWhiteSpace(req.InvestmentVerdict) ? entity.InvestmentVerdict : req.InvestmentVerdict.Trim().ToUpperInvariant();
         entity.EvidenceUrl = safeUrl;
         entity.SummaryVi = req.SummaryVi.Trim();
+        entity.ImageUrls = SanitizeMediaField(req.ImageUrls);
+        entity.VideoUrl = SanitizeMediaField(req.VideoUrl);
+        entity.PdfSpecUrl = SanitizeMediaField(req.PdfSpecUrl);
 
         await _db.SaveChangesAsync(ct);
         return entity;
@@ -511,5 +517,17 @@ public class ProductCatalogService : IProductCatalogService
             throw new ArgumentException("EvidenceUrl bắt buộc là URL https:// công khai hợp lệ.");
         }
         return trimmed.Length > 490 ? trimmed[..490] : trimmed;
+    }
+
+    private static string SanitizeMediaField(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var trimmed = raw.Trim();
+        if (trimmed.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Media URL không hợp lệ.");
+        }
+        return trimmed;
     }
 }

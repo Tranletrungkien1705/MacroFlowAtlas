@@ -11,6 +11,23 @@ const VERDICT_OPTIONS = [
   { value: 'SUY GIẢM', label: 'Suy giảm' }
 ];
 
+export const MEDIA_SPLIT_RX = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i;
+
+export function splitMediaUrls(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean);
+  return String(raw).split(MEDIA_SPLIT_RX).map((x) => x.trim()).filter(Boolean);
+}
+
+export function buildEconomicProductSvg(p) {
+  const accent = SECTOR_COLORS[p?.sectorCode] || '#38bdf8';
+  const code = String(p?.code || 'SP').replace(/[<>&"']/g, '').slice(0, 20);
+  const name = String(p?.nameVi || 'Sản phẩm Vĩ mô').replace(/[<>&"']/g, '').slice(0, 28);
+  const hs = String(p?.hsCode ? `HS ${p.hsCode}` : (p?.sectorCode || 'ATLAS')).replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140"><rect width="240" height="140" rx="12" fill="#0f172a" stroke="${accent}" stroke-width="2"/><rect x="14" y="14" width="44" height="44" rx="10" fill="${accent}" fill-opacity="0.18" stroke="${accent}"/><text x="36" y="41" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="${accent}">${String(p?.sectorCode || 'SP').slice(0, 3)}</text><text x="68" y="32" font-family="monospace" font-size="11" font-weight="700" fill="#e2e8f0">${code}</text><text x="68" y="50" font-family="sans-serif" font-size="10" fill="#94a3b8">${hs}</text><text x="14" y="88" font-family="sans-serif" font-size="12" font-weight="700" fill="#f8fafc">${name}</text><text x="14" y="116" font-family="sans-serif" font-size="10" fill="${accent}">$${p?.marketSizeUsdBn ?? 0}B · Biên ${p?.grossMarginPct ?? 0}%</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function getVerdictStyle(verdict) {
   switch (verdict) {
     case 'ĐẦU TƯ MẠNH':
@@ -91,8 +108,29 @@ export default function ProductDock({
       actionableOpportunityVi: 'Khai thác lợi thế RVC FTA & xuất khẩu trực tiếp biên cao.',
       investmentVerdict: 'TÍCH LŨY',
       evidenceUrl: 'https://www.worldbank.org/en/country/vietnam',
-      summaryVi: 'Sản phẩm chiến lược mới bổ sung vào chuỗi giá trị 2026–2036.'
+      summaryVi: 'Sản phẩm chiến lược mới bổ sung vào chuỗi giá trị 2026–2036.',
+      imageUrls: '',
+      videoUrl: '',
+      pdfSpecUrl: ''
     });
+  };
+
+  const handlePickedMediaFile = (field, file, append = false) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      setEditingProd((prev) => {
+        if (!prev) return prev;
+        if (append) {
+          const existing = (prev[field] || '').trim();
+          return { ...prev, [field]: existing ? `${existing}\n${dataUrl}` : dataUrl };
+        }
+        return { ...prev, [field]: dataUrl };
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSaveProduct = async (e) => {
@@ -353,6 +391,79 @@ export default function ProductDock({
                 onChange={(e) => setEditingProd({ ...editingProd, cagr2026To2036Pct: Number(e.target.value) })}
               />
             </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px dashed rgba(148,163,184,0.3)', paddingTop: 5 }}>
+              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <input
+                  className="atlas-input"
+                  style={{ fontSize: 10, padding: 4, flex: 1 }}
+                  placeholder="URL / data:image Ảnh SP (mỗi dòng 1 link)..."
+                  value={editingProd.imageUrls || ''}
+                  onChange={(e) => setEditingProd({ ...editingProd, imageUrls: e.target.value })}
+                />
+                <label className="crumb-btn" style={{ fontSize: 9.5, padding: '3px 6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  + Ảnh
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      handlePickedMediaFile('imageUrls', e.target.files?.[0], true);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <input
+                  className="atlas-input"
+                  style={{ fontSize: 10, padding: 4, flex: 1 }}
+                  placeholder="URL / data:video Video MP4/WebM..."
+                  value={editingProd.videoUrl || ''}
+                  onChange={(e) => setEditingProd({ ...editingProd, videoUrl: e.target.value })}
+                />
+                <label className="crumb-btn" style={{ fontSize: 9.5, padding: '3px 6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  + MP4
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      handlePickedMediaFile('videoUrl', e.target.files?.[0], false);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <input
+                  className="atlas-input"
+                  style={{ fontSize: 10, padding: 4, flex: 1 }}
+                  placeholder="URL / data:application/pdf Tài liệu PDF..."
+                  value={editingProd.pdfSpecUrl || ''}
+                  onChange={(e) => setEditingProd({ ...editingProd, pdfSpecUrl: e.target.value })}
+                />
+                <label className="crumb-btn" style={{ fontSize: 9.5, padding: '3px 6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  + PDF
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      handlePickedMediaFile('pdfSpecUrl', e.target.files?.[0], false);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              {editingProd.videoUrl && (
+                <video
+                  controls
+                  preload="metadata"
+                  src={editingProd.videoUrl}
+                  style={{ width: '100%', maxHeight: 110, borderRadius: 6, background: '#020617' }}
+                />
+              )}
+            </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 5 }}>
               <button type="button" className="crumb-btn" onClick={() => setEditingProd(null)}>Hủy</button>
               <button type="submit" disabled={saving} className="pill-btn primary" style={{ fontSize: 10.5, padding: '4px 9px' }}>
@@ -422,7 +533,43 @@ export default function ProductDock({
                   </div>
                 </div>
 
-                <div className="product-card-name">{p.nameVi}</div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+                  {(() => {
+                    const fallbackThumb = buildEconomicProductSvg(p);
+                    const imgs = splitMediaUrls(p.imageUrls);
+                    const thumbSrc = imgs[0] || fallbackThumb;
+                    return (
+                      <img
+                        src={thumbSrc}
+                        alt={p.nameVi}
+                        data-zoomable="1"
+                        data-zoom-title={`${p.nameVi} (${p.code})`}
+                        onClick={(e) => e.stopPropagation()}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== fallbackThumb) e.currentTarget.src = fallbackThumb;
+                        }}
+                        style={{
+                          width: 56,
+                          height: 36,
+                          objectFit: 'cover',
+                          borderRadius: 6,
+                          border: '1px solid rgba(148,163,184,0.35)',
+                          flexShrink: 0,
+                          background: '#0f172a'
+                        }}
+                      />
+                    );
+                  })()}
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="product-card-name" style={{ marginTop: 0 }}>{p.nameVi}</div>
+                    {(p.videoUrl || p.pdfSpecUrl) && (
+                      <div style={{ display: 'flex', gap: 6, marginTop: 2, fontSize: 9.5, color: '#38bdf8' }}>
+                        {p.videoUrl && <span>🎬 Video</span>}
+                        {p.pdfSpecUrl && <span>📄 PDF</span>}
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 <div className="product-kpi-row">
                   <span>

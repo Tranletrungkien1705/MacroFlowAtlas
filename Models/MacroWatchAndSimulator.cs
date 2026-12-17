@@ -145,6 +145,14 @@ public class UpsertEconomicProductRequest
 
     [Required, MaxLength(800)]
     public string SummaryVi { get; set; } = string.Empty;
+
+    public string ImageUrls { get; set; } = string.Empty;
+
+    [MaxLength(2000)]
+    public string VideoUrl { get; set; } = string.Empty;
+
+    [MaxLength(2000)]
+    public string PdfSpecUrl { get; set; } = string.Empty;
 }
 
 /// <summary>Phản hồi phân trang chuẩn 15 / 25 / 50 cho danh mục hành lang &amp; Watchlist.</summary>

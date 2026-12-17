@@ -27,9 +27,47 @@ public static class ProductCatalogSeeder
 
         if (toInsert.Count > 0)
         {
+            foreach (var item in toInsert)
+            {
+                if (string.IsNullOrWhiteSpace(item.ImageUrls))
+                    item.ImageUrls = BuildSvgDataUri(item);
+            }
             db.EconomicProducts.AddRange(toInsert);
             await db.SaveChangesAsync(ct);
         }
+
+        var missingImgs = await db.EconomicProducts
+            .Where(p => string.IsNullOrEmpty(p.ImageUrls))
+            .ToListAsync(ct);
+        if (missingImgs.Count > 0)
+        {
+            foreach (var item in missingImgs)
+            {
+                item.ImageUrls = BuildSvgDataUri(item);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private static string BuildSvgDataUri(EconomicProduct p)
+    {
+        var accent = p.SectorCode switch
+        {
+            "SCIENCE" => "#38bdf8",
+            "INDUSTRY" => "#f59e0b",
+            "ENERGY" => "#22c55e",
+            "AGRICULTURE" => "#84cc16",
+            "HEALTHCARE" => "#ec4899",
+            "ECONOMY" => "#a855f7",
+            "SERVICES" => "#06b6d4",
+            "CONSTRUCTION" => "#fb923c",
+            _ => "#38bdf8"
+        };
+        var code = System.Net.WebUtility.HtmlEncode(p.Code.Length > 20 ? p.Code[..20] : p.Code);
+        var title = System.Net.WebUtility.HtmlEncode(p.NameVi.Length > 28 ? p.NameVi[..28] : p.NameVi);
+        var hs = System.Net.WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(p.HsCode) ? p.SectorCode : $"HS {p.HsCode}");
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='240' height='140' viewBox='0 0 240 140'><rect width='240' height='140' rx='12' fill='#0f172a' stroke='{accent}' stroke-width='2'/><rect x='14' y='14' width='44' height='44' rx='10' fill='{accent}' fill-opacity='0.18' stroke='{accent}'/><text x='36' y='41' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='{accent}'>{(p.SectorCode.Length >= 3 ? p.SectorCode[..3] : p.SectorCode)}</text><text x='68' y='32' font-family='monospace' font-size='11' font-weight='700' fill='#e2e8f0'>{code}</text><text x='68' y='50' font-family='sans-serif' font-size='10' fill='#94a3b8'>{hs}</text><text x='14' y='88' font-family='sans-serif' font-size='12' font-weight='700' fill='#f8fafc'>{title}</text><text x='14' y='116' font-family='sans-serif' font-size='10' fill='{accent}'>${p.MarketSizeUsdBn:0.#}B · Biên {p.GrossMarginPct:0.#}% · CAGR {p.Cagr2026To2036Pct:+#.#;-#.#;0}%</text></svg>";
+        return "data:image/svg+xml;utf8," + Uri.EscapeDataString(svg);
     }
 
     /// <summary>

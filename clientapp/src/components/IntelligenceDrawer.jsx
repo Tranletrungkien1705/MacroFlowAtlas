@@ -7,7 +7,7 @@ import {
 } from '../api';
 import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui';
 import { formatDisplayYear, resolveEraTagForYear } from './TimelineScrubber';
-import { getVerdictStyle } from './ProductDock';
+import { buildEconomicProductSvg, getVerdictStyle, splitMediaUrls } from './ProductDock';
 import { SECTOR_COLORS } from './WindyFlowCanvas';
 import SankeyConversionChart from './SankeyConversionChart';
 import YearlyShiftPanel from './YearlyShiftPanel';
@@ -1061,6 +1061,10 @@ export default function IntelligenceDrawer({
                   count: allProducts.length || 92,
                   countLabel: 'SP',
                   status: 'ok',
+                  passLabel: 'Xem Hồ sơ Sản phẩm',
+                  passRoute: 'products',
+                  failLabel: 'Kiểm tra Rủi ro Hành lang',
+                  failRoute: 'watchlist',
                   action: () => {
                     onTabChange('corridors');
                     onOpenProductDock?.();
@@ -1086,6 +1090,10 @@ export default function IntelligenceDrawer({
                   role: 'Chiến lược',
                   countLabel: 'CBAM',
                   status: 'warn',
+                  passLabel: 'Đạt chuẩn CBAM → Hành lang',
+                  passRoute: 'corridors',
+                  failLabel: 'Vượt ngưỡng → Watchlist',
+                  failRoute: 'watchlist',
                   action: () => onTabChange('shock-sim')
                 },
                 {
@@ -1097,6 +1105,10 @@ export default function IntelligenceDrawer({
                   role: 'Chuỗi cung ứng',
                   countLabel: 'Watchlist',
                   status: 'ok',
+                  passLabel: 'Đạt ngưỡng → Auto-Scan BI',
+                  passRoute: 'scanner',
+                  failLabel: 'Bật Sốc Vĩ mô ứng phó',
+                  failRoute: 'shock-sim',
                   action: () => onTabChange('watchlist')
                 },
                 {
@@ -1114,7 +1126,14 @@ export default function IntelligenceDrawer({
                   }
                 }
               ]}
-              onSelectStep={(step) => step?.action?.()}
+              onSelectStep={(step) => {
+                if (!step) return;
+                if (step.route && DRAWER_TABS.some((d) => d.id === step.route)) {
+                  onTabChange(step.route);
+                  return;
+                }
+                step.action?.();
+              }}
             />
           </div>
           )}
@@ -1810,6 +1829,61 @@ export default function IntelligenceDrawer({
                   <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, marginBottom: 8 }}>
                     {activeProduct.nameEn} · <strong style={{ color: '#38bdf8' }}>HS {activeProduct.hsCode}</strong> · {activeProduct.eraTag}
                   </div>
+
+                  {(() => {
+                    const fallbackImg = buildEconomicProductSvg(activeProduct);
+                    const imgs = splitMediaUrls(activeProduct.imageUrls);
+                    const displayImgs = imgs.length > 0 ? imgs : [fallbackImg];
+                    const pdfHref = activeProduct.pdfSpecUrl || `/api/v1/export/executive-brief.pdf?geoCode=${encodeURIComponent(selectedGeo?.code === 'WORLD' ? 'VN' : (selectedGeo?.code || 'VN'))}`;
+                    return (
+                      <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {displayImgs.map((u, i) => (
+                            <img
+                              key={`${i}-${u.slice(0, 24)}`}
+                              src={u}
+                              alt={`${activeProduct.nameVi} (${i + 1})`}
+                              data-zoomable="1"
+                              data-zoom-title={`${activeProduct.nameVi} (${activeProduct.code})`}
+                              onError={(e) => {
+                                if (e.currentTarget.src !== fallbackImg) e.currentTarget.src = fallbackImg;
+                              }}
+                              style={{
+                                width: i === 0 ? '100%' : 76,
+                                maxHeight: i === 0 ? 150 : 54,
+                                objectFit: 'cover',
+                                borderRadius: 8,
+                                border: '1px solid rgba(56,189,248,0.35)',
+                                background: '#0f172a',
+                                cursor: 'zoom-in'
+                              }}
+                            />
+                          ))}
+                        </div>
+                        {activeProduct.videoUrl && (
+                          <video
+                            controls
+                            preload="metadata"
+                            src={activeProduct.videoUrl}
+                            style={{ width: '100%', maxHeight: 165, borderRadius: 8, background: '#020617' }}
+                          >
+                            Trình duyệt không hỗ trợ phát video.
+                          </video>
+                        )}
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <a
+                            href={pdfHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pill-btn"
+                            style={{ fontSize: 10.5, padding: '3px 9px', textDecoration: 'none' }}
+                          >
+                            📄 Xem / Tải PDF Đặc tả
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div className="kpi-grid-3">
                     <div className="kpi-mini-box">
