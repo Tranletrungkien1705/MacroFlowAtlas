@@ -103,6 +103,7 @@ public class KnowledgeComprehensionService : IKnowledgeComprehensionService
         }
 
         return await query
+            .AsNoTracking()
             .OrderByDescending(x => x.ConfidenceScore)
             .ThenByDescending(x => x.TenYearCagrPct)
             .ToListAsync(ct);

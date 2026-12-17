@@ -72,6 +72,7 @@ public class MacroFlowService : IMacroFlowService
         {
             var sub = subIndustryCode.Trim().ToUpperInvariant();
             var subMatches = await query
+                .AsNoTracking()
                 .Where(x => x.SubIndustryCode == sub)
                 .OrderByDescending(x => x.VolumeBillionUsd)
                 .ThenByDescending(x => x.FlowIntensity)
@@ -92,6 +93,7 @@ public class MacroFlowService : IMacroFlowService
                 }
 
                 edges = await query
+                    .AsNoTracking()
                     .OrderByDescending(x => x.VolumeBillionUsd)
                     .ThenByDescending(x => x.FlowIntensity)
                     .ToListAsync(ct);
@@ -100,6 +102,7 @@ public class MacroFlowService : IMacroFlowService
         else
         {
             edges = await query
+                .AsNoTracking()
                 .OrderByDescending(x => x.VolumeBillionUsd)
                 .ThenByDescending(x => x.FlowIntensity)
                 .ToListAsync(ct);
@@ -120,6 +123,7 @@ public class MacroFlowService : IMacroFlowService
             if (availableYears.Contains(year))
             {
                 var customForYear = await baseQuery
+                    .AsNoTracking()
                     .Where(x => x.Year == year)
                     .ToListAsync(ct);
                 foreach (var ce in customForYear)
@@ -772,7 +776,7 @@ public class MacroFlowService : IMacroFlowService
             query = query.Where(x => x.GeoCode.ToUpper() == g || x.GeoCode == "WORLD" || g.StartsWith(x.GeoCode.ToUpper()));
         }
 
-        var list = await query.OrderBy(x => x.Year).ToListAsync(ct);
+        var list = await query.AsNoTracking().OrderBy(x => x.Year).ToListAsync(ct);
         if (year.HasValue)
         {
             return list
@@ -842,6 +846,7 @@ public class MacroFlowService : IMacroFlowService
         var safePage = Math.Clamp(page, 1, totalPages);
 
         var items = await query
+            .AsNoTracking()
             .OrderByDescending(x => x.VolumeBillionUsd)
             .ThenByDescending(x => x.Id)
             .Skip((safePage - 1) * safeSize)

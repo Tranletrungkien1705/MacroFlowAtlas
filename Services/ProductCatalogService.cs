@@ -86,6 +86,7 @@ public class ProductCatalogService : IProductCatalogService
         }
 
         var items = await query
+            .AsNoTracking()
             .OrderByDescending(p => p.Cagr2026To2036Pct)
             .ThenByDescending(p => p.MarketSizeUsdBn)
             .ToListAsync(ct);

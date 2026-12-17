@@ -49,6 +49,7 @@ public class GeoHierarchyService : IGeoHierarchyService
         }
 
         return await query
+            .AsNoTracking()
             .OrderBy(x => x.Level)
             .ThenBy(x => x.Name)
             .ToListAsync(ct);
@@ -97,6 +98,7 @@ public class GeoHierarchyService : IGeoHierarchyService
             query = query.Where(x => x.SectorCode == sec);
         }
         return await query
+            .AsNoTracking()
             .OrderBy(x => x.SectorCode)
             .ThenBy(x => x.Name)
             .ToListAsync(ct);

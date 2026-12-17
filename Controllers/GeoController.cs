@@ -438,6 +438,7 @@ public class GeoController : ControllerBase
                                 !x.SourceGeoCode.ToUpper().StartsWith(childPrefix) &&
                                 x.SourceGeoCode.ToUpper() != codeUpper)
                     .OrderByDescending(x => x.VolumeBillionUsd)
+                    .AsNoTracking()
                     .ToListAsync(ct)
                 : new List<SectorFlowEdge>();
 

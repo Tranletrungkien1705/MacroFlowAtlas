@@ -137,9 +137,9 @@ public sealed class PdfLayoutWriter : IDisposable
             {
                 GlobalFontSettings.FontResolver = new MacroPdfFontResolver();
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                // Keep existing locked font resolver.
+                Console.Error.WriteLine($"[MacroFlowAtlas] PdfLayoutWriter keeping existing locked font resolver: {ex.Message}");
             }
             _fontResolverInitialized = true;
         }

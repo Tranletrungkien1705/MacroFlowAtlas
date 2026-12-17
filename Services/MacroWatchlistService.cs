@@ -91,6 +91,7 @@ public sealed class MacroWatchlistService
         var safePage = Math.Clamp(page, 1, totalPages);
 
         var items = await query
+            .AsNoTracking()
             .OrderByDescending(r => r.IsEnabled)
             .ThenBy(r => r.Id)
             .Skip((safePage - 1) * safeSize)
@@ -251,7 +252,7 @@ public sealed class MacroWatchlistService
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)safeSize));
         var safePage = Math.Clamp(page, 1, totalPages);
 
-        var items = await query.Skip((safePage - 1) * safeSize).Take(safeSize).ToListAsync(ct);
+        var items = await query.AsNoTracking().Skip((safePage - 1) * safeSize).Take(safeSize).ToListAsync(ct);
         return new MacroPagedResponseDto<MacroTriggeredAlert>
         {
             Items = items,

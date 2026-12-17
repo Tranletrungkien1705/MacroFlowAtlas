@@ -244,9 +244,9 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Fallback an toàn nếu World Bank API timeout hoặc lỗi mạng
+            Console.Error.WriteLine($"[MacroFlowAtlas] WorldBank fetch fallback ({iso3}): {ex.Message}");
         }
         return (iso3, geoCode, points);
     }
@@ -344,9 +344,9 @@ public class WorldKnowledgeScannerService : IWorldKnowledgeScannerService
                 .OrderByDescending(x => x.FinishedAtUtc)
                 .FirstOrDefaultAsync(ct);
         }
-        catch
+        catch (Exception ex)
         {
-            // An toàn khi DB đang khởi tạo bất đồng bộ
+            Console.Error.WriteLine($"[MacroFlowAtlas] ScanJobLogs status read deferred while DB initializes: {ex.Message}");
         }
 
         DateTime? rawLastRun = state.LastRunAtUtc ?? latestLog?.FinishedAtUtc;

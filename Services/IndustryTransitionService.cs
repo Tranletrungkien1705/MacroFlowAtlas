@@ -50,6 +50,7 @@ public class IndustryTransitionService : IIndustryTransitionService
         }
 
         return await query
+            .AsNoTracking()
             .OrderBy(x => x.FromYear)
             .ThenByDescending(x => x.CapitalShiftPct)
             .ToListAsync(ct);
