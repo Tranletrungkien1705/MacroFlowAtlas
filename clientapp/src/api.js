@@ -9,6 +9,14 @@ const BASE = '/api/v1';
 const GET_CACHE_TTL_MS = 120_000;
 const _getCache = new Map();
 const _inflightGets = new Map();
+let _cacheEpoch = 0;
+
+/** Xóa toàn bộ bộ nhớ đệm GET và request đang bay để nạp lại dữ liệu mới nhất (vd: khi seedReady chuyển sang true). */
+export function clearApiGetCache() {
+  _cacheEpoch += 1;
+  _getCache.clear();
+  _inflightGets.clear();
+}
 
 function isCacheableGet(url, options) {
   const method = (options?.method || 'GET').toUpperCase();
@@ -20,9 +28,10 @@ function isCacheableGet(url, options) {
 async function requestJson(url, options = {}) {
   const method = (options?.method || 'GET').toUpperCase();
   if (method !== 'GET') {
-    _getCache.clear();
+    clearApiGetCache();
   }
   const canCache = isCacheableGet(url, options);
+  const reqEpoch = _cacheEpoch;
   if (canCache) {
     const hit = _getCache.get(url);
     if (hit && hit.exp > Date.now()) return hit.data;
@@ -48,7 +57,7 @@ async function requestJson(url, options = {}) {
     if (resp.status === 204) return null;
     const text = await resp.text();
     const data = text ? JSON.parse(text) : null;
-    if (canCache) {
+    if (canCache && reqEpoch === _cacheEpoch) {
       if (_getCache.size > 300) _getCache.clear();
       _getCache.set(url, { data, exp: Date.now() + GET_CACHE_TTL_MS });
     }
@@ -56,7 +65,9 @@ async function requestJson(url, options = {}) {
   })();
 
   if (canCache) {
-    const tracked = run.finally(() => _inflightGets.delete(url));
+    const tracked = run.finally(() => {
+      if (_inflightGets.get(url) === tracked) _inflightGets.delete(url);
+    });
     _inflightGets.set(url, tracked);
     return tracked;
   }

@@ -308,39 +308,67 @@ var cacheablePrefixes = new[]
     "/api/v1/flows", "/api/v1/transitions", "/api/v1/geo", "/api/v1/products",
     "/api/v1/lifecycle", "/api/v1/analysis", "/api/v1/forecast", "/api/v1/knowledge", "/api/v1/advisor"
 };
+var mutableCrudPrefixes = new[]
+{
+    "/api/v1/products", "/api/v1/flows", "/api/v1/knowledge", "/api/v1/forecast"
+};
+long macroCacheEpoch = 0;
+
 app.Use(async (ctx, next) =>
 {
-    if (HttpMethods.IsGet(ctx.Request.Method))
+    var path = ctx.Request.Path.Value ?? string.Empty;
+    if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
+        && path.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase))
     {
-        var path = ctx.Request.Path.Value ?? string.Empty;
-        if (cacheablePrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+        await next();
+        if (ctx.Response.StatusCode >= StatusCodes.Status200OK && ctx.Response.StatusCode < StatusCodes.Status400BadRequest)
         {
-            var mem = ctx.RequestServices.GetRequiredService<IMemoryCache>();
-            var cacheKey = "mfa_get:" + path + ctx.Request.QueryString.Value;
-            if (mem.TryGetValue(cacheKey, out (string ContentType, byte[] Body) cached))
-            {
-                ctx.Response.Headers["X-MacroCache"] = "HIT";
-                ctx.Response.Headers["Cache-Control"] = "public, max-age=60";
-                ctx.Response.ContentType = cached.ContentType;
-                await ctx.Response.Body.WriteAsync(cached.Body, ctx.RequestAborted);
-                return;
-            }
-            var origBody = ctx.Response.Body;
-            await using var buf = new MemoryStream();
-            ctx.Response.Body = buf;
+            Interlocked.Increment(ref macroCacheEpoch);
+        }
+        return;
+    }
+
+    if (HttpMethods.IsGet(ctx.Request.Method)
+        && cacheablePrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+    {
+        if (!seedState.IsReady)
+        {
+            ctx.Response.Headers["X-MacroCache"] = "BYPASS-SEEDING";
+            ctx.Response.Headers["Cache-Control"] = "no-store";
             await next();
-            buf.Position = 0;
-            var bytes = buf.ToArray();
-            if (ctx.Response.StatusCode == StatusCodes.Status200OK && bytes.Length > 0 && bytes.Length < 2_000_000)
-            {
-                mem.Set(cacheKey, (ctx.Response.ContentType ?? "application/json; charset=utf-8", bytes), TimeSpan.FromSeconds(90));
-            }
-            ctx.Response.Body = origBody;
-            ctx.Response.Headers["X-MacroCache"] = "MISS";
-            ctx.Response.Headers["Cache-Control"] = "public, max-age=60";
-            await origBody.WriteAsync(bytes, ctx.RequestAborted);
             return;
         }
+
+        var isMutableCrud = mutableCrudPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+        var cacheControl = isMutableCrud ? "no-store" : "public, max-age=60";
+        var mem = ctx.RequestServices.GetRequiredService<IMemoryCache>();
+        var epoch = Interlocked.Read(ref macroCacheEpoch);
+        var cacheKey = $"mfa_get:{epoch}:{path}{ctx.Request.QueryString.Value}";
+        if (mem.TryGetValue(cacheKey, out (string ContentType, byte[] Body) cached))
+        {
+            ctx.Response.Headers["X-MacroCache"] = "HIT";
+            ctx.Response.Headers["Cache-Control"] = cacheControl;
+            ctx.Response.ContentType = cached.ContentType;
+            await ctx.Response.Body.WriteAsync(cached.Body, ctx.RequestAborted);
+            return;
+        }
+        var origBody = ctx.Response.Body;
+        await using var buf = new MemoryStream();
+        ctx.Response.Body = buf;
+        await next();
+        buf.Position = 0;
+        var bytes = buf.ToArray();
+        var isOk = ctx.Response.StatusCode == StatusCodes.Status200OK;
+        if (isOk && bytes.Length > 0 && bytes.Length < 2_000_000
+            && seedState.IsReady && Interlocked.Read(ref macroCacheEpoch) == epoch)
+        {
+            mem.Set(cacheKey, (ctx.Response.ContentType ?? "application/json; charset=utf-8", bytes), TimeSpan.FromSeconds(90));
+        }
+        ctx.Response.Body = origBody;
+        ctx.Response.Headers["X-MacroCache"] = "MISS";
+        ctx.Response.Headers["Cache-Control"] = isOk ? cacheControl : "no-store";
+        await origBody.WriteAsync(bytes, ctx.RequestAborted);
+        return;
     }
     await next();
 });

@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import {
   analyzeFullTextKnowledge,
+  clearApiGetCache,
   downloadMacroExport,
   fetchAdminSummary,
   fetchBiSnapshotByToken,
@@ -793,6 +794,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
           if (cancelled) return;
           if (health) setHealthStats(health);
           if (health?.seedReady) {
+            clearApiGetCache();
             const reloadCtrl = new AbortController();
             activeController = reloadCtrl;
             await loadInitial(reloadCtrl.signal).catch((err) => {
