@@ -326,6 +326,143 @@ public sealed class MacroWatchlistService
         };
     }
 
+    /// <summary>
+    /// Thực thi hành động hàng loạt hợp nhất cho Grid Quy tắc, Cảnh báo và Hành lang (ops-bulk-inline-actions-grid).
+    /// </summary>
+    public async Task<BatchMutationResult> ExecuteBulkActionAsync(BatchActionRequest request, CancellationToken ct = default)
+    {
+        var distinctIds = (request?.Ids ?? new List<int>()).Where(id => id > 0).Distinct().ToList();
+        var target = (request?.Target ?? "rules").Trim().ToLowerInvariant();
+        var action = request?.Action ?? BulkAction.Enable;
+        var now = DateTime.UtcNow;
+
+        if (distinctIds.Count == 0)
+        {
+            return new BatchMutationResult
+            {
+                Target = target,
+                Action = action,
+                RequestedCount = 0,
+                SucceededCount = 0,
+                SkippedCount = 0,
+                Message = "Chưa có dòng nào được chọn để thao tác hàng loạt.",
+                ExecutedAtUtc = now
+            };
+        }
+
+        var updatedIds = new List<int>();
+
+        if (target == "alerts")
+        {
+            var found = await _db.MacroTriggeredAlerts.Where(a => distinctIds.Contains(a.Id)).ToListAsync(ct);
+            switch (action)
+            {
+                case BulkAction.Acknowledge:
+                    foreach (var a in found)
+                    {
+                        if (!a.IsAcknowledged)
+                        {
+                            a.IsAcknowledged = true;
+                            updatedIds.Add(a.Id);
+                        }
+                    }
+                    break;
+                case BulkAction.Delete:
+                    foreach (var a in found)
+                    {
+                        updatedIds.Add(a.Id);
+                    }
+                    _db.MacroTriggeredAlerts.RemoveRange(found);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Hành động '{action}' không áp dụng cho bảng cảnh báo.");
+            }
+            await _db.SaveChangesAsync(ct);
+        }
+        else if (target == "corridors")
+        {
+            var found = await _db.SectorFlowEdges.Where(e => distinctIds.Contains(e.Id)).ToListAsync(ct);
+            switch (action)
+            {
+                case BulkAction.Delete:
+                    foreach (var e in found) updatedIds.Add(e.Id);
+                    _db.SectorFlowEdges.RemoveRange(found);
+                    break;
+                case BulkAction.UpdateSector:
+                    var sec = string.IsNullOrWhiteSpace(request?.SectorCode) ? "SERVICES" : request!.SectorCode!.Trim().ToUpperInvariant();
+                    foreach (var e in found)
+                    {
+                        e.SectorCode = sec;
+                        updatedIds.Add(e.Id);
+                    }
+                    break;
+                default:
+                    throw new InvalidOperationException($"Hành động '{action}' không áp dụng cho hành lang dòng vốn.");
+            }
+            await _db.SaveChangesAsync(ct);
+        }
+        else
+        {
+            target = "rules";
+            var found = await _db.MacroWatchAlertRules.Where(r => distinctIds.Contains(r.Id)).ToListAsync(ct);
+            switch (action)
+            {
+                case BulkAction.Enable:
+                    foreach (var r in found)
+                    {
+                        r.IsEnabled = true;
+                        updatedIds.Add(r.Id);
+                    }
+                    break;
+                case BulkAction.Disable:
+                    foreach (var r in found)
+                    {
+                        r.IsEnabled = false;
+                        updatedIds.Add(r.Id);
+                    }
+                    break;
+                case BulkAction.SetSeverity:
+                    var sev = NormalizeSeverity(request?.Severity);
+                    foreach (var r in found)
+                    {
+                        r.Severity = sev;
+                        updatedIds.Add(r.Id);
+                    }
+                    break;
+                case BulkAction.Delete:
+                    foreach (var r in found) updatedIds.Add(r.Id);
+                    _db.MacroWatchAlertRules.RemoveRange(found);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Hành động '{action}' không áp dụng cho quy tắc Watchlist.");
+            }
+            await _db.SaveChangesAsync(ct);
+        }
+
+        var updatedSet = updatedIds.ToHashSet();
+        var skippedIds = distinctIds.Where(id => !updatedSet.Contains(id)).ToList();
+
+        return new BatchMutationResult
+        {
+            Target = target,
+            Action = action,
+            RequestedCount = distinctIds.Count,
+            SucceededCount = updatedIds.Count,
+            SkippedCount = skippedIds.Count,
+            UpdatedIds = updatedIds,
+            SkippedIds = skippedIds,
+            Message = $"Đã thực thi {action} trên {updatedIds.Count}/{distinctIds.Count} bản ghi ({target}).",
+            ExecutedAtUtc = now
+        };
+    }
+
+    private static string NormalizeSeverity(string? raw) => (raw ?? "Warning").Trim().ToLowerInvariant() switch
+    {
+        "critical" => "Critical",
+        "info" => "Info",
+        _ => "Warning"
+    };
+
     public async Task<WatchlistPulseDigestDto> BuildPulseDigestAsync(CancellationToken ct = default)
     {
         var telemetry = await BuildLiveTelemetryAsync(ct);

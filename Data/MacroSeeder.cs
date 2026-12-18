@@ -71,6 +71,7 @@ public static partial class MacroSeeder
 
         await SeedIntelligenceAsync(db);
         await SeedWatchlistRulesAsync(db);
+        await SeedPulseSubscriptionsAsync(db);
 
         if (!await db.ScanJobLogs.AnyAsync())
         {

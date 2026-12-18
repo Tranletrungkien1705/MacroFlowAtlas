@@ -58,6 +58,15 @@ public class AppDbContext : DbContext
     /// <summary>Bảng lịch sử kích hoạt cảnh báo Watchlist.</summary>
     public DbSet<MacroTriggeredAlert> MacroTriggeredAlerts => Set<MacroTriggeredAlert>();
 
+    /// <summary>Bảng đăng ký gửi bản tin BI Pulse định kỳ.</summary>
+    public DbSet<ReportPulseSubscription> ReportPulseSubscriptions => Set<ReportPulseSubscription>();
+
+    /// <summary>Bảng lưu trữ các bản tin tổng hợp ScheduledDigest đã phát/kiểm thử.</summary>
+    public DbSet<ScheduledDigest> ScheduledDigests => Set<ScheduledDigest>();
+
+    /// <summary>Bảng lưu trữ Snapshot BI chia sẻ công khai kèm thời hạn hết hạn.</summary>
+    public DbSet<SnapshotShare> BiSnapshotShares => Set<SnapshotShare>();
+
     /// <summary>Cấu hình khóa và chỉ mục truy vấn nhanh.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -147,6 +156,23 @@ public class AppDbContext : DbContext
         {
             entity.HasIndex(x => x.TriggeredAtUtc);
             entity.HasIndex(x => new { x.RuleId, x.IsAcknowledged });
+        });
+
+        modelBuilder.Entity<ReportPulseSubscription>(entity =>
+        {
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.HasIndex(x => new { x.IsEnabled, x.NextRunAtUtc });
+        });
+
+        modelBuilder.Entity<ScheduledDigest>(entity =>
+        {
+            entity.HasIndex(x => new { x.SubscriptionId, x.GeneratedAtUtc });
+        });
+
+        modelBuilder.Entity<SnapshotShare>(entity =>
+        {
+            entity.HasIndex(x => x.TokenId).IsUnique();
+            entity.HasIndex(x => x.ExpiresAtUtc);
         });
     }
 }

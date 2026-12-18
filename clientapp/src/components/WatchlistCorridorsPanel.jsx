@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   acknowledgeWatchlistAlert,
   bulkAcknowledgeWatchlistAlerts,
-  bulkToggleWatchlistRules,
   createCorridor,
   createWatchlistRule,
   deleteCorridor,
   deleteWatchlistRule,
   downloadMacroTableExport,
   evaluateWatchlist,
+  executeWatchlistBulkAction,
+  fetchBiDigests,
   fetchCorridorsPaged,
   fetchWatchlistAlerts,
   fetchWatchlistPulseDigest,
@@ -20,6 +21,13 @@ import {
 } from '../api';
 import PaginationBar from './PaginationBar';
 import { VinaFloatingBulkBar, VinaSavedViewsBar, useVinaPageExport } from '../vinacore-ui';
+import ThresholdAlertModal from './ThresholdAlertModal';
+import ScheduledDigestDrawer from './ScheduledDigestDrawer';
+import AlertHistoryLog from './AlertHistoryLog';
+import SaveViewPopover from './SaveViewPopover';
+import ShareSnapshotModal from './ShareSnapshotModal';
+import DrilldownDrawer from './DrilldownDrawer';
+import CrossFilterBreadcrumb from './CrossFilterBreadcrumb';
 
 const METRIC_OPTIONS = [
   { code: 'CNY/VND', unit: 'VND', category: 'FX' },
@@ -32,6 +40,146 @@ const METRIC_OPTIONS = [
   { code: 'BTC', unit: 'USD', category: 'FX' }
 ];
 
+/**
+ * Thanh hành động hàng loạt nội tuyến (BulkActionBar) đồng bộ cùng VinaFloatingBulkBar.
+ */
+export function BulkActionBar({
+  selectedIds = [],
+  totalCount = 0,
+  unitLabel = 'dòng',
+  onToggleSelectAll,
+  onBulkUpdate,
+  onClearSelection,
+  allowEnableDisable = true,
+  allowSeverity = false,
+  allowAck = false,
+  allowDelete = true,
+  busy = false
+}) {
+  const [bulkSeverity, setBulkSeverity] = useState('Critical');
+  const allSelected = totalCount > 0 && selectedIds.length >= totalCount;
+
+  return (
+    <div
+      data-testid="bulk-action-bar"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 6,
+        padding: '6px 8px',
+        borderRadius: 8,
+        background: 'rgba(15, 23, 42, 0.78)',
+        border: '1px solid rgba(56, 189, 248, 0.25)',
+        marginBottom: 8,
+        fontSize: 11
+      }}
+    >
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: '#e2e8f0', fontWeight: 600 }}>
+        <input
+          type="checkbox"
+          data-testid="bulk-select-all-checkbox"
+          checked={allSelected}
+          onChange={() => onToggleSelectAll?.()}
+        />
+        <span>{allSelected ? 'Bỏ chọn trang' : `Chọn tất cả (${totalCount})`}</span>
+      </label>
+
+      {selectedIds.length > 0 && (
+        <>
+          <span className="badge-tag" style={{ color: '#38bdf8' }}>
+            Đã chọn {selectedIds.length} {unitLabel}
+          </span>
+
+          {allowEnableDisable && (
+            <>
+              <button
+                type="button"
+                data-testid="bulk-enable-btn"
+                className="crumb-btn"
+                style={{ fontSize: 10.5, color: '#4ade80' }}
+                disabled={busy}
+                onClick={() => onBulkUpdate?.({ action: 'Enable', ids: selectedIds })}
+              >
+                Bật ({selectedIds.length})
+              </button>
+              <button
+                type="button"
+                data-testid="bulk-disable-btn"
+                className="crumb-btn"
+                style={{ fontSize: 10.5 }}
+                disabled={busy}
+                onClick={() => onBulkUpdate?.({ action: 'Disable', ids: selectedIds })}
+              >
+                Tắt ({selectedIds.length})
+              </button>
+            </>
+          )}
+
+          {allowSeverity && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <select
+                className="atlas-select"
+                style={{ fontSize: 10.5, padding: '2px 5px', width: 'auto' }}
+                value={bulkSeverity}
+                onChange={(e) => setBulkSeverity(e.target.value)}
+              >
+                <option value="Info">Info</option>
+                <option value="Warning">Warning</option>
+                <option value="Critical">Critical</option>
+              </select>
+              <button
+                type="button"
+                data-testid="bulk-severity-btn"
+                className="crumb-btn"
+                style={{ fontSize: 10.5, color: '#fbbf24' }}
+                disabled={busy}
+                onClick={() => onBulkUpdate?.({ action: 'SetSeverity', ids: selectedIds, severity: bulkSeverity })}
+              >
+                Đổi mức độ
+              </button>
+            </span>
+          )}
+
+          {allowAck && (
+            <button
+              type="button"
+              className="crumb-btn"
+              style={{ fontSize: 10.5, color: '#4ade80' }}
+              disabled={busy}
+              onClick={() => onBulkUpdate?.({ action: 'Acknowledge', ids: selectedIds })}
+            >
+              Xác nhận ({selectedIds.length})
+            </button>
+          )}
+
+          {allowDelete && (
+            <button
+              type="button"
+              data-testid="bulk-delete-btn"
+              className="crumb-btn"
+              style={{ fontSize: 10.5, color: '#fda4af' }}
+              disabled={busy}
+              onClick={() => onBulkUpdate?.({ action: 'Delete', ids: selectedIds })}
+            >
+              Xóa ({selectedIds.length})
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="crumb-btn"
+            style={{ fontSize: 10, marginLeft: 'auto' }}
+            onClick={() => onClearSelection?.()}
+          >
+            Bỏ chọn
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function WatchlistPanel() {
   const [telemetry, setTelemetry] = useState([]);
   const [rulesResp, setRulesResp] = useState({ items: [], totalCount: 0, page: 1, pageSize: 15 });
@@ -43,8 +191,13 @@ export function WatchlistPanel() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [editingRule, setEditingRule] = useState(null);
-  const [selectedRuleIds, setSelectedRuleIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [pulseDigest, setPulseDigest] = useState(null);
+  const [digests, setDigests] = useState([]);
+  const [digestDrawerOpen, setDigestDrawerOpen] = useState(false);
+  const [thresholdModalOpen, setThresholdModalOpen] = useState(false);
+  const [showHistoryLog, setShowHistoryLog] = useState(false);
+  const [historySignal, setHistorySignal] = useState(0);
 
   const loadAll = async (pg = page, ps = pageSize) => {
     try {
@@ -52,7 +205,10 @@ export function WatchlistPanel() {
         fetchWatchlistTelemetry(),
         fetchWatchlistRules({ q, category, page: pg, pageSize: ps }),
         fetchWatchlistAlerts({ page: 1, pageSize: 15 }),
-        fetchWatchlistPulseDigest().catch(() => null)
+        fetchWatchlistPulseDigest().catch((err) => {
+          console.warn('[WatchlistPanel] Pulse digest unavailable:', err?.message || err);
+          return null;
+        })
       ]);
       setTelemetry(tel || []);
       setRulesResp(rules || { items: [], totalCount: 0, page: 1, pageSize: ps });
@@ -66,6 +222,7 @@ export function WatchlistPanel() {
   useEffect(() => {
     loadAll(1, pageSize);
     setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, category, pageSize]);
 
   const handleEvaluate = async () => {
@@ -74,6 +231,7 @@ export function WatchlistPanel() {
       const res = await evaluateWatchlist();
       setTelemetry(res.telemetry || []);
       setMsg(`Đã quét ${res.evaluations.length} quy tắc · ${res.triggeredCount} ngưỡng kích hoạt!`);
+      setHistorySignal((s) => s + 1);
       await loadAll(page, pageSize);
     } catch (err) {
       setMsg(err.message);
@@ -103,18 +261,56 @@ export function WatchlistPanel() {
     }
   };
 
+  const rulesItems = rulesResp.items || [];
+
+  const toggleSelectAll = () => {
+    if (rulesItems.length === 0) return;
+    const allSelected = rulesItems.every((r) => selectedIds.includes(r.id));
+    setSelectedIds(allSelected ? [] : rulesItems.map((r) => r.id));
+  };
+
+  const onBulkUpdate = async ({ action, ids, severity }) => {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    setBusy(true);
+    try {
+      const res = await executeWatchlistBulkAction({
+        target: 'rules',
+        action,
+        ids,
+        severity
+      });
+      setMsg(res?.message || `Đã cập nhật ${res?.succeededCount ?? 0} quy tắc.`);
+      setSelectedIds([]);
+      await loadAll(page, pageSize);
+    } catch (err) {
+      setMsg(err?.message || 'Lỗi thao tác hàng loạt.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openDigests = async () => {
+    setDigestDrawerOpen(true);
+    try {
+      const res = await fetchBiDigests(25);
+      setDigests(res?.items || []);
+    } catch (err) {
+      setMsg(err?.message || 'Không tải được lịch sử bản tin Pulse.');
+    }
+  };
+
   const unacked = (alertsResp.items || []).filter((a) => !a.isAcknowledged);
 
   useVinaPageExport({
     title: 'Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cảnh báo SLA',
     onExportExcel: () => {
-      const ruleRows = (rulesResp.items || []).map((r) => [
+      const ruleRows = rulesItems.map((r) => [
         r.ruleCode || `RULE-${r.id}`,
         r.ruleName,
         r.assetOrMetricCode,
         `${r.comparator} ${r.thresholdValue} ${r.unit || ''}`.trim(),
         r.severity,
-        r.isActive ? 'Đang bật' : 'Tạm tắt'
+        r.isEnabled ? 'Đang bật' : 'Tạm tắt'
       ]);
       return downloadMacroTableExport('xlsx', {
         title: 'Watchlist Cảnh báo Tỷ giá, Dầu, Vàng & Cước Biển',
@@ -125,12 +321,12 @@ export function WatchlistPanel() {
       });
     },
     onExportPdf: () => {
-      const ruleRows = (rulesResp.items || []).map((r) => [
+      const ruleRows = rulesItems.map((r) => [
         r.assetOrMetricCode,
         r.ruleName,
         `${r.comparator} ${r.thresholdValue} ${r.unit || ''}`.trim(),
         r.severity,
-        r.isActive ? 'Bật' : 'Tắt'
+        r.isEnabled ? 'Bật' : 'Tắt'
       ]);
       return downloadMacroTableExport('pdf', {
         title: 'Watchlist Ngưỡng Tỷ giá, Hàng hóa & Cước Biển',
@@ -147,16 +343,34 @@ export function WatchlistPanel() {
       <div className="card-box">
         <div className="card-title">
           <span>🔔 Telemetry Tỷ giá, Dầu, Vàng &amp; Cước Biển</span>
-          <button
-            type="button"
-            data-testid="watchlist-evaluate-btn"
-            className="pill-btn primary"
-            style={{ fontSize: 10.5, padding: '4px 9px' }}
-            disabled={busy}
-            onClick={handleEvaluate}
-          >
-            {busy ? 'Đang quét...' : '⚡ Đánh giá Ngưỡng'}
-          </button>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="crumb-btn"
+              style={{ fontSize: 10 }}
+              onClick={openDigests}
+            >
+              📬 Bản tin Digest
+            </button>
+            <button
+              type="button"
+              className="crumb-btn"
+              style={{ fontSize: 10 }}
+              onClick={() => setShowHistoryLog((v) => !v)}
+            >
+              📜 {showHistoryLog ? 'Ẩn lịch sử' : 'Lịch sử'}
+            </button>
+            <button
+              type="button"
+              data-testid="watchlist-evaluate-btn"
+              className="pill-btn primary"
+              style={{ fontSize: 10.5, padding: '4px 9px' }}
+              disabled={busy}
+              onClick={handleEvaluate}
+            >
+              {busy ? 'Đang quét...' : '⚡ Đánh giá Ngưỡng'}
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -177,6 +391,14 @@ export function WatchlistPanel() {
         )}
       </div>
 
+      {showHistoryLog && (
+        <AlertHistoryLog
+          compact
+          refreshSignal={historySignal}
+          onAlertsChanged={() => loadAll(page, pageSize)}
+        />
+      )}
+
       {unacked.length > 0 && (
         <div className="card-box" style={{ borderColor: 'rgba(244,63,94,0.5)' }}>
           <div className="card-title">
@@ -191,6 +413,7 @@ export function WatchlistPanel() {
                 try {
                   const res = await bulkAcknowledgeWatchlistAlerts(unacked.map((a) => a.id));
                   setMsg(`Đã xác nhận hàng loạt ${res.updatedCount} cảnh báo!`);
+                  setHistorySignal((s) => s + 1);
                   await loadAll(page, pageSize);
                 } catch (err) {
                   setMsg(err.message);
@@ -223,8 +446,13 @@ export function WatchlistPanel() {
                 className="crumb-btn"
                 style={{ fontSize: 9.5, flexShrink: 0 }}
                 onClick={async () => {
-                  await acknowledgeWatchlistAlert(al.id);
-                  await loadAll(page, pageSize);
+                  try {
+                    await acknowledgeWatchlistAlert(al.id);
+                    setHistorySignal((s) => s + 1);
+                    await loadAll(page, pageSize);
+                  } catch (err) {
+                    setMsg(err?.message || 'Lỗi xác nhận cảnh báo.');
+                  }
                 }}
               >
                 Xác nhận ✓
@@ -237,28 +465,38 @@ export function WatchlistPanel() {
       <div className="card-box">
         <div className="card-title">
           <span>Quy tắc Watchlist ({rulesResp.totalCount})</span>
-          <button
-            type="button"
-            data-testid="watchlist-add-btn"
-            className="pill-btn"
-            style={{ fontSize: 10, padding: '3px 8px', color: '#4ade80', borderColor: 'rgba(74,222,128,0.45)' }}
-            onClick={() =>
-              setEditingRule({
-                ruleCode: '',
-                ruleName: '',
-                assetOrMetricCode: 'CNY/VND',
-                category: 'FX',
-                comparator: 'GT',
-                thresholdValue: 3550,
-                unit: 'VND',
-                severity: 'Warning',
-                isEnabled: true,
-                notes: ''
-              })
-            }
-          >
-            + Thêm Quy tắc
-          </button>
+          <div style={{ display: 'flex', gap: 5 }}>
+            <button
+              type="button"
+              className="crumb-btn"
+              style={{ fontSize: 10 }}
+              onClick={() => setThresholdModalOpen(true)}
+            >
+              ⚙️ Modal Ngưỡng
+            </button>
+            <button
+              type="button"
+              data-testid="watchlist-add-btn"
+              className="pill-btn"
+              style={{ fontSize: 10, padding: '3px 8px', color: '#4ade80', borderColor: 'rgba(74,222,128,0.45)' }}
+              onClick={() =>
+                setEditingRule({
+                  ruleCode: '',
+                  ruleName: '',
+                  assetOrMetricCode: 'CNY/VND',
+                  category: 'FX',
+                  comparator: 'GT',
+                  thresholdValue: 3550,
+                  unit: 'VND',
+                  severity: 'Warning',
+                  isEnabled: true,
+                  notes: ''
+                })
+              }
+            >
+              + Thêm Quy tắc
+            </button>
+          </div>
         </div>
 
         <VinaSavedViewsBar
@@ -297,6 +535,19 @@ export function WatchlistPanel() {
             <option value="Macro">Vĩ mô</option>
           </select>
         </div>
+
+        <BulkActionBar
+          selectedIds={selectedIds}
+          totalCount={rulesItems.length}
+          unitLabel="quy tắc"
+          onToggleSelectAll={toggleSelectAll}
+          onBulkUpdate={onBulkUpdate}
+          onClearSelection={() => setSelectedIds([])}
+          allowEnableDisable
+          allowSeverity
+          allowDelete
+          busy={busy}
+        />
 
         {editingRule && (
           <form
@@ -368,7 +619,7 @@ export function WatchlistPanel() {
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {(rulesResp.items || []).map((r) => (
+          {rulesItems.map((r) => (
             <div
               key={r.id}
               data-testid={`watch-rule-${r.ruleCode}`}
@@ -384,10 +635,10 @@ export function WatchlistPanel() {
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
-                    checked={selectedRuleIds.includes(r.id)}
+                    checked={selectedIds.includes(r.id)}
                     onChange={(e) => {
                       const checked = e.target.checked;
-                      setSelectedRuleIds((prev) =>
+                      setSelectedIds((prev) =>
                         checked ? Array.from(new Set([...prev, r.id])) : prev.filter((x) => x !== r.id)
                       );
                     }}
@@ -408,8 +659,12 @@ export function WatchlistPanel() {
                   className="crumb-btn"
                   style={{ fontSize: 9.5 }}
                   onClick={async () => {
-                    await toggleWatchlistRule(r.id);
-                    await loadAll(page, pageSize);
+                    try {
+                      await toggleWatchlistRule(r.id);
+                      await loadAll(page, pageSize);
+                    } catch (err) {
+                      setMsg(err?.message || 'Lỗi bật/tắt quy tắc.');
+                    }
                   }}
                 >
                   {r.isEnabled ? 'Đang bật' : 'Đã tắt'}
@@ -420,8 +675,12 @@ export function WatchlistPanel() {
                   className="crumb-btn"
                   style={{ fontSize: 9.5, color: '#fda4af' }}
                   onClick={async () => {
-                    await deleteWatchlistRule(r.id);
-                    await loadAll(page, pageSize);
+                    try {
+                      await deleteWatchlistRule(r.id);
+                      await loadAll(page, pageSize);
+                    } catch (err) {
+                      setMsg(err?.message || 'Lỗi xóa quy tắc.');
+                    }
                   }}
                 >
                   Xóa
@@ -445,46 +704,63 @@ export function WatchlistPanel() {
         />
 
         <VinaFloatingBulkBar
-          selectedCount={selectedRuleIds.length}
-          totalCount={(rulesResp.items || []).length}
+          selectedCount={selectedIds.length}
+          totalCount={rulesItems.length}
           unitLabel="quy tắc"
-          onSelectAll={() => setSelectedRuleIds((rulesResp.items || []).map((r) => r.id))}
-          onClearSelection={() => setSelectedRuleIds([])}
+          onSelectAll={toggleSelectAll}
+          onClearSelection={() => setSelectedIds([])}
           actions={[
             {
               label: 'Bật hàng loạt',
               variant: 'primary',
-              onClick: async () => {
-                const res = await bulkToggleWatchlistRules(selectedRuleIds, true);
-                setMsg(`Đã bật ${res.updatedCount} quy tắc!`);
-                setSelectedRuleIds([]);
-                await loadAll(page, pageSize);
-              },
+              onClick: () => onBulkUpdate({ action: 'Enable', ids: selectedIds }),
             },
             {
               label: 'Tắt hàng loạt',
               variant: 'default',
-              onClick: async () => {
-                const res = await bulkToggleWatchlistRules(selectedRuleIds, false);
-                setMsg(`Đã tạm tắt ${res.updatedCount} quy tắc!`);
-                setSelectedRuleIds([]);
-                await loadAll(page, pageSize);
-              },
+              onClick: () => onBulkUpdate({ action: 'Disable', ids: selectedIds }),
+            },
+            {
+              label: 'Đặt Critical',
+              variant: 'danger',
+              onClick: () => onBulkUpdate({ action: 'SetSeverity', ids: selectedIds, severity: 'Critical' }),
             },
           ]}
         />
       </div>
+
+      <ThresholdAlertModal
+        isOpen={thresholdModalOpen}
+        onClose={() => setThresholdModalOpen(false)}
+        onSaved={() => {
+          setMsg('Đã lưu quy tắc ngưỡng mới.');
+          loadAll(page, pageSize);
+        }}
+      />
+
+      <ScheduledDigestDrawer
+        isOpen={digestDrawerOpen}
+        onClose={() => setDigestDrawerOpen(false)}
+        digests={digests}
+        liveDigest={pulseDigest}
+        onRefresh={openDigests}
+      />
     </div>
   );
 }
 
-export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }) {
+export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged, onDrilldown }) {
   const [paged, setPaged] = useState({ items: [], totalCount: 0, page: 1, pageSize: 15 });
   const [q, setQ] = useState('');
   const [sector, setSector] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [editing, setEditing] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [crossFilters, setCrossFilters] = useState([]);
+  const [localDrillQuery, setLocalDrillQuery] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
   const loadCorridors = async (pg = page, ps = pageSize) => {
@@ -531,7 +807,62 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
   useEffect(() => {
     loadCorridors(1, pageSize);
     setPage(1);
+    setSelectedIds([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, sector, q, pageSize]);
+
+  const items = paged.items || [];
+
+  const toggleSelectAll = () => {
+    if (items.length === 0) return;
+    const allSelected = items.every((c) => selectedIds.includes(c.id));
+    setSelectedIds(allSelected ? [] : items.map((c) => c.id));
+  };
+
+  const onBulkUpdate = async ({ action, ids, sectorCode }) => {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    setBusy(true);
+    try {
+      const res = await executeWatchlistBulkAction({
+        target: 'corridors',
+        action,
+        ids,
+        sectorCode
+      });
+      setMsg(res?.message || `Đã cập nhật ${res?.succeededCount ?? 0} hành lang.`);
+      setSelectedIds([]);
+      await loadCorridors(page, pageSize);
+      if (onCorridorsChanged) onCorridorsChanged();
+    } catch (err) {
+      setMsg(err?.message || 'Lỗi thao tác hàng loạt trên hành lang.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const triggerCorridorDrill = (c) => {
+    const cf = {
+      dimension: 'corridor',
+      value: `${c.sourceGeoCode}->${c.targetGeoCode}`,
+      label: `Tuyến ${c.sourceGeoCode} → ${c.targetGeoCode} (${c.sectorCode})`,
+      sourceChart: 'corridors-grid'
+    };
+    setCrossFilters((prev) => {
+      const withoutDup = prev.filter((x) => !(x.dimension === cf.dimension && x.value === cf.value));
+      return [...withoutDup, cf];
+    });
+    const nextQuery = {
+      metric: 'flow_volume',
+      dimension: 'corridor',
+      value: `${c.sourceGeoCode}->${c.targetGeoCode}`,
+      year
+    };
+    if (onDrilldown) {
+      onDrilldown(nextQuery, cf);
+    } else {
+      setLocalDrillQuery(nextQuery);
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -552,64 +883,62 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
     }
   };
 
-  useVinaPageExport({
-    title: `Hành lang Dòng vốn Toàn cầu (${year})`,
-    onExportExcel: () => downloadMacroTableExport('xlsx', {
-      title: `Hành lang Thương mại & Dòng vốn Toàn cầu (${year})`,
-      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang dòng vốn`,
-      fileName: `macroflow-hanh-lang-${year}.xlsx`,
-      columns: ['Nguồn', 'Đích', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng (%)', 'Cường độ', 'Hướng luồng'],
-      rows: (paged.items || []).map((c) => [
-        c.sourceGeoCode,
-        c.targetGeoCode,
-        c.sectorCode,
-        Number(c.volumeBillionUsd || 0),
-        Number(c.growthRatePct || 0),
-        Number(c.flowIntensity || 0),
-        c.directionLabel || `${c.sourceGeoCode} -> ${c.targetGeoCode}`
-      ])
-    }),
-    onExportPdf: () => downloadMacroTableExport('pdf', {
-      title: `Hành lang Dòng vốn Vĩ mô (${year})`,
-      subtitle: `Ngành: ${sector} · ${paged.totalCount} hành lang`,
-      fileName: `macroflow-hanh-lang-${year}.pdf`,
-      columns: ['Tuyến', 'Ngành', 'Quy mô ($B)', 'Tăng trưởng', 'Nhãn hướng luồng'],
-      rows: (paged.items || []).map((c) => [
-        `${c.sourceGeoCode} -> ${c.targetGeoCode}`,
-        c.sectorCode,
-        `$${Number(c.volumeBillionUsd || 0).toFixed(1)}B`,
-        `+${Number(c.growthRatePct || 0).toFixed(1)}%`,
-        c.directionLabel || '—'
-      ])
-    })
-  }, [paged, year, sector, q]);
-
   return (
     <div data-testid="corridors-master-panel" className="card-box">
       <div className="card-title">
         <span>🌐 Master Hành lang Vốn ({paged.totalCount})</span>
-        <button
-          type="button"
-          data-testid="corridor-add-btn"
-          className="pill-btn"
-          style={{ fontSize: 10, padding: '3px 8px', color: '#4ade80', borderColor: 'rgba(74,222,128,0.45)' }}
-          onClick={() =>
-            setEditing({
-              year,
-              sectorCode: 'SERVICES',
-              sourceGeoCode: 'SG',
-              targetGeoCode: 'VN',
-              flowIntensity: 85,
-              volumeBillionUsd: 12.5,
-              growthRatePct: 11.4,
-              directionLabel: 'Singapore -> Việt Nam',
-              narrative: 'Hành lang vốn FDI & Dịch vụ số mới.'
-            })
-          }
-        >
-          + Thêm Hành lang
-        </button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <SaveViewPopover
+            appCode="macroflowatlas"
+            screenKey="corridors"
+            currentState={{ q, sector, year }}
+            onApplyView={(f) => {
+              if (typeof f.q === 'string') setQ(f.q);
+              if (typeof f.sector === 'string') setSector(f.sector);
+            }}
+          />
+          <button
+            type="button"
+            className="crumb-btn"
+            style={{ fontSize: 10.5 }}
+            onClick={() => setShareOpen(true)}
+          >
+            🔗 Chia sẻ
+          </button>
+          <button
+            type="button"
+            data-testid="corridor-add-btn"
+            className="pill-btn"
+            style={{ fontSize: 10, padding: '3px 8px', color: '#4ade80', borderColor: 'rgba(74,222,128,0.45)' }}
+            onClick={() =>
+              setEditing({
+                year,
+                sectorCode: 'SERVICES',
+                sourceGeoCode: 'SG',
+                targetGeoCode: 'VN',
+                flowIntensity: 85,
+                volumeBillionUsd: 12.5,
+                growthRatePct: 11.4,
+                directionLabel: 'Singapore -> Việt Nam',
+                narrative: 'Hành lang vốn FDI & Dịch vụ số mới.'
+              })
+            }
+          >
+            + Thêm Hành lang
+          </button>
+        </div>
       </div>
+
+      {crossFilters.length > 0 && (
+        <div style={{ marginBottom: 8 }}>
+          <CrossFilterBreadcrumb
+            crossFilters={crossFilters}
+            onRemoveFilter={(cf) => setCrossFilters((prev) => prev.filter((x) => x.value !== cf.value))}
+            onClearAll={() => setCrossFilters([])}
+            onDrillFilter={(cf) => setLocalDrillQuery({ metric: 'flow_volume', dimension: cf.dimension, value: cf.value, year })}
+          />
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 6, marginBottom: 8 }}>
         <input
@@ -626,6 +955,19 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
           ))}
         </select>
       </div>
+
+      <BulkActionBar
+        selectedIds={selectedIds}
+        totalCount={items.length}
+        unitLabel="hành lang"
+        onToggleSelectAll={toggleSelectAll}
+        onBulkUpdate={onBulkUpdate}
+        onClearSelection={() => setSelectedIds([])}
+        allowEnableDisable={false}
+        allowSeverity={false}
+        allowDelete
+        busy={busy}
+      />
 
       {editing && (
         <form
@@ -688,6 +1030,14 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
         <table className="data-table" data-testid="corridors-master-table">
           <thead>
             <tr>
+              <th style={{ width: 26 }}>
+                <input
+                  type="checkbox"
+                  aria-label="Chọn tất cả hành lang"
+                  checked={items.length > 0 && items.every((c) => selectedIds.includes(c.id))}
+                  onChange={toggleSelectAll}
+                />
+              </th>
               <th>Tuyến</th>
               <th>Ngành</th>
               <th>$B</th>
@@ -696,24 +1046,67 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
             </tr>
           </thead>
           <tbody>
-            {(paged.items || []).map((c) => (
+            {items.map((c) => (
               <tr key={c.id}>
-                <td style={{ fontSize: 10, color: '#f1f5f9', fontWeight: 600 }}>
-                  {c.sourceGeoCode} → {c.targetGeoCode}
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn hành lang ${c.sourceGeoCode} -> ${c.targetGeoCode}`}
+                    checked={selectedIds.includes(c.id)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setSelectedIds((prev) =>
+                        checked ? Array.from(new Set([...prev, c.id])) : prev.filter((x) => x !== c.id)
+                      );
+                    }}
+                  />
                 </td>
-                <td style={{ fontSize: 9.5, color: '#38bdf8' }}>{c.sectorCode}</td>
+                <td style={{ fontSize: 10, color: '#f1f5f9', fontWeight: 600 }}>
+                  <button
+                    type="button"
+                    style={{ background: 'none', border: 'none', padding: 0, color: '#e2e8f0', fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}
+                    onClick={() => triggerCorridorDrill(c)}
+                    title="Nhấn để phân rã Drilldown hành lang"
+                  >
+                    {c.sourceGeoCode} → {c.targetGeoCode}
+                  </button>
+                </td>
+                <td style={{ fontSize: 9.5, color: '#38bdf8' }}>
+                  <button
+                    type="button"
+                    style={{ background: 'none', border: 'none', padding: 0, color: '#38bdf8', cursor: 'pointer', fontSize: 9.5 }}
+                    onClick={() => {
+                      setSector(c.sectorCode);
+                      setLocalDrillQuery({ metric: 'flow_volume', dimension: 'sector', value: c.sectorCode, year });
+                    }}
+                  >
+                    {c.sectorCode}
+                  </button>
+                </td>
                 <td style={{ fontSize: 10, color: '#fbbf24' }}>{c.volumeBillionUsd}</td>
                 <td style={{ fontSize: 10, color: '#4ade80' }}>+{c.growthRatePct}%</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
+                  <button
+                    type="button"
+                    className="crumb-btn"
+                    style={{ fontSize: 9, padding: '1px 5px', marginRight: 3 }}
+                    onClick={() => triggerCorridorDrill(c)}
+                  >
+                    Phân rã
+                  </button>
                   <button type="button" className="crumb-btn" style={{ fontSize: 9, padding: '1px 5px', marginRight: 3 }} onClick={() => setEditing(c)}>Sửa</button>
                   <button
                     type="button"
                     className="crumb-btn"
                     style={{ fontSize: 9, padding: '1px 5px', color: '#fda4af' }}
                     onClick={async () => {
-                      await deleteCorridor(c.id);
-                      await loadCorridors(page, pageSize);
-                      if (onCorridorsChanged) onCorridorsChanged();
+                      try {
+                        await deleteCorridor(c.id);
+                        await loadCorridors(page, pageSize);
+                        if (onCorridorsChanged) onCorridorsChanged();
+                      } catch (err) {
+                        setMsg(err?.message || 'Lỗi xóa hành lang.');
+                      }
                     }}
                   >
                     Xóa
@@ -736,6 +1129,43 @@ export function CorridorsPanel({ sectors = [], year = 2026, onCorridorsChanged }
         }}
         onPageSizeChange={setPageSize}
         unit="hành lang"
+      />
+
+      <VinaFloatingBulkBar
+        selectedCount={selectedIds.length}
+        totalCount={items.length}
+        unitLabel="hành lang"
+        onSelectAll={toggleSelectAll}
+        onClearSelection={() => setSelectedIds([])}
+        actions={[
+          {
+            label: 'Chuyển -> SERVICES',
+            variant: 'primary',
+            onClick: () => onBulkUpdate({ action: 'UpdateSector', ids: selectedIds, sectorCode: 'SERVICES' }),
+          },
+          {
+            label: 'Xóa đã chọn',
+            variant: 'danger',
+            onClick: () => onBulkUpdate({ action: 'Delete', ids: selectedIds }),
+          },
+        ]}
+      />
+
+      <DrilldownDrawer
+        isOpen={Boolean(localDrillQuery)}
+        query={localDrillQuery}
+        onClose={() => setLocalDrillQuery(null)}
+        onDrillToDimension={(nextQ) => setLocalDrillQuery(nextQ)}
+        onApplyCrossFilter={(cf) => setCrossFilters((prev) => [...prev.filter((x) => x.value !== cf.value), cf])}
+      />
+
+      <ShareSnapshotModal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        defaultTitle={`Hành lang Dòng vốn Toàn cầu (${year})`}
+        screenKey="corridors"
+        filters={{ year, sector, q }}
+        payload={{ totalCount: paged.totalCount, topCorridors: items.slice(0, 8) }}
       />
     </div>
   );

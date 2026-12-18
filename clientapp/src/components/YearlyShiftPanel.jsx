@@ -283,7 +283,8 @@ export default function YearlyShiftPanel({
   onFocusAdminTarget,
   selectedGeo,
   activeAdminTarget,
-  onClearAdminTarget
+  onClearAdminTarget,
+  onChartDrilldown
 }) {
   const [activeYear, setActiveYear] = useState(() =>
     timelineYear >= 2026 && timelineYear <= 2036 ? timelineYear : 2027
@@ -597,7 +598,30 @@ export default function YearlyShiftPanel({
                     const isTopRise = s.sectorCode === activeYearItem.topRisingSectorCode;
                     const isTopDrop = s.sectorCode === activeYearItem.topDecliningSectorCode;
                     return (
-                      <div key={s.sectorCode} className="yearly-sector-row">
+                      <div
+                        key={s.sectorCode}
+                        className="yearly-sector-row"
+                        style={onChartDrilldown ? { cursor: 'pointer' } : undefined}
+                        onClick={() =>
+                          onChartDrilldown?.(
+                            {
+                              metric: 'gdp',
+                              dimension: 'sector',
+                              value: s.sectorCode,
+                              year: activeYearItem.year,
+                              geoCode: data?.geoCode || selectedGeo?.code || 'VN',
+                              scenario
+                            },
+                            {
+                              dimension: 'sector',
+                              value: s.sectorCode,
+                              label: `${s.sectorName} (${activeYearItem.year})`,
+                              sourceChart: 'yearly-shift-chart'
+                            }
+                          )
+                        }
+                        title={onChartDrilldown ? `Nhấn để phân rã Drilldown ngành ${s.sectorName}` : undefined}
+                      >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5 }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#f1f5f9', fontWeight: 600 }}>
                             <span className="yearly-legend-dot" style={{ background: color }} />

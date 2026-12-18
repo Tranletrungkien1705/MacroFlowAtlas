@@ -5,6 +5,7 @@ import {
   analyzeFullTextKnowledge,
   downloadMacroExport,
   fetchAdminSummary,
+  fetchBiSnapshotByToken,
   fetchBreadcrumb,
   fetchFlows,
   fetchForecastSeries,
@@ -188,6 +189,7 @@ const WORKSPACE_ROUTE_ALIASES = {
   geopolitics: 'geopolitics',
   corridors: 'corridors',
   watchlist: 'watchlist',
+  pulses: 'pulses',
   'yield-policy': 'yield-policy',
   realtime: 'realtime',
   products: 'products',
@@ -285,6 +287,7 @@ const SKY_NAV_GROUPS = [
       { id: 'geopolitics', label: 'Địa chính trị, Nguyên thủ & Niềm tin 2036', workspace: 'geopolitics' },
       { id: 'simulator', label: 'Thuế quan, CBAM EU & Mô phỏng Cú sốc', workspace: 'simulator' },
       { id: 'watchlist', label: 'Watchlist & Cảnh báo Ngưỡng SLA', workspace: 'watchlist' },
+      { id: 'pulses', label: 'BI Pulse & Lịch phát Bản tin', workspace: 'pulses' },
       { id: 'knowledge', label: 'Kho Tri thức Địa kinh tế Toàn văn', workspace: 'knowledge' },
       { id: 'scanner', label: 'World Bank Auto-Scan & Luồng DB', workspace: 'scanner' }
     ]
@@ -2240,15 +2243,112 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   );
 }
 
+function PublicSnapshotViewer({ token }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    fetchBiSnapshotByToken(token)
+      .then((res) => {
+        if (!cancelled) setSnapshot(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message || 'Liên kết Snapshot không hợp lệ hoặc đã hết hạn.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  return (
+    <div
+      data-testid="public-snapshot-viewer"
+      style={{
+        minHeight: '100dvh',
+        background: '#060b14',
+        color: '#f8fafc',
+        padding: '24px 16px',
+        display: 'flex',
+        justifyContent: 'center'
+      }}
+    >
+      <div style={{ width: 'min(780px, 100%)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8' }}>MACROFLOW ATLAS · SHARED BI SNAPSHOT</div>
+            <h1 style={{ margin: '4px 0 0', fontSize: 20 }}>{snapshot?.title || 'Báo cáo Vĩ mô Chia sẻ Bảo mật'}</h1>
+          </div>
+          <a href="/" className="pill-btn primary" style={{ textDecoration: 'none' }}>
+            Mở Hệ thống Chính ↗
+          </a>
+        </div>
+
+        {loading && <div className="card-box">Đang xác thực chữ ký HMAC-SHA256 và tải dữ liệu Snapshot...</div>}
+        {error && (
+          <div className="card-box" style={{ borderColor: 'rgba(244,63,94,0.55)', color: '#fda4af' }}>
+            {error}
+          </div>
+        )}
+        {snapshot && !loading && (
+          <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 12, color: '#94a3b8' }}>
+              <span>Màn hình: <strong style={{ color: '#e2e8f0' }}>{snapshot.screenKey}</strong></span>
+              <span>•</span>
+              <span>Tạo bởi: <strong style={{ color: '#e2e8f0' }}>{snapshot.createdBy}</strong></span>
+              <span>•</span>
+              <span>Hết hạn: <strong style={{ color: '#fbbf24' }}>{new Date(snapshot.expiresAtUtc).toLocaleString('vi-VN')}</strong></span>
+              <span>•</span>
+              <span>Lượt xem: <strong style={{ color: '#4ade80' }}>{snapshot.accessCount}</strong></span>
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#38bdf8', marginBottom: 4 }}>Bộ lọc áp dụng</div>
+              <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: 'rgba(15,23,42,0.8)', color: '#cbd5e1', fontSize: 12, overflowX: 'auto' }}>
+                {snapshot.filtersJson}
+              </pre>
+            </div>
+            <div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#4ade80', marginBottom: 4 }}>Dữ liệu Snapshot</div>
+              <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: 'rgba(15,23,42,0.8)', color: '#e2e8f0', fontSize: 12, overflowX: 'auto' }}>
+                {snapshot.payloadJson}
+              </pre>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const snapshotToken = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return new URLSearchParams(window.location.search).get('snapshot') || '';
+    } catch (err) {
+      console.warn('[SnapshotToken]', err?.message || err);
+      return '';
+    }
+  }, []);
+
   return (
     <VinaPageExportProvider>
       <VinaRowDetailHost />
-      <SsoGate>
-        {(session, setSession) => (
-          <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
-        )}
-      </SsoGate>
+      {snapshotToken ? (
+        <PublicSnapshotViewer token={snapshotToken} />
+      ) : (
+        <SsoGate>
+          {(session, setSession) => (
+            <MacroFlowAtlasContent ssoSession={session} setSsoSession={setSession} />
+          )}
+        </SsoGate>
+      )}
     </VinaPageExportProvider>
   );
 }

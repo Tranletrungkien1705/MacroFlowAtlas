@@ -87,7 +87,7 @@ function YieldCurvesSvg({ curves }) {
 /**
  * Tab Theo dõi Đường cong Lợi suất & Chính sách Lãi suất NHTW Đa khu vực (Wave 2-3).
  */
-export default function YieldCurvePolicyPanel({ onSelectGeo }) {
+export default function YieldCurvePolicyPanel({ onSelectGeo, onChartDrilldown }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -191,10 +191,31 @@ export default function YieldCurvePolicyPanel({ onSelectGeo }) {
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, fontSize: 10 }}>
           {Object.entries(CURVE_COLORS).map(([code, color]) => (
-            <span key={code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#cbd5e1' }}>
+            <button
+              key={code}
+              type="button"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                color: '#cbd5e1',
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                fontSize: 10
+              }}
+              onClick={() =>
+                onChartDrilldown?.(
+                  { metric: 'gdp', dimension: 'geo', value: code, year: 2026, geoCode: code },
+                  { dimension: 'geo', value: code, label: `Kinh tế ${code}`, sourceChart: 'yield-curve' }
+                )
+              }
+              title={`Phân rã Drilldown kinh tế ${code}`}
+            >
               <span style={{ width: 8, height: 8, borderRadius: 999, background: color, display: 'inline-block' }} />
               {code}
-            </span>
+            </button>
           ))}
         </div>
       </div>

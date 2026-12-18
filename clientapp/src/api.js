@@ -524,3 +524,101 @@ export async function downloadMonetaryExport(kind) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Thao tác hàng loạt hợp nhất cho Watchlist Rules, Alerts & Corridors. */
+export function executeWatchlistBulkAction(payload) {
+  return requestJson('/watchlist/bulk-action', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+/** BI Operations: Scheduled Pulses, Threshold Alert Rules, Drilldown, Views & Expiring Snapshots. */
+export function fetchBiPulses() {
+  return requestJson('/bi/pulses');
+}
+
+export function createBiPulse(payload) {
+  return requestJson('/bi/pulses', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateBiPulse(id, payload) {
+  return requestJson(`/bi/pulses/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function deleteBiPulse(id) {
+  return requestJson(`/bi/pulses/${id}`, { method: 'DELETE' });
+}
+
+export function sendTestBiPulse(id) {
+  return requestJson(`/bi/pulses/${id}/send-test`, { method: 'POST' });
+}
+
+export function fetchBiDigests(take = 30) {
+  return requestJson(`/bi/digests?take=${encodeURIComponent(String(take))}`);
+}
+
+export function fetchBiAlertRules({ q = '', category = 'ALL', enabled = null, page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (category && category !== 'ALL') params.set('category', category);
+  if (enabled !== null && enabled !== undefined) params.set('enabled', String(enabled));
+  if (q && q.trim()) params.set('q', q.trim());
+  return requestJson(`/bi/alert-rules?${params.toString()}`);
+}
+
+export function createBiAlertRule(payload) {
+  return requestJson('/bi/alert-rules', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateBiAlertRule(id, payload) {
+  return requestJson(`/bi/alert-rules/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function evaluateBiAlertRules() {
+  return requestJson('/bi/alert-rules/evaluate', { method: 'POST' });
+}
+
+export function fetchBiAlertHistory({ page = 1, pageSize = 15 } = {}) {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return requestJson(`/bi/alert-history?${params.toString()}`);
+}
+
+export function fetchBiDrilldown({ metric = 'flow_volume', dimension = 'sector', value = '', year = 2026, geoCode = '', scenario = 'baseline' } = {}) {
+  const params = new URLSearchParams({
+    metric: metric || 'flow_volume',
+    dimension: dimension || 'sector',
+    value: value || '',
+    year: String(year ?? 2026),
+    scenario: scenario || 'baseline'
+  });
+  if (geoCode) params.set('geoCode', geoCode);
+  return requestJson(`/bi/drilldown?${params.toString()}`);
+}
+
+export function createBiSnapshot(payload) {
+  return requestJson('/bi/snapshots', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function fetchBiSnapshotByToken(token) {
+  return requestJson(`/bi/snapshots/${encodeURIComponent(token)}`);
+}
+
+export function fetchBiViews({ appCode = 'macroflowatlas', screenKey = 'workspace' } = {}) {
+  const params = new URLSearchParams({ appCode, screenKey });
+  return requestJson(`/views?${params.toString()}`);
+}
+
+export function createBiView(payload) {
+  return requestJson('/views', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function pinBiView(id, isPinned) {
+  return requestJson(`/views/${encodeURIComponent(id)}/pin`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isPinned: Boolean(isPinned) })
+  });
+}
+
+export function deleteBiView(id) {
+  return requestJson(`/views/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}

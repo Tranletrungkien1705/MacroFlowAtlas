@@ -696,4 +696,111 @@ public static partial class MacroSeeder
 
         await db.SaveChangesAsync();
     }
+
+    private static async Task SeedPulseSubscriptionsAsync(AppDbContext db)
+    {
+        if (!await db.ReportPulseSubscriptions.AnyAsync())
+        {
+            var now = DateTime.UtcNow;
+            var daily = PulseSchedule.Resolve("DAILY_0800", now);
+            var weekly = PulseSchedule.Resolve("WEEKLY_MON_0800", now);
+            var hourly = PulseSchedule.Resolve("HOURLY", now);
+
+            var subs = new List<ReportPulseSubscription>
+            {
+                new()
+                {
+                    Code = "PULSE-DAILY-FX-VN",
+                    Name = "Bản tin Sáng Tỷ giá & Dòng vốn VN",
+                    Channel = "Email",
+                    Recipient = "treasury@macroflowatlas.vn",
+                    Frequency = daily.Frequency,
+                    CronExpression = daily.CronExpression,
+                    Timezone = daily.Timezone,
+                    GeoScope = "VN",
+                    IncludedMetricsCsv = "USD/VND,CNY/VND,VN_SERVICES_GROWTH",
+                    IsEnabled = true,
+                    LastSentAtUtc = now.AddHours(-12),
+                    NextRunAtUtc = daily.NextRunAtUtc,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                },
+                new()
+                {
+                    Code = "PULSE-HOURLY-FREIGHT-OIL",
+                    Name = "Cảnh báo Nhanh Dầu Brent & Cước Container FEU",
+                    Channel = "Telegram",
+                    Recipient = "@macroflow_ops_desk",
+                    Frequency = hourly.Frequency,
+                    CronExpression = hourly.CronExpression,
+                    Timezone = hourly.Timezone,
+                    GeoScope = "WORLD",
+                    IncludedMetricsCsv = "BRENT_OIL,FREIGHT_TEU,GOLD_XAU",
+                    IsEnabled = true,
+                    LastSentAtUtc = now.AddMinutes(-45),
+                    NextRunAtUtc = hourly.NextRunAtUtc,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                },
+                new()
+                {
+                    Code = "PULSE-WEEKLY-BOARD",
+                    Name = "Tổng hợp Tuần Hành lang FDI & Dịch chuyển 2036",
+                    Channel = "InApp",
+                    Recipient = "ban-giam-doc@macroflowatlas.vn",
+                    Frequency = weekly.Frequency,
+                    CronExpression = weekly.CronExpression,
+                    Timezone = weekly.Timezone,
+                    GeoScope = "VN",
+                    IncludedMetricsCsv = "USD/VND,CNY/VND,BRENT_OIL,GOLD_XAU,FREIGHT_TEU,VN_SERVICES_GROWTH",
+                    IsEnabled = true,
+                    LastSentAtUtc = now.AddDays(-3),
+                    NextRunAtUtc = weekly.NextRunAtUtc,
+                    CreatedAtUtc = now,
+                    UpdatedAtUtc = now
+                }
+            };
+
+            db.ReportPulseSubscriptions.AddRange(subs);
+            await db.SaveChangesAsync();
+
+            if (!await db.ScheduledDigests.AnyAsync())
+            {
+                db.ScheduledDigests.AddRange(
+                    new ScheduledDigest
+                    {
+                        SubscriptionId = subs[0].Id,
+                        SubscriptionCode = subs[0].Code,
+                        SubscriptionName = subs[0].Name,
+                        Channel = subs[0].Channel,
+                        Recipient = subs[0].Recipient,
+                        GeoScope = subs[0].GeoScope,
+                        DigestHeadline = "BI Pulse · Tỷ giá USD/VND ổn định quanh 25,450 · CNY/VND 3,515",
+                        SummaryText = "Bản tin sáng tự động: Theo dõi biên độ USD/VND, tỷ giá 1688 CNY/VND và tăng trưởng khu vực Dịch vụ Việt Nam.",
+                        TriggeredAlertsCount = 1,
+                        SnapshotJson = "{\"geoScope\":\"VN\",\"metrics\":[\"USD/VND\",\"CNY/VND\",\"VN_SERVICES_GROWTH\"]}",
+                        DeliveryStatus = "Sent",
+                        IsTest = false,
+                        GeneratedAtUtc = now.AddHours(-12)
+                    },
+                    new ScheduledDigest
+                    {
+                        SubscriptionId = subs[1].Id,
+                        SubscriptionCode = subs[1].Code,
+                        SubscriptionName = subs[1].Name,
+                        Channel = subs[1].Channel,
+                        Recipient = subs[1].Recipient,
+                        GeoScope = subs[1].GeoScope,
+                        DigestHeadline = "BI Pulse · Cước Container FEU 3,180 USD · Brent 78.4 USD/thùng",
+                        SummaryText = "Cảnh báo hàng giờ: Cước vận tải biển FEU vượt ngưỡng 3,000 USD, khuyến nghị khóa hợp đồng logistics kỳ hạn.",
+                        TriggeredAlertsCount = 2,
+                        SnapshotJson = "{\"geoScope\":\"WORLD\",\"metrics\":[\"BRENT_OIL\",\"FREIGHT_TEU\",\"GOLD_XAU\"]}",
+                        DeliveryStatus = "Sent",
+                        IsTest = false,
+                        GeneratedAtUtc = now.AddMinutes(-45)
+                    });
+                await db.SaveChangesAsync();
+            }
+        }
+    }
 }

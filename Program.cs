@@ -3,6 +3,7 @@ using System.Security.Claims;
 using MacroFlowAtlas.Data;
 using MacroFlowAtlas.Hubs;
 using MacroFlowAtlas.Interfaces;
+using MacroFlowAtlas.Models;
 using MacroFlowAtlas.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -52,6 +53,9 @@ builder.Services.AddScoped<IYearlyStructuralShiftService, YearlyStructuralShiftS
 builder.Services.AddScoped<IMacroExportService, MacroExportService>();
 builder.Services.AddScoped<MacroScenarioSimulatorService>();
 builder.Services.AddScoped<MacroWatchlistService>();
+builder.Services.AddSingleton<PublicSnapshotToken>();
+builder.Services.AddScoped<BiIntelligenceService>();
+builder.Services.AddSingleton<AlertEvaluationWorker>();
 builder.Services.AddScoped<MonetaryYieldService>();
 builder.Services.AddSingleton<GeopoliticalForecastEngine>();
 builder.Services.AddSingleton<AdminAtlasService>();
@@ -89,6 +93,7 @@ builder.Services.AddSignalR();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService(sp => sp.GetRequiredService<RealtimeMacroFeedService>());
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<AlertEvaluationWorker>());
 }
 
 if (!builder.Environment.IsEnvironment("Testing") &&

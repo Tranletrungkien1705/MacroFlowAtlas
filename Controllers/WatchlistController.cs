@@ -126,6 +126,25 @@ public class WatchlistController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize]
+    [HttpPost("bulk-action")]
+    public async Task<IActionResult> BulkAction([FromBody] BatchActionRequest request, CancellationToken ct = default)
+    {
+        if (request == null)
+        {
+            return BadRequest(new { message = "Yêu cầu thao tác hàng loạt không hợp lệ." });
+        }
+        try
+        {
+            var result = await _watchlist.ExecuteBulkActionAsync(request, ct);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("pulses/digest")]
     public async Task<IActionResult> GetPulseDigest(CancellationToken ct = default)
     {

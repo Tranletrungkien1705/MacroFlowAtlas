@@ -17,6 +17,11 @@ import PaginationBar from './PaginationBar';
 import ShockSimulatorPanel from './ShockSimulatorPanel';
 import { CorridorsPanel, WatchlistPanel } from './WatchlistCorridorsPanel';
 import YieldCurvePolicyPanel from './YieldCurvePolicyPanel';
+import PulseSubscriptionsPage from './PulseSubscriptionsPage';
+import CrossFilterBreadcrumb from './CrossFilterBreadcrumb';
+import SaveViewPopover from './SaveViewPopover';
+import ShareSnapshotModal from './ShareSnapshotModal';
+import DrilldownDrawer from './DrilldownDrawer';
 
 export const WORKSPACE_CATALOG = [
   { id: 'yearly-shift', path: '/yearly-shift', group: 'Dự báo & Cấu trúc', icon: '📈', title: 'Dự báo Dịch chuyển 2026–2036', shortLabel: 'Dự báo 26–36' },
@@ -26,6 +31,7 @@ export const WORKSPACE_CATALOG = [
   { id: 'yield-policy', path: '/workspace/yield-policy', group: 'Dòng tiền & Lãi suất', icon: '🏦', title: 'Đường cong Lãi suất & NHTW', shortLabel: 'Lãi suất NHTW' },
   { id: 'corridors', path: '/workspace/corridors', group: 'Dòng tiền & Lãi suất', icon: '🌐', title: 'Hành lang Thương mại & Dòng vốn', shortLabel: 'Hành lang TM' },
   { id: 'watchlist', path: '/workspace/watchlist', group: 'Dòng tiền & Lãi suất', icon: '🔔', title: 'Watchlist & Cảnh báo Ngưỡng SLA', shortLabel: 'Watchlist SLA' },
+  { id: 'pulses', path: '/workspace/pulses', group: 'Phân tích & Rủi ro', icon: '📬', title: 'BI Pulse Định kỳ & Cảnh báo Ngưỡng', shortLabel: 'BI Pulse' },
   { id: 'compare', path: '/compare', group: 'Phân tích Đa chiều', icon: '⚖️', title: 'So sánh Đa Quốc gia & Thời kỳ', shortLabel: 'So sánh QG' },
   { id: 'screener', path: '/screener', group: 'Phân tích Đa chiều', icon: '🔎', title: 'Screener Cơ hội Đầu tư Toàn cầu', shortLabel: 'Screener SP' },
   { id: 'realtime', path: '/workspace/realtime', group: 'Dữ liệu Trực tiếp', icon: '📡', title: 'Realtime FX, Crypto & Tin Thế giới', shortLabel: 'Realtime Live' },
@@ -44,7 +50,8 @@ const CHILD_EXPORT_PANELS = new Set([
   'simulator',
   'yield-policy',
   'corridors',
-  'watchlist'
+  'watchlist',
+  'pulses'
 ]);
 
 function escapeCsvCell(val) {
@@ -145,6 +152,21 @@ export default function AnalyticsWorkspacePage({
   const [screenerVerdict, setScreenerVerdict] = useState('ALL');
   const [screenerPage, setScreenerPage] = useState(1);
   const [screenerPageSize, setScreenerPageSize] = useState(20);
+
+  // Saved Views, Cross-Filter Drilldown & Expiring Snapshot state
+  const [crossFilters, setCrossFilters] = useState([]);
+  const [drilldownQuery, setDrilldownQuery] = useState(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  const handleChartDrilldown = (query, crossFilter) => {
+    if (crossFilter) {
+      setCrossFilters((prev) => [
+        ...prev.filter((x) => !(x.dimension === crossFilter.dimension && x.value === crossFilter.value)),
+        crossFilter
+      ]);
+    }
+    if (query) setDrilldownQuery(query);
+  };
 
   const countryNodes = useMemo(() => allNodes.filter((n) => n.level <= 2), [allNodes]);
   const quickJumpCountries = useMemo(
@@ -413,7 +435,7 @@ export default function AnalyticsWorkspacePage({
                 {currentMeta.icon} {currentMeta.title}
               </h1>
             </div>
-            <div className="mf-fp-scenario-bar">
+            <div className="mf-fp-scenario-bar" style={{ flexWrap: 'wrap', gap: 6 }}>
               {[
                 { id: 'baseline', label: 'Cơ sở' },
                 { id: 'optimistic', label: 'Tích cực' },
@@ -428,8 +450,67 @@ export default function AnalyticsWorkspacePage({
                   {sc.label}
                 </button>
               ))}
+              <SaveViewPopover
+                appCode="macroflowatlas"
+                screenKey={`workspace:${normalizedPanel}`}
+                currentState={{ panel: normalizedPanel, geoCode, year, scenario, activeSector, crossFilters }}
+                onApplyView={(saved) => {
+                  if (saved?.geoCode) onSelectGeo?.(saved.geoCode);
+                  if (saved?.year) onYearChange?.(Number(saved.year));
+                  if (saved?.scenario) onScenarioChange?.(saved.scenario);
+                  if (saved?.activeSector) onSelectSector?.(saved.activeSector);
+                  if (Array.isArray(saved?.crossFilters)) setCrossFilters(saved.crossFilters);
+                }}
+              />
+              <button
+                type="button"
+                data-testid="workspace-drilldown-btn"
+                className="pill-btn"
+                style={{ fontSize: 11.5, padding: '5px 10px' }}
+                onClick={() =>
+                  setDrilldownQuery({
+                    metric: activeSector && activeSector !== 'ALL' ? 'gdp' : 'flow_volume',
+                    dimension: activeSector && activeSector !== 'ALL' ? 'sector' : 'geo',
+                    value: activeSector && activeSector !== 'ALL' ? activeSector : geoCode,
+                    year,
+                    geoCode,
+                    scenario
+                  })
+                }
+              >
+                🔍 Phân rã Drilldown
+              </button>
+              <button
+                type="button"
+                data-testid="workspace-share-snapshot-btn"
+                className="pill-btn"
+                style={{ fontSize: 11.5, padding: '5px 10px' }}
+                onClick={() => setShareModalOpen(true)}
+              >
+                🔗 Chia sẻ Snapshot
+              </button>
             </div>
           </div>
+
+          {crossFilters.length > 0 && (
+            <div style={{ marginBottom: 12 }}>
+              <CrossFilterBreadcrumb
+                crossFilters={crossFilters}
+                onRemoveFilter={(cf) => setCrossFilters((prev) => prev.filter((x) => !(x.dimension === cf.dimension && x.value === cf.value)))}
+                onClearAll={() => setCrossFilters([])}
+                onDrillFilter={(cf) =>
+                  setDrilldownQuery({
+                    metric: cf.dimension === 'sector' ? 'gdp' : 'flow_volume',
+                    dimension: cf.dimension,
+                    value: cf.value,
+                    year,
+                    geoCode,
+                    scenario
+                  })
+                }
+              />
+            </div>
+          )}
 
           <div className="mf-fullpage-canvas" data-testid={`workspace-panel-${normalizedPanel}`}>
             {/* YEARLY SHIFT 2026–2036 */}
@@ -449,6 +530,7 @@ export default function AnalyticsWorkspacePage({
                   selectedGeo={selectedGeo}
                   activeAdminTarget={activeAdminTarget}
                   onClearAdminTarget={onClearAdminTarget}
+                  onChartDrilldown={handleChartDrilldown}
                 />
               </div>
             )}
@@ -495,14 +577,22 @@ export default function AnalyticsWorkspacePage({
             {/* YIELD CURVE & CENTRAL BANKS */}
             {normalizedPanel === 'yield-policy' && (
               <div className="mf-fp-wide-panel mf-fp-yield">
-                <YieldCurvePolicyPanel onSelectGeo={(code) => onOpenCountryDeepDive?.(code)} />
+                <YieldCurvePolicyPanel
+                  onSelectGeo={(code) => onOpenCountryDeepDive?.(code)}
+                  onChartDrilldown={handleChartDrilldown}
+                />
               </div>
             )}
 
             {/* CORRIDORS */}
             {normalizedPanel === 'corridors' && (
               <div className="mf-fp-wide-panel mf-fp-corridors">
-                <CorridorsPanel sectors={sectors} year={year} onCorridorsChanged={onCorridorsChanged} />
+                <CorridorsPanel
+                  sectors={sectors}
+                  year={year}
+                  onCorridorsChanged={onCorridorsChanged}
+                  onDrilldown={handleChartDrilldown}
+                />
               </div>
             )}
 
@@ -510,6 +600,13 @@ export default function AnalyticsWorkspacePage({
             {normalizedPanel === 'watchlist' && (
               <div className="mf-fp-wide-panel mf-fp-watchlist">
                 <WatchlistPanel />
+              </div>
+            )}
+
+            {/* BI PULSE SUBSCRIPTIONS & SCHEDULED DIGESTS */}
+            {normalizedPanel === 'pulses' && (
+              <div className="mf-fp-wide-panel mf-fp-pulses">
+                <PulseSubscriptionsPage selectedGeoCode={geoCode} />
               </div>
             )}
 
@@ -1137,6 +1234,32 @@ export default function AnalyticsWorkspacePage({
           </div>
         </main>
       </div>
+
+      <DrilldownDrawer
+        isOpen={Boolean(drilldownQuery)}
+        query={drilldownQuery}
+        onClose={() => setDrilldownQuery(null)}
+        onDrillToDimension={(nextQ) => setDrilldownQuery(nextQ)}
+        onApplyCrossFilter={(cf) =>
+          setCrossFilters((prev) => [...prev.filter((x) => !(x.dimension === cf.dimension && x.value === cf.value)), cf])
+        }
+      />
+
+      <ShareSnapshotModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        defaultTitle={`${currentMeta.title} · ${geoCode} (${formatDisplayYear(year)})`}
+        screenKey={`workspace:${normalizedPanel}`}
+        filters={{ panel: normalizedPanel, geoCode, year, scenario, activeSector, crossFilters }}
+        payload={{
+          geoName: selectedGeo?.name || geoCode,
+          year,
+          scenario,
+          activeSector,
+          crossFilters,
+          productsCount: allProducts.length
+        }}
+      />
     </div>
   );
 }
