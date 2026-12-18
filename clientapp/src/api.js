@@ -461,6 +461,18 @@ export function acknowledgeWatchlistAlert(id) {
   return requestJson(`/watchlist/alerts/${id}/ack`, { method: 'POST' });
 }
 
+export function bulkToggleWatchlistRules(ids, enabled) {
+  return requestJson('/watchlist/rules/bulk-toggle', { method: 'POST', body: JSON.stringify({ ids, enabled }) });
+}
+
+export function bulkAcknowledgeWatchlistAlerts(ids) {
+  return requestJson('/watchlist/alerts/bulk-ack', { method: 'POST', body: JSON.stringify({ ids }) });
+}
+
+export function fetchWatchlistPulseDigest() {
+  return requestJson('/watchlist/pulses/digest');
+}
+
 /** Tải Executive Macro Brief PDF hoặc Multi-Sheet Excel kèm tham số kịch bản Sốc. */
 export function downloadScenarioExport(kind, shockParams) {
   const params = new URLSearchParams({

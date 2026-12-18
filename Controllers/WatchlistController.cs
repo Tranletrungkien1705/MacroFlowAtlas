@@ -109,4 +109,27 @@ public class WatchlistController : ControllerBase
         if (updated == null) return NotFound(new { message = $"Không tìm thấy cảnh báo #{id}." });
         return Ok(updated);
     }
+
+    [Authorize]
+    [HttpPost("rules/bulk-toggle")]
+    public async Task<IActionResult> BulkToggleRules([FromBody] BulkWatchToggleRequest request, CancellationToken ct = default)
+    {
+        var result = await _watchlist.BulkToggleRulesAsync(request?.Ids ?? new List<int>(), request?.Enabled ?? true, ct);
+        return Ok(result);
+    }
+
+    [Authorize]
+    [HttpPost("alerts/bulk-ack")]
+    public async Task<IActionResult> BulkAcknowledgeAlerts([FromBody] BulkWatchIdsRequest request, CancellationToken ct = default)
+    {
+        var result = await _watchlist.BulkAcknowledgeAlertsAsync(request?.Ids ?? new List<int>(), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("pulses/digest")]
+    public async Task<IActionResult> GetPulseDigest(CancellationToken ct = default)
+    {
+        var digest = await _watchlist.BuildPulseDigestAsync(ct);
+        return Ok(digest);
+    }
 }

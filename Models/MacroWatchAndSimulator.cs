@@ -231,6 +231,38 @@ public class WatchlistEvaluateResponseDto
     public int TriggeredCount { get; set; }
 }
 
+public class BulkWatchIdsRequest
+{
+    public List<int> Ids { get; set; } = new();
+}
+
+public class BulkWatchToggleRequest
+{
+    public List<int> Ids { get; set; } = new();
+    public bool Enabled { get; set; }
+}
+
+public class WatchlistBulkMutationResponse
+{
+    public int RequestedCount { get; set; }
+    public int UpdatedCount { get; set; }
+    public List<int> UpdatedIds { get; set; } = new();
+    public List<int> SkippedIds { get; set; } = new();
+}
+
+public class WatchlistPulseDigestDto
+{
+    public DateTime GeneratedAtUtc { get; set; }
+    public int TotalRules { get; set; }
+    public int EnabledRules { get; set; }
+    public int TotalAlerts { get; set; }
+    public int UnacknowledgedAlerts { get; set; }
+    public int CriticalUnacknowledged { get; set; }
+    public List<WatchTelemetryMetricDto> Telemetry { get; set; } = new();
+    public List<MacroTriggeredAlert> RecentCriticalAlerts { get; set; } = new();
+    public string DigestHeadline { get; set; } = string.Empty;
+}
+
 /// <summary>Kịch bản giả định mô phỏng cú sốc vĩ mô tương tác (không ghi đè DB gốc).</summary>
 public class MacroShockRequest
 {

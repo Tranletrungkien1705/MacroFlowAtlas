@@ -243,6 +243,20 @@ public class Phase2ITests
             ((OkObjectResult)await ctrl.ToggleRule(createdRule.Id)).Value);
         Assert.False(toggled.IsEnabled);
 
+        var bulkEnable = Assert.IsType<WatchlistBulkMutationResponse>(
+            ((OkObjectResult)await ctrl.BulkToggleRules(new BulkWatchToggleRequest { Ids = new List<int> { createdRule.Id, 999999 }, Enabled = true })).Value);
+        Assert.Equal(1, bulkEnable.UpdatedCount);
+        Assert.Contains(999999, bulkEnable.SkippedIds);
+
+        var bulkAck = Assert.IsType<WatchlistBulkMutationResponse>(
+            ((OkObjectResult)await ctrl.BulkAcknowledgeAlerts(new BulkWatchIdsRequest { Ids = new List<int> { testAlert!.Id } })).Value);
+        Assert.Equal(0, bulkAck.UpdatedCount); // already acked above
+
+        var digest = Assert.IsType<WatchlistPulseDigestDto>(
+            ((OkObjectResult)await ctrl.GetPulseDigest()).Value);
+        Assert.True(digest.EnabledRules >= 1);
+        Assert.NotEmpty(digest.DigestHeadline);
+
         Assert.IsType<NoContentResult>(await ctrl.DeleteRule(createdRule.Id));
     }
 

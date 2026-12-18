@@ -273,6 +273,86 @@ public sealed class MacroWatchlistService
         return alert;
     }
 
+    public async Task<WatchlistBulkMutationResponse> BulkToggleRulesAsync(IEnumerable<int> ids, bool enabled, CancellationToken ct = default)
+    {
+        var distinctIds = (ids ?? Array.Empty<int>()).Where(id => id > 0).Distinct().ToList();
+        if (distinctIds.Count == 0)
+            return new WatchlistBulkMutationResponse();
+
+        var found = await _db.MacroWatchAlertRules.Where(r => distinctIds.Contains(r.Id)).ToListAsync(ct);
+        var updatedIds = new List<int>(found.Count);
+        foreach (var r in found)
+        {
+            r.IsEnabled = enabled;
+            updatedIds.Add(r.Id);
+        }
+        await _db.SaveChangesAsync(ct);
+
+        var updatedSet = updatedIds.ToHashSet();
+        return new WatchlistBulkMutationResponse
+        {
+            RequestedCount = distinctIds.Count,
+            UpdatedCount = updatedIds.Count,
+            UpdatedIds = updatedIds,
+            SkippedIds = distinctIds.Where(id => !updatedSet.Contains(id)).ToList()
+        };
+    }
+
+    public async Task<WatchlistBulkMutationResponse> BulkAcknowledgeAlertsAsync(IEnumerable<int> ids, CancellationToken ct = default)
+    {
+        var distinctIds = (ids ?? Array.Empty<int>()).Where(id => id > 0).Distinct().ToList();
+        if (distinctIds.Count == 0)
+            return new WatchlistBulkMutationResponse();
+
+        var found = await _db.MacroTriggeredAlerts.Where(a => distinctIds.Contains(a.Id)).ToListAsync(ct);
+        var updatedIds = new List<int>(found.Count);
+        foreach (var a in found)
+        {
+            if (!a.IsAcknowledged)
+            {
+                a.IsAcknowledged = true;
+                updatedIds.Add(a.Id);
+            }
+        }
+        await _db.SaveChangesAsync(ct);
+
+        var updatedSet = updatedIds.ToHashSet();
+        return new WatchlistBulkMutationResponse
+        {
+            RequestedCount = distinctIds.Count,
+            UpdatedCount = updatedIds.Count,
+            UpdatedIds = updatedIds,
+            SkippedIds = distinctIds.Where(id => !updatedSet.Contains(id)).ToList()
+        };
+    }
+
+    public async Task<WatchlistPulseDigestDto> BuildPulseDigestAsync(CancellationToken ct = default)
+    {
+        var telemetry = await BuildLiveTelemetryAsync(ct);
+        var totalRules = await _db.MacroWatchAlertRules.AsNoTracking().CountAsync(ct);
+        var enabledRules = await _db.MacroWatchAlertRules.AsNoTracking().CountAsync(r => r.IsEnabled, ct);
+        var totalAlerts = await _db.MacroTriggeredAlerts.AsNoTracking().CountAsync(ct);
+        var unacked = await _db.MacroTriggeredAlerts.AsNoTracking()
+            .Where(a => !a.IsAcknowledged)
+            .OrderByDescending(a => a.TriggeredAtUtc)
+            .ThenByDescending(a => a.Id)
+            .ToListAsync(ct);
+
+        var critUnacked = unacked.Where(a => string.Equals(a.Severity, "Critical", StringComparison.OrdinalIgnoreCase)).ToList();
+        return new WatchlistPulseDigestDto
+        {
+            GeneratedAtUtc = DateTime.UtcNow,
+            TotalRules = totalRules,
+            EnabledRules = enabledRules,
+            TotalAlerts = totalAlerts,
+            UnacknowledgedAlerts = unacked.Count,
+            CriticalUnacknowledged = critUnacked.Count,
+            Telemetry = telemetry,
+            RecentCriticalAlerts = critUnacked.Take(5).ToList(),
+            DigestHeadline = $"BI Pulse · {enabledRules}/{totalRules} quy tắc đang giám sát · {unacked.Count} cảnh báo mở ({critUnacked.Count} Critical)"
+        };
+    }
+
     private static string NormalizeComparator(string? raw) => (raw ?? "GT").Trim().ToUpperInvariant() switch
     {
         "GTE" or ">=" => "GTE",

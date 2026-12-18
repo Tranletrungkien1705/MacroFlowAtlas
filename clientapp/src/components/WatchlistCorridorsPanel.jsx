@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   acknowledgeWatchlistAlert,
+  bulkAcknowledgeWatchlistAlerts,
+  bulkToggleWatchlistRules,
   createCorridor,
   createWatchlistRule,
   deleteCorridor,
@@ -9,6 +11,7 @@ import {
   evaluateWatchlist,
   fetchCorridorsPaged,
   fetchWatchlistAlerts,
+  fetchWatchlistPulseDigest,
   fetchWatchlistRules,
   fetchWatchlistTelemetry,
   toggleWatchlistRule,
@@ -16,7 +19,7 @@ import {
   updateWatchlistRule
 } from '../api';
 import PaginationBar from './PaginationBar';
-import { useVinaPageExport } from '../vinacore-ui';
+import { VinaFloatingBulkBar, VinaSavedViewsBar, useVinaPageExport } from '../vinacore-ui';
 
 const METRIC_OPTIONS = [
   { code: 'CNY/VND', unit: 'VND', category: 'FX' },
@@ -40,17 +43,21 @@ export function WatchlistPanel() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [editingRule, setEditingRule] = useState(null);
+  const [selectedRuleIds, setSelectedRuleIds] = useState([]);
+  const [pulseDigest, setPulseDigest] = useState(null);
 
   const loadAll = async (pg = page, ps = pageSize) => {
     try {
-      const [tel, rules, alerts] = await Promise.all([
+      const [tel, rules, alerts, digest] = await Promise.all([
         fetchWatchlistTelemetry(),
         fetchWatchlistRules({ q, category, page: pg, pageSize: ps }),
-        fetchWatchlistAlerts({ page: 1, pageSize: 15 })
+        fetchWatchlistAlerts({ page: 1, pageSize: 15 }),
+        fetchWatchlistPulseDigest().catch(() => null)
       ]);
       setTelemetry(tel || []);
       setRulesResp(rules || { items: [], totalCount: 0, page: 1, pageSize: ps });
       setAlertsResp(alerts || { items: [], totalCount: 0 });
+      if (digest) setPulseDigest(digest);
     } catch (err) {
       setMsg(`Lỗi tải Watchlist: ${err.message}`);
     }
@@ -163,12 +170,37 @@ export function WatchlistPanel() {
           ))}
         </div>
         {msg && <div style={{ fontSize: 10.5, color: '#6ee7b7', marginTop: 6 }}>{msg}</div>}
+        {pulseDigest?.digestHeadline && (
+          <div style={{ fontSize: 10, color: '#93c5fd', marginTop: 6, paddingTop: 6, borderTop: '1px solid rgba(148,163,184,0.16)' }}>
+            {pulseDigest.digestHeadline}
+          </div>
+        )}
       </div>
 
       {unacked.length > 0 && (
         <div className="card-box" style={{ borderColor: 'rgba(244,63,94,0.5)' }}>
           <div className="card-title">
             <span style={{ color: '#fda4af' }}>🚨 Cảnh báo Kích hoạt ({unacked.length})</span>
+            <button
+              type="button"
+              className="crumb-btn"
+              style={{ fontSize: 9.5 }}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await bulkAcknowledgeWatchlistAlerts(unacked.map((a) => a.id));
+                  setMsg(`Đã xác nhận hàng loạt ${res.updatedCount} cảnh báo!`);
+                  await loadAll(page, pageSize);
+                } catch (err) {
+                  setMsg(err.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Xác nhận tất cả
+            </button>
           </div>
           {unacked.slice(0, 5).map((al) => (
             <div
@@ -228,6 +260,26 @@ export function WatchlistPanel() {
             + Thêm Quy tắc
           </button>
         </div>
+
+        <VinaSavedViewsBar
+          appCode="macroflowatlas"
+          screenKey="watchlist-rules"
+          apiBaseUrl="/api/v1/saved-views"
+          currentFilters={{ q, category }}
+          defaultViews={[
+            { id: 'fx-guards', name: 'Ngưỡng Tỷ giá FX', isPinned: true, filters: { category: 'FX' } },
+            { id: 'commodity-oil', name: 'Hàng hóa & Vàng', isPinned: true, filters: { category: 'Commodity' } },
+            { id: 'freight-sea', name: 'Cước Vận tải Biển', isPinned: false, filters: { category: 'Freight' } },
+          ]}
+          onApplyView={(f) => {
+            setQ(f.q || '');
+            setCategory(f.category || 'ALL');
+          }}
+          onResetFilters={() => {
+            setQ('');
+            setCategory('ALL');
+          }}
+        />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 6, marginBottom: 6 }}>
           <input
@@ -329,7 +381,19 @@ export function WatchlistPanel() {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <strong style={{ color: '#f8fafc' }}>{r.ruleName}</strong>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedRuleIds.includes(r.id)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setSelectedRuleIds((prev) =>
+                        checked ? Array.from(new Set([...prev, r.id])) : prev.filter((x) => x !== r.id)
+                      );
+                    }}
+                  />
+                  <strong style={{ color: '#f8fafc' }}>{r.ruleName}</strong>
+                </label>
                 <span className="badge-tag" style={{ color: r.severity === 'Critical' ? '#fda4af' : '#fbbf24' }}>
                   {r.severity}
                 </span>
@@ -378,6 +442,36 @@ export function WatchlistPanel() {
           }}
           onPageSizeChange={setPageSize}
           unit="quy tắc"
+        />
+
+        <VinaFloatingBulkBar
+          selectedCount={selectedRuleIds.length}
+          totalCount={(rulesResp.items || []).length}
+          unitLabel="quy tắc"
+          onSelectAll={() => setSelectedRuleIds((rulesResp.items || []).map((r) => r.id))}
+          onClearSelection={() => setSelectedRuleIds([])}
+          actions={[
+            {
+              label: 'Bật hàng loạt',
+              variant: 'primary',
+              onClick: async () => {
+                const res = await bulkToggleWatchlistRules(selectedRuleIds, true);
+                setMsg(`Đã bật ${res.updatedCount} quy tắc!`);
+                setSelectedRuleIds([]);
+                await loadAll(page, pageSize);
+              },
+            },
+            {
+              label: 'Tắt hàng loạt',
+              variant: 'default',
+              onClick: async () => {
+                const res = await bulkToggleWatchlistRules(selectedRuleIds, false);
+                setMsg(`Đã tạm tắt ${res.updatedCount} quy tắc!`);
+                setSelectedRuleIds([]);
+                await loadAll(page, pageSize);
+              },
+            },
+          ]}
         />
       </div>
     </div>
