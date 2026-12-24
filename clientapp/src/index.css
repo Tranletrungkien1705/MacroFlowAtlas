@@ -62,18 +62,18 @@ html, body, #root {
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .mf-sky-btn:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: color-mix(in srgb, var(--vc-brand) 32%, #fff);
+  color: var(--vc-brand);
 }
 .mf-sky-btn.primary {
-  background: #00703c;
-  border-color: #00703c;
+  background: var(--vc-brand);
+  border-color: var(--vc-brand);
   color: #ffffff;
 }
 .mf-sky-btn.primary:hover {
-  background: #005a30;
-  border-color: #005a30;
+  background: color-mix(in srgb, var(--vc-brand) 82%, #000);
+  border-color: color-mix(in srgb, var(--vc-brand) 82%, #000);
   color: #ffffff;
 }
 .mf-sky-pill {
@@ -82,9 +82,9 @@ html, body, #root {
   height: 33px;
   padding: 0 10px;
   border-radius: 9px;
-  border: 1px solid #a7f3d0;
-  background: #ecfdf5;
-  color: #00703c;
+  border: 1px solid color-mix(in srgb, var(--vc-brand) 32%, #fff);
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  color: var(--vc-brand);
   font-size: 11.8px;
   font-weight: 700;
   white-space: nowrap;
@@ -2580,21 +2580,21 @@ html, body, #root {
   color: #334155;
 }
 .top-hud .basemap-btn:hover {
-  color: #00703c;
-  background: #ecfdf5;
+  color: var(--vc-brand);
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
 }
 .top-hud .basemap-btn.active {
-  background: #00703c;
-  border-color: #00703c;
+  background: var(--vc-brand);
+  border-color: var(--vc-brand);
   color: #ffffff;
   box-shadow: none;
 }
 
 .top-hud .crumb-btn:hover,
 .top-hud .crumb-btn.active {
-  background: #ecfdf5;
-  border-color: #00703c;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: var(--vc-brand);
+  color: var(--vc-brand);
 }
 
 .top-hud .atlas-select {
@@ -2609,25 +2609,25 @@ html, body, #root {
   border-color: #e2e8f0;
 }
 .top-hud .pill-btn:hover {
-  background: #ecfdf5;
-  border-color: #00703c;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: var(--vc-brand);
+  color: var(--vc-brand);
 }
 .top-hud .pill-btn.primary {
-  background: #00703c;
-  border-color: #00703c;
+  background: var(--vc-brand);
+  border-color: var(--vc-brand);
   color: #ffffff;
 }
 .top-hud .pill-btn.primary:hover {
-  background: #005a30;
-  border-color: #005a30;
+  background: color-mix(in srgb, var(--vc-brand) 82%, #000);
+  border-color: color-mix(in srgb, var(--vc-brand) 82%, #000);
   color: #ffffff;
 }
 
 .top-hud .realtime-pill.live {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: color-mix(in srgb, var(--vc-brand) 32%, #fff);
+  color: var(--vc-brand);
 }
 .top-hud .realtime-pill.polling {
   background: #fffbeb;
@@ -2703,7 +2703,7 @@ html, body, #root {
   }
 }
 
-/* Enterprise Light Single Left Sidebar (VinaCore #00703c) */
+/* Enterprise Light Single Left Sidebar (VinaCore var(--vc-brand)) */
 .vc-enterprise-sidebar {
   background: #ffffff;
   color: #0f172a;
@@ -2725,7 +2725,7 @@ html, body, #root {
 .vc-sb-brand-name {
   font-size: 14px;
   font-weight: 800;
-  color: #00703c;
+  color: var(--vc-brand);
   line-height: 1.2;
 }
 
@@ -2745,9 +2745,9 @@ html, body, #root {
   font-size: 13px;
 }
 .vc-enterprise-sidebar .icon-close-btn:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: color-mix(in srgb, var(--vc-brand) 32%, #fff);
+  color: var(--vc-brand);
 }
 
 .vc-enterprise-sidebar .vc-sb-search {
@@ -2777,18 +2777,18 @@ html, body, #root {
 }
 .vc-enterprise-sidebar .vc-sb-item:hover,
 .vc-enterprise-sidebar .vc-sb-item.active {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #00703c;
+  background: color-mix(in srgb, var(--vc-brand) 9%, #fff);
+  border-color: color-mix(in srgb, var(--vc-brand) 32%, #fff);
+  color: var(--vc-brand);
 }
 .vc-enterprise-sidebar .vc-sb-item.primary {
-  background: #00703c;
-  border-color: #00703c;
+  background: var(--vc-brand);
+  border-color: var(--vc-brand);
   color: #ffffff;
 }
 .vc-enterprise-sidebar .vc-sb-item.primary:hover {
-  background: #005a30;
-  border-color: #005a30;
+  background: color-mix(in srgb, var(--vc-brand) 82%, #000);
+  border-color: color-mix(in srgb, var(--vc-brand) 82%, #000);
   color: #ffffff;
 }
 
@@ -2874,7 +2874,7 @@ html, body, #root {
 }
 .forecast-mini-btn.accent:hover {
   background: rgba(16, 185, 129, 0.34);
-  color: #ecfdf5;
+  color: color-mix(in srgb, var(--vc-brand) 9%, #fff);
 }
 
 @media (max-width: 1180px) {
@@ -4253,3 +4253,18 @@ html, body, #root {
     width: 124px;
   }
 }
+
+/* Workflow map on the dark atlas panel */
+html body .atlas-wf-wrap .vc-wf-card { background: rgba(15, 23, 42, 0.94); border-color: rgba(148, 163, 184, 0.24); }
+html body .atlas-wf-wrap .vc-wf-eyebrow,
+html body .atlas-wf-wrap .vc-wf-chain-node { color: #f1f5f9; }
+html body .atlas-wf-wrap .vc-wf-chain-node { background: rgba(30, 41, 59, 0.6); border-color: rgba(148, 163, 184, 0.24); }
+html body .atlas-wf-wrap .vc-wf-chain-node:hover { background: rgba(51, 65, 85, 0.6); }
+html body .atlas-wf-wrap .vc-wf-chain-node.active { background: rgba(14, 165, 233, 0.16); border-color: #38bdf8; }
+html body .atlas-wf-wrap :is(.vc-wf-subtitle, .vc-wf-chain-sub) { color: #a9b6c8; }
+html body .atlas-wf-wrap .vc-wf-branch-pill.is-pass { color: #6ee7b7; }
+html body .atlas-wf-wrap .vc-wf-branch-pill.is-fail { color: #fca5a5; }
+
+/* Màu riêng của app */
+html:root { --vc-brand: #045c82; --vsky-brand: var(--vc-brand); --vsky-brand-hover: color-mix(in srgb, var(--vc-brand) 82%, #000); --vsky-brand-soft: color-mix(in srgb, var(--vc-brand) 9%, #fff); --vsky-brand-border: color-mix(in srgb, var(--vc-brand) 32%, #fff); }
+html body .vc-copilot-fab { background: var(--vc-brand); }

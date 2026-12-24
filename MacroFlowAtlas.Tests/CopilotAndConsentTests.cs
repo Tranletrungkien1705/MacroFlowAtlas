@@ -25,6 +25,25 @@ public class CopilotAndConsentTests
             });
 
     [Fact]
+    public async Task CachedRead_StaysReadable_WhenTheBrowserAcceptsCompression()
+    {
+        var testDbPath = Path.Combine(Path.GetTempPath(), $"macroflow_gzip_{Guid.NewGuid():N}.db");
+        await using var factory = CreateTestFactory(testDbPath);
+        using var client = factory.CreateClient();
+        for (var i = 0; i < 3; i++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v1/flows/overview?year=2026");
+            req.Headers.TryAddWithoutValidation("Accept-Encoding", i == 2 ? "identity" : "gzip");
+            using var resp = await client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+            Stream body = await resp.Content.ReadAsStreamAsync();
+            if (resp.Content.Headers.ContentEncoding.Contains("gzip")) body = new System.IO.Compression.GZipStream(body, System.IO.Compression.CompressionMode.Decompress);
+            using var doc = await JsonDocument.ParseAsync(body);
+            Assert.True(doc.RootElement.TryGetProperty("corridors", out _));
+        }
+    }
+
+    [Fact]
     public async Task MacroFlowAtlas_Copilot4Tools_ConfirmCard_Rbac_VinaConsent_AndPdfCooperation()
     {
         var testDbPath = Path.Combine(Path.GetTempPath(), $"macroflow_copilot_{Guid.NewGuid():N}.db");
@@ -37,19 +56,23 @@ public class CopilotAndConsentTests
             var policyResp = await client.GetAsync("/api/v1/consent/policy");
             Assert.Equal(HttpStatusCode.OK, policyResp.StatusCode);
 
-            var rejectResp = await client.PostAsJsonAsync("/api/v1/consent/accept", new
+            // Đồng thuận chỉ mở cho chính chủ đã đăng nhập.
+            await using var ownerFactory = DomainWorkflowE2ETests.CreateTestFactory(testDbPath);
+            using var owner = ownerFactory.CreateClient();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/consent/me?email=analyst%40macroflowatlas.test")).StatusCode);
+
+            var rejectResp = await owner.PostAsJsonAsync("/api/v1/consent/accept", new
             {
-                email = "analyst@macroflow.vn",
+                email = "analyst@macroflowatlas.test",
                 fullName = "Chuyên viên Vĩ mô",
                 consentProfileAndLogin = false,
                 consentPreferencesAndAiHistory = true
             });
             Assert.Equal(HttpStatusCode.BadRequest, rejectResp.StatusCode);
 
-            var acceptResp = await client.PostAsJsonAsync("/api/v1/consent/accept", new
+            var acceptResp = await owner.PostAsJsonAsync("/api/v1/consent/accept", new
             {
-                userId = "analyst@macroflow.vn",
-                email = "analyst@macroflow.vn",
+                email = "analyst@macroflowatlas.test",
                 fullName = "Chuyên viên Vĩ mô",
                 role = "MacroAnalyst",
                 consentProfileAndLogin = true,
@@ -57,26 +80,26 @@ public class CopilotAndConsentTests
             });
             Assert.Equal(HttpStatusCode.OK, acceptResp.StatusCode);
 
-            var meResp = await client.GetFromJsonAsync<JsonElement>("/api/v1/consent/me?email=analyst%40macroflow.vn");
+            var meResp = await owner.GetFromJsonAsync<JsonElement>("/api/v1/consent/me?email=analyst%40macroflowatlas.test");
             Assert.True(meResp.GetProperty("hasAcceptedTier1").GetBoolean());
             Assert.True(meResp.GetProperty("hasAcceptedTier2").GetBoolean());
 
-            var revokeT2 = await client.PostAsJsonAsync("/api/v1/consent/revoke", new
+            var revokeT2 = await owner.PostAsJsonAsync("/api/v1/consent/revoke", new
             {
-                email = "analyst@macroflow.vn",
+                email = "analyst@macroflowatlas.test",
                 revokeTier2Only = true
             });
             Assert.Equal(HttpStatusCode.OK, revokeT2.StatusCode);
-            var afterRevokeT2 = await client.GetFromJsonAsync<JsonElement>("/api/v1/consent/me?email=analyst%40macroflow.vn");
+            var afterRevokeT2 = await owner.GetFromJsonAsync<JsonElement>("/api/v1/consent/me?email=analyst%40macroflowatlas.test");
             Assert.True(afterRevokeT2.GetProperty("hasAcceptedTier1").GetBoolean());
             Assert.False(afterRevokeT2.GetProperty("hasAcceptedTier2").GetBoolean());
 
-            var exportResp = await client.GetAsync("/api/v1/consent/export?email=analyst%40macroflow.vn&download=1");
+            var exportResp = await owner.GetAsync("/api/v1/consent/export?email=analyst%40macroflowatlas.test&download=1");
             Assert.Equal(HttpStatusCode.OK, exportResp.StatusCode);
             Assert.Equal("application/json", exportResp.Content.Headers.ContentType?.MediaType);
 
             // 2. MacroCopilot /api/v1/copilot/meta exposes 4 tools
-            var metaResp = await client.GetAsync("/api/v1/copilot/meta");
+            var metaResp = await owner.GetAsync("/api/v1/copilot/meta");
             Assert.Equal(HttpStatusCode.OK, metaResp.StatusCode);
             using var metaDoc = JsonDocument.Parse(await metaResp.Content.ReadAsStringAsync());
             Assert.Equal("MacroCopilot", metaDoc.RootElement.GetProperty("persona").GetProperty("botName").GetString());
@@ -92,7 +115,7 @@ public class CopilotAndConsentTests
 
             foreach (var (expectedTool, prompt) in readCases)
             {
-                var chatResp = await client.PostAsJsonAsync("/api/v1/copilot/chat", new { message = prompt });
+                var chatResp = await owner.PostAsJsonAsync("/api/v1/copilot/chat", new { message = prompt });
                 Assert.Equal(HttpStatusCode.OK, chatResp.StatusCode);
                 using var doc = JsonDocument.Parse(await chatResp.Content.ReadAsStringAsync());
                 Assert.Equal(expectedTool, doc.RootElement.GetProperty("toolExecuted").GetString());
@@ -100,7 +123,7 @@ public class CopilotAndConsentTests
             }
 
             // 4. Mutating tool add_watchlist_alert_draft -> Confirm Card -> Persist Rule to DB
-            var alertDraftResp = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+            var alertDraftResp = await owner.PostAsJsonAsync("/api/v1/copilot/chat", new
             {
                 message = "Thêm cảnh báo Watchlist tỷ giá CNY/VND vượt 3600 VND"
             });
@@ -110,7 +133,7 @@ public class CopilotAndConsentTests
             var actionId = pending.GetProperty("actionId").GetString()!;
             Assert.Equal("add_watchlist_alert_draft", pending.GetProperty("toolName").GetString());
 
-            var confirmResp = await client.PostAsync($"/api/v1/copilot/confirm/{actionId}", null);
+            var confirmResp = await owner.PostAsync($"/api/v1/copilot/confirm/{actionId}", null);
             Assert.Equal(HttpStatusCode.OK, confirmResp.StatusCode);
             using var confDoc = JsonDocument.Parse(await confirmResp.Content.ReadAsStringAsync());
             var ruleCode = confDoc.RootElement.GetProperty("entityCode").GetString();
@@ -131,7 +154,6 @@ public class CopilotAndConsentTests
             {
                 Content = JsonContent.Create(new { message = "Thêm cảnh báo Watchlist tỷ giá CNY/VND vượt 3600 VND" })
             };
-            guestReq.Headers.Add("X-Copilot-Role", "Guest");
             var guestResp = await client.SendAsync(guestReq);
             Assert.True(
                 guestResp.StatusCode == HttpStatusCode.Unauthorized || guestResp.StatusCode == HttpStatusCode.Forbidden,

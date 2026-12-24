@@ -30,7 +30,7 @@ public static partial class MacroCopilotHelper
 
             if (roles.Count == 0)
             {
-                roles.Add("MacroAnalyst");
+                roles.Add("User");
             }
 
             return new CopilotActorContext(
@@ -41,24 +41,12 @@ public static partial class MacroCopilotHelper
                 IpAddress: http.Connection.RemoteIpAddress?.ToString());
         }
 
-        if (http.Request.Headers.TryGetValue("X-Copilot-Role", out var roleHdr) && !string.IsNullOrWhiteSpace(roleHdr))
-        {
-            var requestedRoles = roleHdr.ToString()
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-            return new CopilotActorContext(
-                UserId: http.Request.Headers["X-Copilot-User"].FirstOrDefault() ?? "macro-header-actor",
-                Email: null,
-                FullName: "Nhà phân tích Vĩ mô",
-                Roles: requestedRoles.Count > 0 ? requestedRoles : ["Guest"],
-                IpAddress: http.Connection.RemoteIpAddress?.ToString());
-        }
-
+        // Chưa đăng nhập thì chỉ là khách; vai tự khai trong header không được tính.
         return new CopilotActorContext(
-            UserId: "macro_analyst_public",
+            UserId: "guest",
             Email: null,
-            FullName: "Nhà phân tích vĩ mô & Quản lý danh mục",
-            Roles: ["MacroAnalyst", "PortfolioManager"],
+            FullName: "Khách truy cập",
+            Roles: ["Guest"],
             IpAddress: http.Connection.RemoteIpAddress?.ToString());
     }
 

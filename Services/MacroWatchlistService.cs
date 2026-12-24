@@ -41,16 +41,19 @@ public sealed class MacroWatchlistService
         var goldXau = Math.Round(2685.0 + (btcPrice > 90000 ? 35.0 : 0.0), 1);
         var freightFeu = Math.Round(3180.0 + (brentOil - 78.0) * 35.0, 0);
 
-        var fxSrc = snap?.FxLive == true ? snap.FxSource : "ECB / Baseline Live Cache";
+        // shortcut: chưa nối nguồn giá dầu, vàng, cước biển; ghi rõ là số mẫu, đổi khi có nguồn thật
+        const string sample = "Số mẫu, chưa nối nguồn giá";
+        var fxSrc = snap?.FxLive == true ? snap.FxSource : sample;
+        var vndSrc = snap?.FxLive == true ? $"Ước tính từ {snap.FxSource}" : sample;
 
         return new List<WatchTelemetryMetricDto>
         {
-            new() { Code = "USD/VND", Label = "Tỷ giá USD/VND", Category = "FX", CurrentValue = usdVnd, Unit = "VND", Source = fxSrc },
-            new() { Code = "CNY/VND", Label = "Tỷ giá CNY/VND (1688)", Category = "FX", CurrentValue = cnyVnd, Unit = "VND", Source = fxSrc },
+            new() { Code = "USD/VND", Label = "Tỷ giá USD/VND", Category = "FX", CurrentValue = usdVnd, Unit = "VND", Source = vndSrc },
+            new() { Code = "CNY/VND", Label = "Tỷ giá CNY/VND (1688)", Category = "FX", CurrentValue = cnyVnd, Unit = "VND", Source = vndSrc },
             new() { Code = "USD/CNY", Label = "Tỷ giá USD/CNY", Category = "FX", CurrentValue = Math.Round(usdCny, 4), Unit = "CNY", Source = fxSrc },
-            new() { Code = "BRENT_OIL", Label = "Dầu thô Brent", Category = "Commodity", CurrentValue = brentOil, Unit = "USD/thùng", Source = "Commodity Watch" },
-            new() { Code = "GOLD_XAU", Label = "Vàng Thế giới (XAU)", Category = "Commodity", CurrentValue = goldXau, Unit = "USD/oz", Source = "Commodity Watch" },
-            new() { Code = "FREIGHT_TEU", Label = "Cước Biển Container FEU", Category = "Freight", CurrentValue = freightFeu, Unit = "USD/FEU", Source = "Drewry/SCFI Index" },
+            new() { Code = "BRENT_OIL", Label = "Dầu thô Brent", Category = "Commodity", CurrentValue = brentOil, Unit = "USD/thùng", Source = sample },
+            new() { Code = "GOLD_XAU", Label = "Vàng Thế giới (XAU)", Category = "Commodity", CurrentValue = goldXau, Unit = "USD/oz", Source = sample },
+            new() { Code = "FREIGHT_TEU", Label = "Cước Biển Container FEU", Category = "Freight", CurrentValue = freightFeu, Unit = "USD/FEU", Source = sample },
             new() { Code = "VN_SERVICES_GROWTH", Label = "Tăng trưởng Dịch vụ VN 2026", Category = "Macro", CurrentValue = vnServiceGrowth, Unit = "% YoY", Source = "MacroFlow DB" },
             new() { Code = "BTC", Label = "Bitcoin (Chỉ báo Thanh khoản)", Category = "FX", CurrentValue = Math.Round(btcPrice, 0), Unit = "USD", Source = "Web3 Watch" }
         };

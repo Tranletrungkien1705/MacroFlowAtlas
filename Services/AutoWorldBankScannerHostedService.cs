@@ -99,18 +99,24 @@ public sealed class AutoWorldBankScannerHostedService : BackgroundService
                 var scanner = scope.ServiceProvider.GetRequiredService<IWorldKnowledgeScannerService>();
                 var triggerLabel = $"Auto-Scheduled ({_runtimeState.IntervalHours}h)";
 
-                var log = await scanner.SyncWorldBankAsync(new ScannerSyncRequest
-                {
-                    RecomputeForecastAfterSync = true,
-                    Trigger = triggerLabel
-                }, stoppingToken);
+                ScanJobLog? log = null;
+                var since = DateTime.UtcNow.AddMinutes(-10);
+                await SingleRunner.TryRunAsync(_scopeFactory, 8842028,
+                    db => db.ScanJobLogs.AnyAsync(x => x.Trigger == triggerLabel && x.FinishedAtUtc > since, stoppingToken),
+                    async () => log = await scanner.SyncWorldBankAsync(new ScannerSyncRequest
+                    {
+                        RecomputeForecastAfterSync = true,
+                        Trigger = triggerLabel
+                    }, stoppingToken), stoppingToken);
 
-                _runtimeState.LastRunAtUtc = log.FinishedAtUtc;
-                _runtimeState.LastRecordsUpdated = log.RecordsInserted + log.RecordsUpdated;
                 _runtimeState.NextRunAtUtc = DateTime.UtcNow.AddHours(_runtimeState.IntervalHours);
                 succeeded = true;
 
-                _logger.LogInformation(
+                if (log == null)
+                {
+                    _logger.LogInformation("AutoWorldBankScanner: tiến trình khác vừa quét, bỏ qua lượt này.");
+                }
+                else _logger.LogInformation(
                     "AutoWorldBankScanner hoàn tất [{Trigger}]: Status={Status}, Inserted={Inserted}, Updated={Updated}",
                     triggerLabel, log.Status, log.RecordsInserted, log.RecordsUpdated);
             }

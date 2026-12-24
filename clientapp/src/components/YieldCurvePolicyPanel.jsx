@@ -165,24 +165,24 @@ export default function YieldCurvePolicyPanel({ onSelectGeo, onChartDrilldown })
       <div className="card-box">
         <div className="card-title">
           <span>📈 Đường cong Lợi suất NHTW</span>
-          <span style={{ color: '#94a3b8', fontSize: 10 }}>{data?.totalRegions ?? 10} nền kinh tế</span>
+          <span style={{ color: '#94a3b8', fontSize: 10 }}>{data?.totalRegions ?? 0} nền kinh tế</span>
         </div>
 
         <div className="kpi-grid-3" style={{ marginBottom: 8 }}>
           <div className="kpi-mini-box">
             <div className="kpi-mini-lbl">Số NHTW</div>
-            <div className="kpi-mini-val">{data?.totalRegions ?? 10}</div>
+            <div className="kpi-mini-val">{data?.totalRegions ?? 'chưa có'}</div>
           </div>
           <div className="kpi-mini-box">
             <div className="kpi-mini-lbl">US 2s10s</div>
             <div className="kpi-mini-val" style={{ color: '#38bdf8' }}>
-              {(data?.us2s10sSpreadBps ?? 24) >= 0 ? '+' : ''}{data?.us2s10sSpreadBps ?? 24} bps
+              {data?.us2s10sSpreadBps == null ? 'chưa có' : `${data.us2s10sSpreadBps >= 0 ? '+' : ''}${data.us2s10sSpreadBps} bps`}
             </div>
           </div>
           <div className="kpi-mini-box">
             <div className="kpi-mini-lbl">VN - Fed</div>
             <div className="kpi-mini-val" style={{ color: '#4ade80' }}>
-              {(data?.vnUsPolicySpreadBps ?? 25) >= 0 ? '+' : ''}{data?.vnUsPolicySpreadBps ?? 25} bps
+              {data?.vnUsPolicySpreadBps == null ? 'chưa có' : `${data.vnUsPolicySpreadBps >= 0 ? '+' : ''}${data.vnUsPolicySpreadBps} bps`}
             </div>
           </div>
         </div>

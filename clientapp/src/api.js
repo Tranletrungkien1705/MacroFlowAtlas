@@ -25,6 +25,8 @@ function isCacheableGet(url, options) {
   return true;
 }
 
+const VIEW_ONLY_SIMULATION = 'Vai chỉ xem chưa chạy được mô phỏng';
+
 async function requestJson(url, options = {}) {
   const method = (options?.method || 'GET').toUpperCase();
   if (method !== 'GET') {
@@ -51,7 +53,10 @@ async function requestJson(url, options = {}) {
       try {
         const parsed = JSON.parse(text);
         if (parsed?.message) detail = parsed.message;
+        // máy chủ chặn mọi lệnh POST của vai chỉ xem, kể cả mô phỏng chỉ tính toán
+        if (parsed?.error === 'FORBIDDEN_BY_RBAC' && /Chỉ xem/.test(detail) && /\/(simulator|monetary)\//.test(url)) detail = VIEW_ONLY_SIMULATION;
       } catch (err) { console.warn('[VinaCore]', err?.message || err); }
+      if (detail === VIEW_ONLY_SIMULATION) throw new Error(detail);
       throw new Error(`HTTP ${resp.status}: ${detail}`);
     }
     if (resp.status === 204) return null;
@@ -478,6 +483,11 @@ export function bulkToggleWatchlistRules(ids, enabled) {
 
 export function bulkAcknowledgeWatchlistAlerts(ids) {
   return requestJson('/watchlist/alerts/bulk-ack', { method: 'POST', body: JSON.stringify({ ids }) });
+}
+
+/** Các tuyến dòng tiền lớn, tổng theo năm mốc và theo ngành cho trang tổng quan. */
+export function fetchFlowOverview(year = 2026) {
+  return requestJson(`/flows/overview?year=${year}`);
 }
 
 export function fetchWatchlistPulseDigest() {

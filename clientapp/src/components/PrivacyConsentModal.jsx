@@ -12,9 +12,12 @@ function readStoredIdentity() {
   }
 }
 
-export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
+export default function PrivacyConsentModal({ isOpen, onClose, notify, session, ssoLoginUrl }) {
   const stored = readStoredIdentity();
-  const [email, setEmail] = useState(stored?.email || '');
+  const signedIn = Boolean(session?.authenticated);
+  const ownEmail = signedIn ? session.email || '' : '';
+  const [typedEmail, setEmail] = useState(stored?.email || '');
+  const email = ownEmail || typedEmail;
   const [fullName, setFullName] = useState(stored?.fullName || '');
   const [role, setRole] = useState(stored?.role || 'MacroAnalyst');
   const [tier1, setTier1] = useState(Boolean(stored?.tier1));
@@ -26,7 +29,8 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
 
   async function refreshStatus(targetEmail = email) {
     const clean = (targetEmail || '').trim();
-    if (!clean) {
+    // máy chủ chỉ trả đồng thuận cho chính chủ đã đăng nhập
+    if (!clean || !signedIn) {
       setStatus(null);
       return;
     }
@@ -49,7 +53,7 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
     if (!isOpen) return;
     setShowError(false);
     if (email) refreshStatus(email);
-  }, [isOpen]);
+  }, [isOpen, signedIn]);
 
   if (!isOpen) return null;
 
@@ -170,12 +174,10 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
                   required
                   className="atlas-input"
                   value={email}
+                  readOnly={Boolean(ownEmail)}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="analyst@macroflow.vn"
                 />
-                <button type="button" className="pill-btn" onClick={() => refreshStatus(email)} disabled={busy}>
-                  Kiểm tra
-                </button>
               </div>
             </div>
 
@@ -244,7 +246,12 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
 
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {email.trim() ? (
+              {!signedIn ? (
+                <a href={ssoLoginUrl} className="pill-btn" style={{ textDecoration: 'none' }}>
+                  Đăng nhập để xem, tải hoặc rút đồng thuận
+                </a>
+              ) : null}
+              {signedIn && email.trim() ? (
                 <a
                   href={`/api/v1/consent/export?email=${encodeURIComponent(email.trim())}&download=1`}
                   className="pill-btn"
@@ -253,23 +260,22 @@ export default function PrivacyConsentModal({ isOpen, onClose, notify }) {
                   ⬇ Tải JSON NĐ 13
                 </a>
               ) : null}
-              <button
-                type="button"
-                className="pill-btn"
-                disabled={busy || !email.trim()}
-                onClick={() => handleRevoke(true)}
-              >
-                Tắt Mức 2
-              </button>
-              <button
-                type="button"
-                className="pill-btn"
-                style={{ borderColor: 'rgba(248, 113, 113, 0.5)', color: '#fca5a5' }}
-                disabled={busy || !email.trim()}
-                onClick={() => handleRevoke(false)}
-              >
-                Thu hồi toàn bộ
-              </button>
+              {signedIn ? (
+                <>
+                  <button type="button" className="pill-btn" disabled={busy || !email.trim()} onClick={() => handleRevoke(true)}>
+                    Tắt Mức 2
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ borderColor: 'rgba(248, 113, 113, 0.5)', color: '#fca5a5' }}
+                    disabled={busy || !email.trim()}
+                    onClick={() => handleRevoke(false)}
+                  >
+                    Thu hồi toàn bộ
+                  </button>
+                </>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>

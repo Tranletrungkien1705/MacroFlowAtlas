@@ -1,0 +1,57 @@
+/* Trang tổng quan: đại dương ban đêm phủ hết khổ ngang, chữ neo ở phần trời phía trên */
+.of { min-height: 100%; background: #04121d; color: #dcebf3; font: 400 15px/1.55 'Be Vietnam Pro', system-ui, sans-serif; }
+.of h1, .of h2 { margin: 0; color: #f3fbff; font-family: 'Space Grotesk Variable', 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: -.01em; }
+.of h2 { font-size: 19px; font-weight: 600; margin-bottom: 18px; }
+.of p { margin: 0; }
+.of button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.of-sea { position: relative; min-height: max(580px, calc(100vh - 56px)); overflow: hidden; }
+.of .of-scene { position: absolute; inset: 0; }
+.of-hero, .of-todo { position: absolute; z-index: 1; top: 30px; pointer-events: none; }
+.of-hero button, .of-todo button { pointer-events: auto; }
+.of-hero { left: 36px; }
+.of-hero h1 { display: flex; align-items: center; gap: 24px; font-size: 24px; font-weight: 500; line-height: 1.25; }
+.of-hero h1 b { font-size: clamp(88px, 9.6vw, 148px); font-weight: 600; line-height: .9; letter-spacing: -.055em; color: #ffc77a; font-variant-numeric: tabular-nums; }
+.of-hero h1 span { max-width: 15em; }
+.of-hero small { display: block; margin-top: 6px; font: 400 15px/1.5 'Be Vietnam Pro', system-ui, sans-serif; color: #b6d0de; letter-spacing: 0; }
+.of-todo { right: 36px; width: 270px; }
+.of-todo h2 { margin-bottom: 6px; }
+.of-todo ul { list-style: none; margin: 0; padding: 0; }
+.of-todo li button { min-height: 44px; padding: 0; width: 100%; }
+.of-todo li b { font: 600 20px 'Space Grotesk Variable', sans-serif; margin-right: 4px; }
+.of-todo .late { color: #ffae9f; }
+.of-todo button:hover, .of-lanes button:hover strong, .of-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.of-todo .of-open { margin-top: 10px; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--vc-brand); color: #fff; font-weight: 600; }
+.of-todo .of-open:hover { background: #06719f; text-decoration: none; }
+.of .vs-now { bottom: 22px; background: rgba(3, 20, 33, .9); color: #cfe3ee; border-radius: 6px; box-shadow: none; }
+.of .vs-now strong { color: #ffc77a; }
+.of-below { display: grid; grid-template-columns: 1.15fr 1fr; gap: 58px 72px; padding: 46px 36px 60px; background: linear-gradient(#04121d, #061c2b); }
+.of-years { list-style: none; margin: 0; padding: 0; height: 230px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
+.of-years li { display: flex; flex-direction: column; justify-content: flex-end; }
+.of-years i { height: calc(var(--h) * 150px); background: #2f9ec9; border-radius: 3px 3px 0 0; margin: 6px 0 8px; }
+.of-years .next i { background: repeating-linear-gradient(135deg, #2f9ec9 0 3px, transparent 3px 8px); box-shadow: inset 0 0 0 1.5px #2f9ec9; }
+.of-years b { font: 600 17px 'Space Grotesk Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.of-years small { margin-left: 6px; font-size: 13px; color: #9dbccb; }
+.of-sectors, .of-lanes, .of-marks { list-style: none; margin: 0; padding: 0; }
+.of-sectors li { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 5px 0; font-size: 14.5px; }
+.of-sectors i { grid-column: 1 / -1; height: 5px; margin-top: 4px; width: calc(var(--w) * 100%); background: #2f9ec9; border-radius: 0 3px 3px 0; }
+.of-sectors b, .of-lanes b, .of-lanes em { font-variant-numeric: tabular-nums; font-weight: 600; font-style: normal; }
+.of-lanes button { display: grid; grid-template-columns: minmax(0, 1fr) 84px 72px; width: 100%; padding: 10px 0; align-items: baseline; }
+.of-lanes strong { grid-column: 1; font-weight: 600; } .of-lanes span { grid-column: 1; font-size: 13.5px; color: #9dbccb; }
+.of-lanes b { grid-column: 2; grid-row: 1; text-align: right; } .of-lanes em { grid-column: 3; grid-row: 1; text-align: right; color: #7fd6b4; } .of-lanes em.down { color: #ffae9f; }
+.of-lanes li + li, .of-marks li + li { border-top: 1px solid rgba(157, 188, 203, .2); }
+.of-marks li { display: grid; grid-template-columns: 72px 1fr; padding: 13px 0; align-items: baseline; }
+.of-marks time { font: 600 19px 'Space Grotesk Variable', sans-serif; color: #7cc7e4; } .of-marks .next time { color: #ffc77a; }
+.of .of-link { min-height: 44px; padding: 0; font-weight: 600; color: #7cc7e4; }
+.of-skel { min-width: 220px; border-radius: 6px; background: linear-gradient(100deg, rgba(124, 199, 228, .08) 30%, rgba(124, 199, 228, .2) 50%, rgba(124, 199, 228, .08) 70%) 0 0 / 220% 100%; animation: of-wait 1.4s linear infinite; }
+@keyframes of-wait { to { background-position: -220% 0; } }
+.of .of-failed button { font-weight: 600; color: #ffae9f; text-decoration: underline; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .of-skel { animation: none; } }
+@media (max-width: 900px) {
+  .of-sea { display: flex; flex-direction: column; min-height: 0; }
+  .of-hero, .of-todo { position: static; width: auto; padding: 22px 18px 0; }
+  .of-hero h1 { display: block; font-size: 20px; } .of-hero h1 b { display: block; font-size: 84px; margin-bottom: 8px; }
+  .of .of-scene { order: 3; position: relative; inset: auto; height: 360px; margin-top: 12px; }
+  .of-below { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 30px 18px 80px; }
+  .of-years { gap: 8px; } .of-years b { font-size: 14px; } .of-years small { display: block; margin: 0; }
+  .of-lanes button { grid-template-columns: minmax(0, 1fr) 60px 62px; }
+}

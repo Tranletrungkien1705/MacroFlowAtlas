@@ -54,6 +54,7 @@ import AnalyticsWorkspacePage from './components/AnalyticsWorkspacePage';
 import ApiMapModal from './components/ApiMapModal';
 import LifecycleMatrixModal from './components/LifecycleMatrixModal';
 import PrivacyConsentModal from './components/PrivacyConsentModal';
+import OverviewPage from './pages/OverviewPage.jsx';
 import './vinacore-ui/styles/vinacore-responsive.css';
 import {
   VinaCopilotDrawer,
@@ -202,7 +203,7 @@ const WORKSPACE_ROUTE_ALIASES = {
 };
 
 function parseAtlasRoute() {
-  if (typeof window === 'undefined') return { mode: 'map' };
+  if (typeof window === 'undefined') return { mode: 'home' };
   const rawHash = (window.location.hash || '').replace(/^#/, '');
   const rawPath = rawHash.startsWith('/') ? rawHash : (window.location.pathname || '/');
   const [pathPart, hashQuery] = rawPath.split('?');
@@ -227,6 +228,8 @@ function parseAtlasRoute() {
     };
   }
 
+  if (cleanPath === '/map') return { mode: 'map' };
+
   const directSlug = cleanPath.replace(/^\//, '').toLowerCase();
   if (directSlug && WORKSPACE_ROUTE_ALIASES[directSlug]) {
     return {
@@ -235,7 +238,7 @@ function parseAtlasRoute() {
     };
   }
 
-  return { mode: 'map' };
+  return { mode: 'home' };
 }
 
 function buildWorkspacePath(panel) {
@@ -248,11 +251,19 @@ function buildWorkspacePath(panel) {
 
 const SKY_NAV_GROUPS = [
   {
+    id: 'home',
+    label: 'Tổng quan',
+    direct: true,
+    items: [
+      { id: 'overview', label: 'Tổng quan', action: 'overview' }
+    ]
+  },
+  {
     id: 'map',
     label: 'Bản đồ',
     direct: true,
     items: [
-      { id: 'map-home', label: 'Bản đồ Trực quan (Map HUD)', action: 'map-home' }
+      { id: 'map-home', label: 'Bản đồ dòng chảy', action: 'map-home' }
     ]
   },
   {
@@ -489,6 +500,18 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const [regionLifecycle, setRegionLifecycle] = useState(null);
   const [lifecycleSummaries, setLifecycleSummaries] = useState([]);
   const [matrixModalOpen, setMatrixModalOpen] = useState(false);
+  const anyModalOpen = apiModalOpen || privacyModalOpen || matrixModalOpen;
+  useEffect(() => {
+    if (!anyModalOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setApiModalOpen(false);
+      setPrivacyModalOpen(false);
+      setMatrixModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [anyModalOpen]);
   const [matrixModalLifecycle, setMatrixModalLifecycle] = useState(null);
   const [showCountryBadges, setShowCountryBadges] = useState(true);
   const [realtimeSnapshot, setRealtimeSnapshot] = useState(null);
@@ -578,7 +601,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     ? 'country-deepdive'
     : atlasRoute.mode === 'workspace'
       ? atlasRoute.panel
-      : 'map-home';
+      : atlasRoute.mode === 'home' ? 'overview' : 'map-home';
 
   const handleSsoLogout = async () => {
     try {
@@ -1585,8 +1608,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
     setAtlasRoute(nextRoute);
   };
 
+  const navigateHome = () => pushAtlasUrl('/', { mode: 'home' });
+
   const navigateToMap = () => {
-    pushAtlasUrl('/', { mode: 'map' });
+    pushAtlasUrl('/map', { mode: 'map' });
     setTimeout(() => {
       try {
         mapInstanceRef.current?.invalidateSize();
@@ -1645,6 +1670,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
 
   const runNavItem = (item) => {
     setMobileMenuOpen(false);
+    if (item.action === 'overview') {
+      navigateHome();
+      return;
+    }
     if (item.action === 'map-home') {
       navigateToMap();
       return;
@@ -1687,7 +1716,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
   const cryptoEth = (realtimeSnapshot?.cryptoWatch || []).find((x) => x.symbol === 'ETH');
   const liveNewsList = realtimeSnapshot?.news || [];
   const activeHeadline = liveNewsList.length > 0 ? liveNewsList[tickerNewsIndex % liveNewsList.length] : null;
-  const countryCount = healthStats?.countries || allNodes.filter((n) => n.level === 1).length || 46;
+  const countryCount = healthStats?.countries || allNodes.filter((n) => n.level === 1).length;
   const filteredBreadcrumb = breadcrumb.filter((n) => n.code !== 'WORLD').slice(-2);
 
   const isMapMode = atlasRoute.mode === 'map';
@@ -1698,7 +1727,7 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         brandName="MacroFlow Atlas"
         brandMark="MF"
         showAppSwitcher={true}
-        onBrandClick={navigateToMap}
+        onBrandClick={navigateHome}
         groups={SKY_NAV_GROUPS}
         activeKey={activeSkyKey}
         onNavigate={(it) => runNavItem(it)}
@@ -1795,8 +1824,8 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
                 <div className="topbar-left">
                   <div className="brand-kpis">
                     <span className="kpi-pill" data-testid="kpi-countries-count">{countryCount} Quốc gia</span>
-                    <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length || 92} SP</span>
-                    <span className="kpi-pill">{healthStats?.flowEdges || flows.length || 984} Luồng</span>
+                    <span className="kpi-pill" data-testid="kpi-products-count">{allProducts.length} SP</span>
+                    <span className="kpi-pill">{healthStats?.flowEdges || flows.length} Luồng</span>
                     <button
                       type="button"
                       data-testid="topbar-realtime-badge"
@@ -1942,12 +1971,12 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
       >
         <div className="ticker-metrics">
           <span className="ticker-badge">● LIVE FX</span>
-          <span>USD/EUR <strong>{fxEur ? fxEur.toFixed(3) : '0.920'}</strong></span>
-          <span>USD/JPY <strong>{fxJpy ? fxJpy.toFixed(1) : '152.4'}</strong></span>
-          <span>USD/CNY <strong>{fxCny ? fxCny.toFixed(3) : '7.240'}</strong></span>
+          <span>USD/EUR <strong>{fxEur ? fxEur.toFixed(3) : 'chưa có'}</strong></span>
+          <span>USD/JPY <strong>{fxJpy ? fxJpy.toFixed(1) : 'chưa có'}</strong></span>
+          <span>USD/CNY <strong>{fxCny ? fxCny.toFixed(3) : 'chưa có'}</strong></span>
           <span style={{ color: '#475569' }}>|</span>
-          <span>BTC <strong>${cryptoBtc ? Number(cryptoBtc.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '91,500'}</strong></span>
-          <span>ETH <strong>${cryptoEth ? Number(cryptoEth.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '3,150'}</strong></span>
+          <span>BTC <strong>{cryptoBtc ? `$${Number(cryptoBtc.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : 'chưa có'}</strong></span>
+          <span>ETH <strong>{cryptoEth ? `$${Number(cryptoEth.priceUsd).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : 'chưa có'}</strong></span>
         </div>
         <div className="ticker-headline">
           <span style={{ color: '#38bdf8', fontWeight: 700, marginRight: 6 }}>
@@ -2062,6 +2091,10 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         onSelectProduct={handleSelectProduct}
       />
         </>
+      )}
+
+      {atlasRoute.mode === 'home' && (
+        <OverviewPage onOpenMap={navigateToMap} onOpenWorkspace={navigateToWorkspace} onOpenCountry={(code) => navigateToCountry(code)} />
       )}
 
       {atlasRoute.mode === 'country' && (
@@ -2202,6 +2235,8 @@ function MacroFlowAtlasContent({ ssoSession, setSsoSession }) {
         isOpen={privacyModalOpen}
         onClose={() => setPrivacyModalOpen(false)}
         notify={showToast}
+        session={ssoSession}
+        ssoLoginUrl={ssoLoginUrl}
       />
 
       <VinaCopilotDrawer

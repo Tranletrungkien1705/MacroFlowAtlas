@@ -73,6 +73,7 @@ builder.Services.AddVinaCorePlatform(opts =>
     opts.ConnectionString = resolvedConn;
     opts.SystemCode = "MacroFlowAtlas";
     opts.ResolveActor = MacroCopilotHelper.ResolveActor;
+    opts.ReadOnlyPostPaths = ["/api/v1/simulator/shock", "/api/v1/monetary/simulate-shift"];
     opts.Persona = new VinaCopilotPersona(
         BotName: "MacroCopilot",
         SystemCode: "MacroFlowAtlas",
@@ -279,6 +280,8 @@ if (DbUtil.IsPostgres(resolvedConn))
         {
             try
             {
+                // Hai tiến trình khởi động cùng lúc (rolling deploy) phải lần lượt tạo bảng và nạp dữ liệu
+                await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(resolvedConn, "macroflowatlas");
                 await EnsureSchemaAsync(app.Services, app.Logger);
                 await SeedDataAsync(app.Services, seedState, app.Logger);
             }
@@ -300,7 +303,8 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost
 });
-app.UseResponseCompression();
+// Bản có chốt: nền tảng không nén thêm lần nữa bên trong bộ nhớ đệm đọc ở dưới, nếu không lần đọc sau trả byte đã nén mà thiếu Content-Encoding
+app.UseVinaResponseCompression();
 
 // Fast in-memory read cache (90s) for heavy read-only MacroFlow Atlas GET queries (cuts 1.8s DB queries -> ~5ms)
 var cacheablePrefixes = new[]
@@ -381,6 +385,16 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+app.Use(async (ctx, next) =>
+{
+    if (AccessRules.Block(ctx.User, ctx.Request.Method, ctx.Request.Path) is { } status)
+    {
+        ctx.Response.StatusCode = status;
+        await ctx.Response.WriteAsJsonAsync(new { message = status == 401 ? "Cần đăng nhập để xem dữ liệu này." : "Tài khoản của bạn chỉ được xem số liệu công khai." });
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new

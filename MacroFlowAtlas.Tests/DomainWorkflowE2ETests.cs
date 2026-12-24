@@ -425,6 +425,66 @@ public class DomainWorkflowE2ETests : IClassFixture<MacroFlowAuthFixture>
         Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/v1/watchlist/rules/999999")).StatusCode);
     }
 
+    [Fact]
+    public async Task Copilot_IsClosedToGuests_ReadOnlyRoleCannotWrite_AndAnalystStillWorks()
+    {
+        using var client = _authFixture.Factory.CreateClient();
+        const string write = "Thêm cảnh báo Watchlist tỷ giá CNY/VND vượt 3600 VND";
+        const string read = "Xem đường cong lợi suất và lãi suất NHTW 10 nền kinh tế (Fed, SBV, ECB, BOJ)";
+        async Task<HttpResponseMessage> Send(HttpMethod method, string path, string? message, params (string Name, string Value)[] headers)
+        {
+            using var req = new HttpRequestMessage(method, "/api/v1/copilot/" + path);
+            foreach (var (name, value) in headers) req.Headers.Add(name, value);
+            if (message is not null) req.Content = JsonContent.Create(new { message, role = "Admin" });
+            return await client.SendAsync(req);
+        }
+
+        // Vai tự khai trong header không được tính.
+        foreach (var claimed in new[] { new[] { ("X-Test-Anonymous", "1") }, new[] { ("X-Test-Anonymous", "1"), ("X-Copilot-Role", "Admin"), ("X-Copilot-User", "macro-test-operator") } })
+        {
+            foreach (var (method, path, message) in new[]
+            {
+                (HttpMethod.Post, "chat", read), (HttpMethod.Post, "chat", write), (HttpMethod.Post, "confirm/x", null),
+                (HttpMethod.Post, "cancel/x", null), (HttpMethod.Get, "apis", null), (HttpMethod.Get, "history", null), (HttpMethod.Get, "audit", (string?)null)
+            })
+            {
+                using var denied = await Send(method, path, message, claimed);
+                Assert.True(denied.StatusCode == HttpStatusCode.Unauthorized, $"{method} {path} trả {denied.StatusCode} cho khách");
+            }
+
+            using var meta = await Send(HttpMethod.Get, "meta", null, claimed);
+            using var doc = JsonDocument.Parse(await meta.Content.ReadAsStringAsync());
+            Assert.False(doc.RootElement.GetProperty("authenticated").GetBoolean());
+            Assert.Equal(0, doc.RootElement.GetProperty("allowedTools").GetArrayLength());
+        }
+
+        using (var viewer = await Send(HttpMethod.Post, "chat", write, ("X-Test-Role", "Viewer"))) Assert.Equal(HttpStatusCode.Forbidden, viewer.StatusCode);
+        using (var analyst = await Send(HttpMethod.Post, "chat", read, ("X-Test-Role", "MacroAnalyst")))
+        {
+            Assert.Equal(HttpStatusCode.OK, analyst.StatusCode);
+            using var doc = JsonDocument.Parse(await analyst.Content.ReadAsStringAsync());
+            Assert.Equal("get_yield_curve_and_central_bank_rates", doc.RootElement.GetProperty("toolExecuted").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task OutsideAccounts_CanReadPublicFigures_ButCannotWriteOrSeeRecipients()
+    {
+        using var client = _authFixture.Factory.CreateClient();
+        foreach (var url in new[] { "/api/v1/bi/pulses", "/api/v1/bi/digests", "/api/v1/bi/alert-rules", "/api/v1/bi/alert-history", "/api/v1/scanner/logs" })
+        {
+            using var anon = new HttpRequestMessage(HttpMethod.Get, url);
+            anon.Headers.Add("X-Test-Anonymous", "1");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(anon)).StatusCode);
+        }
+
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Dealer");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/flows/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/bi/pulses")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync("/api/v1/flows/1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/v1/watchlist/evaluate", new { })).StatusCode);
+    }
+
     internal static void TryDeleteDb(string testDbPath)
     {
         SqliteConnection.ClearAllPools();

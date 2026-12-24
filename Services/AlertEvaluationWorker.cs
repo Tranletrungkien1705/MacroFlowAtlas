@@ -46,8 +46,16 @@ public sealed class AlertEvaluationWorker : BackgroundService
         {
             try
             {
-                var summary = await RunEvaluationCycleAsync(stoppingToken);
-                if (summary.TriggeredAlertsCount > 0 || summary.DispatchedDigestsCount > 0)
+                AlertEvaluationRunResult? summary = null;
+                var since = DateTime.UtcNow.AddMinutes(-4);
+                await SingleRunner.TryRunAsync(_scopeFactory, 8842027,
+                    db => db.MacroTriggeredAlerts.AnyAsync(a => a.TriggeredAtUtc > since, stoppingToken),
+                    async () => summary = await RunEvaluationCycleAsync(stoppingToken), stoppingToken);
+                if (summary == null)
+                {
+                    _logger.LogInformation("AlertEvaluationWorker: tiến trình khác vừa đánh giá, bỏ qua lượt này.");
+                }
+                else if (summary.TriggeredAlertsCount > 0 || summary.DispatchedDigestsCount > 0)
                 {
                     _logger.LogInformation(
                         "AlertEvaluationWorker: Đã đánh giá {Rules} quy tắc ({Triggered} kích hoạt) và phát {Digests} bản tin Pulse.",

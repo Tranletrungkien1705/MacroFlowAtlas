@@ -188,7 +188,7 @@ public sealed class BiIntelligenceService
             SummaryText = summary.Length > 1990 ? summary[..1990] : summary,
             TriggeredAlertsCount = liveDigest.UnacknowledgedAlerts,
             SnapshotJson = JsonSerializer.Serialize(snapshotPayload, JsonOpts),
-            DeliveryStatus = isTest ? "TestSent" : "Sent",
+            DeliveryStatus = isTest ? "TestSent" : sub.Channel == "InApp" ? "Sent" : "Queued", // shortcut: chỉ kênh trong app là phát thật, đổi khi nối kênh Email/Telegram/Webhook
             IsTest = isTest,
             GeneratedAtUtc = now
         };
@@ -208,7 +208,7 @@ public sealed class BiIntelligenceService
             Subscription = sub,
             Digest = digest,
             Message = isTest
-                ? $"Đã gửi bản tin kiểm thử qua {sub.Channel} tới {sub.Recipient}."
+                ? sub.Channel == "InApp" ? "Đã phát bản tin kiểm thử trong ứng dụng." : $"Đã tạo bản tin kiểm thử trong ứng dụng. Kênh {sub.Channel} chưa được nối nên chưa gửi tới {sub.Recipient}."
                 : $"Đã phát bản tin định kỳ '{sub.Name}'."
         };
     }

@@ -43,6 +43,7 @@ export default defineConfig({
             ) {
               return 'vendor-charts';
             }
+            if (p.includes('/node_modules/three/')) return 'vendor-three';
             if (p.includes('/node_modules/leaflet/')) return 'vendor-maps';
             if (p.includes('/node_modules/@microsoft/signalr/')) return 'vendor-signalr';
             if (p.includes('vinacore-ui-kit') || p.includes('@vinacore/ui-kit')) return 'vendor-vinacore-ui';
