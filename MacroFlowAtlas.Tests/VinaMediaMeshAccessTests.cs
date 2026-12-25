@@ -226,6 +226,62 @@ public sealed class VinaMediaMeshAccessTests : IDisposable
         Assert.Equal(allowed, VinaCore.Core.Security.VinaScreenRbacEndpoints.CheckApiRequestAllowed(ctx).Allowed);
     }
 
+    [Theory]
+    [InlineData("kientlt59@gmail.com", "", false)]
+    [InlineData("admin@minisso.dev", "Member", false)]
+    [InlineData("admin@vinacore.vn", "Viewer", false)]
+    [InlineData("admin@vinacore.local", "User", false)]
+    [InlineData("chu@app.vn", "", false)] // VINA_GLOBAL_ADMIN_EMAILS không còn tác dụng
+    [InlineData("v@x.vn", "Admin", true)]
+    [InlineData("v@x.vn", "SuperAdmin", true)]
+    public void Admin_rights_come_from_the_role_not_the_email(string email, string role, bool admin)
+    {
+        var old = Environment.GetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS");
+        Environment.SetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS", "chu@app.vn");
+        try
+        {
+            List<Claim> claims = [new("email", email), new("name", email), new("app_access", "KHAC")];
+            if (role != "") claims.Add(new("role", role));
+            var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test", "name", "role"));
+            Assert.Equal(admin, VinaCore.Core.Security.VinaScreenRbacEndpoints.IsAdminPrincipal(user));
+            Assert.Equal(admin, VinaCore.Core.Security.VinaScreenRbacEndpoints.EvaluateEffectivePermissions(user).CanManageRbac);
+            Assert.Equal(admin, VinaCore.Core.Security.VinaScreenRbacEndpoints.CheckAppAccess(user, "MINITHU").Allowed);
+        }
+        finally { Environment.SetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS", old); }
+    }
+
+    // Đúng dạng MiniSSO phát: một vai là chuỗi, nhiều vai là mảng.
+    [Theory]
+    [InlineData("\"Admin\"")]
+    [InlineData("[\"Admin\",\"Sales\"]")]
+    public void Sso_admin_token_is_still_admin(string roleJson)
+    {
+        var body = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{{\"sub\":\"1\",\"email\":\"kientlt59@gmail.com\",\"role\":{roleJson},\"app_access\":\"ALL\"}}")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        Assert.True(VinaCore.Core.Security.VinaScreenRbacEndpoints.IsAdminPrincipal(VinaCore.Core.Security.VinaScreenRbacEndpoints.TryBuildPrincipalFromJwt($"e30.{body}.x")));
+    }
+
+    [Fact]
+    public async Task Sign_in_page_shows_no_personal_email()
+    {
+        await using var app = await StartAsync(_ => { }, a => VinaCore.Core.Auth.VinaSsoAuthEndpoints.MapVinaSsoAuthEndpoints(a, o => o.Authority = "http://127.0.0.1:9"));
+        var html = await As(app, null).GetStringAsync("/sso-signin?checked=1");
+        Assert.Contains("id=\"email\"", html);
+        Assert.DoesNotContain("@gmail.com", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Host không còn chủ thì người lạ đăng ký được và nhận sự kiện của khách. Đổi host: kiểm còn thuộc về mình rồi mới thêm vào đây.
+    [Fact]
+    public async Task Default_peers_are_hosts_we_own()
+    {
+        string[] owned = ["minidms-v2.onrender.com", "qinvoicelite.onrender.com", "minihr-yukw.onrender.com", "miniaccounting-ezw7.onrender.com",
+            "personalopshub.onrender.com", "minicskh-2afa.onrender.com", "minigeo.onrender.com"];
+        await using var app = await StartAsync(b => b.Services.AddSingleton(new VinaEventMeshStore("Test", Db)), a => a.MapVinaEventMesh());
+        var topology = await As(app, null).GetFromJsonAsync<JsonElement>("/api/v1/mesh/topology");
+        var hosts = topology.GetProperty("peerRoutes").EnumerateObject().Select(p => new Uri(p.Value.GetString()!).Host).ToList();
+        Assert.NotEmpty(hosts);
+        Assert.All(hosts, h => Assert.Contains(h, owned));
+    }
+
     private sealed class Logs : ILoggerProvider, ILogger
     {
         public ConcurrentQueue<string> Lines { get; } = new();

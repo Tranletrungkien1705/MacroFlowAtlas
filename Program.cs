@@ -385,6 +385,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+app.Use(MacroFlowAtlas.Services.CopilotGate.InvokeAsync);
 app.Use(async (ctx, next) =>
 {
     if (AccessRules.Block(ctx.User, ctx.Request.Method, ctx.Request.Path) is { } status)

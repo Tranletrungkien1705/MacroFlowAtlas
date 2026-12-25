@@ -30,6 +30,9 @@ html, body, #root {
   background: #f3f6f5;
 }
 
+/* menu phải nằm trên các thanh nổi của bản đồ (cao nhất 1150) và dưới ngăn kéo, hộp thoại (từ 1180) */
+.mf-vsky-shell .vsky-topbar { z-index: 1160; }
+
 .mf-map-stage {
   position: relative;
   height: calc(100dvh - 56px);
@@ -94,6 +97,14 @@ html, body, #root {
 }
 @media (max-width: 900px) {
   .mf-sky-pill {
+    display: none;
+  }
+}
+/* điện thoại: bảng 46 quốc gia vẫn mở được từ menu, đăng ký có ở trang đăng nhập; nhường chỗ cho nút Đăng xuất */
+@media (max-width: 480px) {
+  .mf-sky-btn { padding: 0 8px; }
+  .mf-sky-btn[data-testid="topbar-matrix-btn"],
+  a.mf-sky-btn:not(.primary) {
     display: none;
   }
 }
