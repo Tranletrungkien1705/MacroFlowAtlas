@@ -1,0 +1,19 @@
+{
+  "schema": "atlas.geo-review-job/v2",
+  "jobId": "atlas-geo-reference-review-v2",
+  "authority": "LOCAL_REVIEW_ONLY",
+  "enabled": false,
+  "intervalMinutes": 60,
+  "baseline": null,
+  "candidate": null,
+  "gates": {
+    "network": false,
+    "database": false,
+    "write": false,
+    "publish": false,
+    "forecast": false,
+    "automaticIngest": false,
+    "timer": false,
+    "sourceRightsDeployment": false
+  }
+}

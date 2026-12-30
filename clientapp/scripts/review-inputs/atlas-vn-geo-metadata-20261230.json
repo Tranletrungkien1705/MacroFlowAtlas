@@ -1,0 +1,549 @@
+{
+  "schema": "atlas.geo-observation-review/v2",
+  "bundleVersion": "20261230-VN-boundary-and-indicator-metadata-partial",
+  "asOf": "2026-12-30",
+  "mode": "METADATA_REFERENCE",
+  "coverage": "PARTIAL_NOT_COMPLETE",
+  "sources": [
+    {
+      "key": "[\"nso-admin-census\",\"2016-H349-T35\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "nso-admin-census",
+      "version": "2016-H349-T35",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://portal.thongke.gov.vn/khontnn/DanhMucHC.aspx?H=349&T=35",
+      "publisher": "Tổng cục Thống kê",
+      "documentDate": null,
+      "referencePeriod": "2016",
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "nq829-admin",
+      "version": "2019-12-17",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/829.signed.pdf",
+      "publisher": "Ủy ban Thường vụ Quốc hội",
+      "documentDate": "2019-12-17",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"tctk-admin-2020\",\"CV120-2020-TCTK\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "tctk-admin-2020",
+      "version": "CV120-2020-TCTK",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://molisa.gov.vn/Upload/VanBan/CV.120.2020.TCTK.pdf#page=30",
+      "publisher": "Tổng cục Thống kê",
+      "documentDate": null,
+      "referencePeriod": "2020",
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "nq1674-admin",
+      "version": "2025-06-16",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-1674-nq-ubtvqh15-45129-56857?format=pdf#page=7",
+      "publisher": "Ủy ban Thường vụ Quốc hội",
+      "documentDate": "2025-06-16",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "qd19-admin",
+      "version": "2025-06-30",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/19ttg.signed.pdf",
+      "publisher": "Thủ tướng Chính phủ",
+      "documentDate": "2025-06-30",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"nq1685-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+      "family": "nq1685-admin",
+      "version": "2025-06-16",
+      "role": "GEOGRAPHY_AUTHORITY",
+      "url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-1685-nq-ubtvqh15-45141-56880?format=pdf#page=2",
+      "publisher": "Ủy ban Thường vụ Quốc hội",
+      "documentDate": "2025-06-16",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "family": "tt148-indicator",
+      "version": "2026-10-07-annex-II",
+      "role": "INDICATOR_DEFINITION",
+      "url": "https://congbaocdn.chinhphu.vn/180507251028987904/2026/10/20/470779-1792403807_v1_1792458212_signed.pdf",
+      "publisher": "Bộ Tài chính",
+      "documentDate": "2026-10-07",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"vsic2018-annexI\",\"27-2018-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "family": "vsic2018-annexI",
+      "version": "27-2018-qd-ttg",
+      "role": "INDUSTRY_CLASSIFICATION",
+      "url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-27-2018-qd-ttg-26959-23197#page=26",
+      "publisher": "Thủ tướng Chính phủ",
+      "documentDate": "2018-07-06",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"vsic2025-annexI\",\"36-2025-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "family": "vsic2025-annexI",
+      "version": "36-2025-qd-ttg",
+      "role": "INDUSTRY_CLASSIFICATION",
+      "url": "https://www.nso.gov.vn/wp-content/uploads/2025/12/36_2025_qd-ttg_29092025_1-signed-1.pdf#page=21",
+      "publisher": "Thủ tướng Chính phủ / NSO",
+      "documentDate": "2025-09-29",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"vsic2018-effective\",\"27-2018-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "family": "vsic2018-effective",
+      "version": "27-2018-qd-ttg",
+      "role": "INDUSTRY_CLASSIFICATION",
+      "url": "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-27-2018-qd-ttg-26959/23197.htm",
+      "publisher": "Công báo Chính phủ",
+      "documentDate": "2018-07-06",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    },
+    {
+      "key": "[\"vsic2025-signed\",\"36-2025-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "family": "vsic2025-signed",
+      "version": "36-2025-qd-ttg",
+      "role": "INDUSTRY_CLASSIFICATION",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/36-ttg.signed.pdf",
+      "publisher": "Thủ tướng Chính phủ",
+      "documentDate": "2025-09-29",
+      "referencePeriod": null,
+      "bodySha256": null,
+      "rights": "Tra cứu công khai nguồn chính thức; chưa có SHA thân văn bản và chưa xác minh quyền lấy hàng loạt/thương mại. Chỉ đối chiếu metadata."
+    }
+  ],
+  "geographies": [
+    {
+      "key": "[\"NSO-2016-H349-T35-SNAPSHOT\",\"province\",\"35\",null,null]",
+      "edition": "NSO-2016-H349-T35-SNAPSHOT",
+      "level": "province",
+      "unitType": "province",
+      "code": "35",
+      "label": "Hà Nam",
+      "parentKey": null,
+      "validFrom": null,
+      "validToExclusive": null,
+      "validityBasis": "SOURCE_SNAPSHOT_ONLY",
+      "observedPeriod": "2016",
+      "sourceKeys": [
+        "[\"nso-admin-census\",\"2016-H349-T35\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "Danh mục hành chính NSO khảo sát 2016; chưa rõ ngày bắt đầu."
+    },
+    {
+      "key": "[\"NSO-2016-H349-T35-SNAPSHOT\",\"district\",\"349\",null,\"2020-01-01\"]",
+      "edition": "NSO-2016-H349-T35-SNAPSHOT",
+      "level": "district",
+      "unitType": "district",
+      "code": "349",
+      "label": "Huyện Duy Tiên",
+      "parentKey": "[\"NSO-2016-H349-T35-SNAPSHOT\",\"province\",\"35\",null,null]",
+      "validFrom": null,
+      "validToExclusive": "2020-01-01",
+      "validityBasis": "SOURCE_SNAPSHOT_ONLY",
+      "observedPeriod": "2016",
+      "sourceKeys": [
+        "[\"nso-admin-census\",\"2016-H349-T35\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "Danh mục NSO 2016; NQ829 hiệu lực 01/01/2020, thay mô hình huyện."
+    },
+    {
+      "key": "[\"NSO-2016-H349-T35-SNAPSHOT\",\"commune\",\"13330\",null,\"2020-01-01\"]",
+      "edition": "NSO-2016-H349-T35-SNAPSHOT",
+      "level": "commune",
+      "unitType": "commune",
+      "code": "13330",
+      "label": "Xã Châu Giang",
+      "parentKey": "[\"NSO-2016-H349-T35-SNAPSHOT\",\"district\",\"349\",null,\"2020-01-01\"]",
+      "validFrom": null,
+      "validToExclusive": "2020-01-01",
+      "validityBasis": "SOURCE_SNAPSHOT_ONLY",
+      "observedPeriod": "2016",
+      "sourceKeys": [
+        "[\"nso-admin-census\",\"2016-H349-T35\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "Danh mục NSO 2016, tỉnh35/huyện349/xã13330. NQ829 trang 1–2 chia địa giới trước khi lập phường; chưa xác định ngày bắt đầu."
+    },
+    {
+      "key": "[\"TCTK-120-2020\",\"province\",\"35\",null,\"2025-07-01\"]",
+      "edition": "TCTK-120-2020",
+      "level": "province",
+      "unitType": "province",
+      "code": "35",
+      "label": "Hà Nam",
+      "parentKey": null,
+      "validFrom": null,
+      "validToExclusive": "2025-07-01",
+      "validityBasis": "SOURCE_SNAPSHOT_ONLY",
+      "observedPeriod": "2020",
+      "sourceKeys": [
+        "[\"tctk-admin-2020\",\"CV120-2020-TCTK\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "CV120/2020/TCTK trang 30, mã tỉnh lịch sử; phạm vi hiệu lực đầy đủ chưa xác minh."
+    },
+    {
+      "key": "[\"TCTK-120-2020\",\"district\",\"349\",\"2020-01-01\",\"2025-07-01\"]",
+      "edition": "TCTK-120-2020",
+      "level": "district",
+      "unitType": "town",
+      "code": "349",
+      "label": "Thị xã Duy Tiên",
+      "parentKey": "[\"TCTK-120-2020\",\"province\",\"35\",null,\"2025-07-01\"]",
+      "validFrom": "2020-01-01",
+      "validToExclusive": "2025-07-01",
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": "2020",
+      "sourceKeys": [
+        "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"tctk-admin-2020\",\"CV120-2020-TCTK\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ829 hiệu lực 01/01/2020; CV120/2020/TCTK trang 30; 01/07/2025 vận hành cấp xã mới. Mốc vận hành không phải ngày pháp lý mọi nguồn."
+    },
+    {
+      "key": "[\"TCTK-120-2020\",\"commune\",\"13330\",\"2020-01-01\",\"2025-07-01\"]",
+      "edition": "TCTK-120-2020",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "13330",
+      "label": "Phường Châu Giang",
+      "parentKey": "[\"TCTK-120-2020\",\"district\",\"349\",\"2020-01-01\",\"2025-07-01\"]",
+      "validFrom": "2020-01-01",
+      "validToExclusive": "2025-07-01",
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": "2020",
+      "sourceKeys": [
+        "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"tctk-admin-2020\",\"CV120-2020-TCTK\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ829 trang 1–2; CV120/2020/TCTK trang 30 mã 13330; không đồng nhất địa giới xã trước đó; NQ1674 Điều 1.99, vận hành 01/07/2025."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"province\",\"37\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "province",
+      "unitType": "province",
+      "code": "37",
+      "label": "Ninh Bình",
+      "parentKey": null,
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "QĐ19/2025/QĐ-TTg, phụ lục tỉnh37, áp dụng mã từ 01/07/2025."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"commune\",\"13330\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "13330",
+      "label": "Phường Duy Tân",
+      "parentKey": "[\"QD19-2025-07-01\",\"province\",\"37\",\"2025-07-01\",null]",
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ1674 Điều 1.99 có hiệu lực thông qua 16/06/2025; vận hành 01/07; QĐ19 trang 59."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"commune\",\"13324\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "13324",
+      "label": "Phường Duy Tiên",
+      "parentKey": "[\"QD19-2025-07-01\",\"province\",\"37\",\"2025-07-01\",null]",
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ1674 Điều 1.98/99, QĐ19 trang 59; cấp phường, không phải huyện/thị xã lịch sử."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"commune\",\"13366\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "13366",
+      "label": "Phường Hà Nam",
+      "parentKey": "[\"QD19-2025-07-01\",\"province\",\"37\",\"2025-07-01\",null]",
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "QĐ19 trang 59, phường Hà Nam, không phải tỉnh Hà Nam cũ mã35."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"province\",\"79\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "province",
+      "unitType": "municipality",
+      "code": "79",
+      "label": "Thành phố Hồ Chí Minh",
+      "parentKey": null,
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "QĐ19, phụ lục đơn vị cấp tỉnh mã79."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"commune\",\"27154\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "27154",
+      "label": "Phường Bàn Cờ",
+      "parentKey": "[\"QD19-2025-07-01\",\"province\",\"79\",\"2025-07-01\",null]",
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"nq1685-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ1685 Điều 1.5/6 trang 2; QĐ19 trang 116 mã 27154."
+    },
+    {
+      "key": "[\"QD19-2025-07-01\",\"commune\",\"27139\",\"2025-07-01\",null]",
+      "edition": "QD19-2025-07-01",
+      "level": "commune",
+      "unitType": "ward",
+      "code": "27139",
+      "label": "Phường Xuân Hòa",
+      "parentKey": "[\"QD19-2025-07-01\",\"province\",\"79\",\"2025-07-01\",null]",
+      "validFrom": "2025-07-01",
+      "validToExclusive": null,
+      "validityBasis": "OPERATIONAL_INTERVAL",
+      "observedPeriod": null,
+      "sourceKeys": [
+        "[\"nq1685-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+        "[\"qd19-admin\",\"2025-06-30\",\"GEOGRAPHY_AUTHORITY\"]"
+      ],
+      "sourceRef": "NQ1685 Điều 1.5/6 trang 2; QĐ19 trang 116 mã 27139."
+    }
+  ],
+  "industries": [
+    {
+      "key": "[\"VSIC\",\"VSIC-2018\",5,\"47819\",\"2018-08-20\",\"2025-11-15\"]",
+      "scheme": "VSIC",
+      "edition": "VSIC-2018",
+      "level": 5,
+      "code": "47819",
+      "label": "Bán lẻ thực phẩm loại khác chưa được phân vào đâu",
+      "validFrom": "2018-08-20",
+      "validToExclusive": "2025-11-15",
+      "sourceKey": "[\"vsic2018-annexI\",\"27-2018-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "sourceRef": "QĐ27/2018 Phụ lục I trang 26 PDF; hiệu lực theo registry 20/08/2018, thay QĐ36 Điều 4 từ 15/11/2025. Chỉ tra mã, không gán số liệu."
+    },
+    {
+      "key": "[\"VSIC\",\"VSIC-2025\",5,\"47819\",\"2025-11-15\",null]",
+      "scheme": "VSIC",
+      "edition": "VSIC-2025",
+      "level": 5,
+      "code": "47819",
+      "label": "Bán lẻ ô tô (trừ ô tô con loại 9 chỗ ngồi trở xuống) và xe có động cơ khác",
+      "validFrom": "2025-11-15",
+      "validToExclusive": null,
+      "sourceKey": "[\"vsic2025-annexI\",\"36-2025-qd-ttg\",\"INDUSTRY_CLASSIFICATION\"]",
+      "sourceRef": "QĐ36/2025 Phụ lục I trang 21; Điều 4 hiệu lực từ 15/11/2025. Không tương đương mã 47819 bản 2018."
+    }
+  ],
+  "indicators": [
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0201\",\"Số cơ sở kinh tế\",\"establishment_stock\",\"WORKPLACE\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0201",
+      "metric": "Số cơ sở kinh tế",
+      "measureKind": "establishment_stock",
+      "geographyRole": "WORKPLACE",
+      "periodicity": "FIVE_YEAR_CENSUS",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "TT148/2026/TT-BTC hiệu lực 01/12/2026 Phụ lục II printed199–200/PDF193–194; chu kỳ 5 năm, không phải số cơ sở di chuyển."
+    },
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0201\",\"Số lao động của cơ sở kinh tế\",\"workplace_stock\",\"WORKPLACE\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0201",
+      "metric": "Số lao động của cơ sở kinh tế",
+      "measureKind": "workplace_stock",
+      "geographyRole": "WORKPLACE",
+      "periodicity": "FIVE_YEAR_CENSUS",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "Phụ lục II X0201 printed199–200/PDF193–194, tồn lượng tại cơ sở, không phải dòng lao động."
+    },
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0204\",\"Số doanh nghiệp\",\"enterprise_stock\",\"WORKPLACE\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0204",
+      "metric": "Số doanh nghiệp",
+      "measureKind": "enterprise_stock",
+      "geographyRole": "WORKPLACE",
+      "periodicity": "ANNUAL",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "Phụ lục II X0204 printed202–203/PDF196–197, annual; không phải số chuyển ngành."
+    },
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0204\",\"Số lao động của doanh nghiệp\",\"workplace_stock\",\"WORKPLACE\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0204",
+      "metric": "Số lao động của doanh nghiệp",
+      "measureKind": "workplace_stock",
+      "geographyRole": "WORKPLACE",
+      "periodicity": "ANNUAL",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "Phụ lục II X0204 printed202–203/PDF196–197, tồn lượng; không phải tuyển dụng/di chuyển."
+    },
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0204\",\"Thông tin tài chính doanh nghiệp theo chỉ tiêu nguồn\",\"financial_value\",\"WORKPLACE\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0204",
+      "metric": "Thông tin tài chính doanh nghiệp theo chỉ tiêu nguồn",
+      "measureKind": "financial_value",
+      "geographyRole": "WORKPLACE",
+      "periodicity": "ANNUAL",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "Phụ lục II X0204 printed202–203/PDF196–197; đơn vị/chỉ tiêu tài chính chi tiết còn phải đối chiếu, không tạo số."
+    },
+    {
+      "key": "[\"TT148-2026-TT-BTC-ANNEX-II\",\"X0209\",\"Giá trị sản xuất trên địa bàn\",\"gross_local_production\",\"LOCAL_PRODUCTION\"]",
+      "definitionEdition": "TT148-2026-TT-BTC-ANNEX-II",
+      "code": "X0209",
+      "metric": "Giá trị sản xuất trên địa bàn",
+      "measureKind": "gross_local_production",
+      "geographyRole": "LOCAL_PRODUCTION",
+      "periodicity": "ANNUAL",
+      "unit": null,
+      "denominator": null,
+      "definitionSourceKey": "[\"tt148-indicator\",\"2026-10-07-annex-II\",\"INDICATOR_DEFINITION\"]",
+      "sourceRef": "Phụ lục II X0209 printed207–209/PDF201–203; không phải GRDP/GVA hay dòng vốn."
+    }
+  ],
+  "boundaryCases": [
+    {
+      "key": "[\"[\\\"nq829-admin\\\",\\\"2019-12-17\\\",\\\"GEOGRAPHY_AUTHORITY\\\"]\",\"2020-01-01\",[\"[\\\"NSO-2016-H349-T35-SNAPSHOT\\\",\\\"commune\\\",\\\"13330\\\",null,\\\"2020-01-01\\\"]\"],[\"[\\\"TCTK-120-2020\\\",\\\"commune\\\",\\\"13330\\\",\\\"2020-01-01\\\",\\\"2025-07-01\\\"]\"],[\"Một phần địa giới xã Châu Giang cũ chuyển vào Hòa Mạc: chưa đăng ký mã/đơn vị đối chiếu trong shard này.\"],\"SPLIT\"]",
+      "sourceKey": "[\"nq829-admin\",\"2019-12-17\",\"GEOGRAPHY_AUTHORITY\"]",
+      "effectiveDate": "2020-01-01",
+      "fromKeys": [
+        "[\"NSO-2016-H349-T35-SNAPSHOT\",\"commune\",\"13330\",null,\"2020-01-01\"]"
+      ],
+      "toKeys": [
+        "[\"TCTK-120-2020\",\"commune\",\"13330\",\"2020-01-01\",\"2025-07-01\"]"
+      ],
+      "unresolvedLabels": [
+        "Một phần địa giới xã Châu Giang cũ chuyển vào Hòa Mạc: chưa đăng ký mã/đơn vị đối chiếu trong shard này."
+      ],
+      "relation": "SPLIT",
+      "complete": false,
+      "allocation": null,
+      "numericComparisonAllowed": false,
+      "sourceRef": "NQ829 17/12/2019 trang 1–2; trước lập phường, xã cũ bị tách địa giới. Không dùng mã 13330 trùng để ghép số liệu."
+    },
+    {
+      "key": "[\"[\\\"nq1674-admin\\\",\\\"2025-06-16\\\",\\\"GEOGRAPHY_AUTHORITY\\\"]\",\"2025-07-01\",[\"[\\\"TCTK-120-2020\\\",\\\"commune\\\",\\\"13330\\\",\\\"2020-01-01\\\",\\\"2025-07-01\\\"]\"],[\"[\\\"QD19-2025-07-01\\\",\\\"commune\\\",\\\"13330\\\",\\\"2025-07-01\\\",null]\"],[\"Các đơn vị hợp thành khác không liệt kê đầy đủ trong shard này.\"],\"MERGE\"]",
+      "sourceKey": "[\"nq1674-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+      "effectiveDate": "2025-07-01",
+      "fromKeys": [
+        "[\"TCTK-120-2020\",\"commune\",\"13330\",\"2020-01-01\",\"2025-07-01\"]"
+      ],
+      "toKeys": [
+        "[\"QD19-2025-07-01\",\"commune\",\"13330\",\"2025-07-01\",null]"
+      ],
+      "unresolvedLabels": [
+        "Các đơn vị hợp thành khác không liệt kê đầy đủ trong shard này."
+      ],
+      "relation": "MERGE",
+      "complete": false,
+      "allocation": null,
+      "numericComparisonAllowed": false,
+      "sourceRef": "NQ1674 Điều 1.99 trang 7, hiệu lực từ thông qua 16/06/2025, đơn vị mới vận hành 01/07/2025. Không suy ra tỷ lệ."
+    },
+    {
+      "key": "[\"[\\\"nq1685-admin\\\",\\\"2025-06-16\\\",\\\"GEOGRAPHY_AUTHORITY\\\"]\",\"2025-07-01\",[],[\"[\\\"QD19-2025-07-01\\\",\\\"commune\\\",\\\"27154\\\",\\\"2025-07-01\\\",null]\",\"[\\\"QD19-2025-07-01\\\",\\\"commune\\\",\\\"27139\\\",\\\"2025-07-01\\\",null]\"],[\"Phường 4, Quận 3, Thành phố Hồ Chí Minh trước sắp xếp: chưa xác minh mã lịch sử nên không tạo khóa địa lý.\"],\"SPLIT\"]",
+      "sourceKey": "[\"nq1685-admin\",\"2025-06-16\",\"GEOGRAPHY_AUTHORITY\"]",
+      "effectiveDate": "2025-07-01",
+      "fromKeys": [],
+      "toKeys": [
+        "[\"QD19-2025-07-01\",\"commune\",\"27154\",\"2025-07-01\",null]",
+        "[\"QD19-2025-07-01\",\"commune\",\"27139\",\"2025-07-01\",null]"
+      ],
+      "unresolvedLabels": [
+        "Phường 4, Quận 3, Thành phố Hồ Chí Minh trước sắp xếp: chưa xác minh mã lịch sử nên không tạo khóa địa lý."
+      ],
+      "relation": "SPLIT",
+      "complete": false,
+      "allocation": null,
+      "numericComparisonAllowed": false,
+      "sourceRef": "NQ1685 Điều 1.5/6 trang 2: chia địa giới Phường 4 cũ sang Bàn Cờ và Xuân Hòa. Không có trọng số phân bổ."
+    }
+  ],
+  "observations": [],
+  "gates": {
+    "network": false,
+    "database": false,
+    "write": false,
+    "publish": false,
+    "forecast": false,
+    "automaticIngest": false,
+    "timer": false,
+    "sourceRightsDeployment": false
+  }
+}
