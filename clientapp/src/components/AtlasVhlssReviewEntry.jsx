@@ -3,6 +3,7 @@ import {classifyVhlssReviewOwner,canReadVhlssReview,vhlssSessionOwner} from './a
 import '../atlas-vhlss-app-review.css';
 const ReviewPage=lazy(()=>import('./AtlasVhlssAppReviewPage.jsx'));
 const PhuThoPage=lazy(()=>import('./AtlasPhuThoStockReviewPage.jsx'));
+const CanThoPage=lazy(()=>import('./AtlasCanThoBhtnReviewPage.jsx'));
 export default function AtlasVhlssReviewEntry({session,entryOwner}){
  const [invalidated,setInvalidated]=useState(false),[sourcePanel,setSourcePanel]=useState('vhlss');
  const initialSession=useRef(session), currentOwner=vhlssSessionOwner(session), initialOwner=useRef(currentOwner);
@@ -17,5 +18,5 @@ export default function AtlasVhlssReviewEntry({session,entryOwner}){
   return()=>{for(const [event,handler] of listeners)window.removeEventListener(event,handler);document.removeEventListener('visibilitychange',hidden);window.navigation?.removeEventListener('currententrychange',invalidate)};
  },[]);
  if(invalidated||session!==initialSession.current||currentOwner!==initialOwner.current||entryOwner!=='EXACT'||classifyVhlssReviewOwner(window.location)!=='EXACT'||!canReadVhlssReview(session))return <main className="vhlss-review-shell" data-testid="vhlss-review-held"><div className="vhlss-review-sheet"><a href="/country/VN" className="vhlss-back">← Việt Nam</a><h1>Chưa thể mở bản tham chiếu</h1><p className="vhlss-note" role="status">Phạm vi hoặc phiên hiện tại chưa đủ bằng chứng. Không hiển thị dữ liệu. Tải lại trang sau khi xác nhận quyền truy cập.</p><a className="vhlss-back" href="/country/VN?tab=vhlss-source-review">Kiểm tra lại</a></div></main>;
- return <Suspense fallback={<main className="vhlss-review-shell" data-testid="vhlss-review-loading"><div className="vhlss-review-sheet"><p role="status">Đang mở bản tham chiếu…</p></div></main>}>{sourcePanel==='phutho'?<PhuThoPage session={session} onReturnVhlss={()=>setSourcePanel('vhlss')}/>:<ReviewPage session={session} onOpenPhuTho={()=>setSourcePanel('phutho')}/>}</Suspense>;
+ return <Suspense fallback={<main className="vhlss-review-shell" data-testid="vhlss-review-loading"><div className="vhlss-review-sheet"><p role="status">Đang mở bản tham chiếu…</p></div></main>}>{sourcePanel==='cantho'?<CanThoPage session={session} onReturnVhlss={()=>setSourcePanel('vhlss')}/>:sourcePanel==='phutho'?<PhuThoPage session={session} onReturnVhlss={()=>setSourcePanel('vhlss')}/>:<ReviewPage session={session} onOpenPhuTho={()=>setSourcePanel('phutho')} onOpenCanTho={()=>setSourcePanel('cantho')}/>}</Suspense>;
 }

@@ -39,3 +39,4 @@
 @media(max-width:480px){.vhlss-review-sheet{gap:14px;padding:14px}.vhlss-header{gap:8px;flex-wrap:wrap}.vhlss-intro{flex-direction:column;gap:14px}.vhlss-period{min-width:0;font-size:12px}.vhlss-period strong{font-size:28px}.vhlss-switch{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:4px}.vhlss-switch button{padding:8px;font-size:13px}.vhlss-margin dl div{padding:9px}.vhlss-matrix-cell{font-size:22px}.vhlss-review-tag{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.vhlss-review-shell *{scroll-behavior:auto!important;transition:none!important}}
 button.vhlss-back{font:inherit;font-size:14px;font-weight:620;cursor:pointer}
+.vhlss-review-shell .vhlss-header{flex-wrap:wrap}
