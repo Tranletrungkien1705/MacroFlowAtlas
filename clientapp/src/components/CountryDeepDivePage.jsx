@@ -436,6 +436,8 @@ export default function CountryDeepDivePage({
           ))}
         </nav>
 
+        {selectedGeo?.code==='VN' && <a className="pill-btn" style={{display:'inline-flex',alignItems:'center',minHeight:44,gap:8}} href="/country/VN?tab=vhlss-source-review" data-testid="country-vhlss-source-review-link">Xem nguồn nghiên cứu dịch chuyển ngành · VHLSS 2012 ↗</a>}
+
         {/* TAB CONTENT HOST (FULL 1440PX WIDTH) */}
         <div className="mf-fullpage-canvas" data-testid={`country-panel-${activeTab}`}>
           {/* TAB 1: TỔNG QUAN & CHU KỲ KINH TẾ */}

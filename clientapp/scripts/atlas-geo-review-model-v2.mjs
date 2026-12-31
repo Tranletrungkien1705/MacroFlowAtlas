@@ -1,4 +1,5 @@
 // Versioned geographic observation sidecar. Pure REVIEW ONLY: no source fetch, DB, scheduler, export or forecast.
+import {VHLSS_FAMILY,isVhlssSource,isVhlssReviewObservation} from './atlas-vhlss-reference-contract-v1.mjs';
 const schema='atlas.geo-observation-review/v2';
 export const gates=Object.freeze({network:false,database:false,write:false,publish:false,forecast:false,automaticIngest:false,timer:false,sourceRightsDeployment:false});
 const hosts=new Set(['portal.thongke.gov.vn','www.nso.gov.vn','thongkehcm.nso.gov.vn','www.gso.gov.vn','www.hochiminhcity.gov.vn','hochiminhcity.gov.vn','congbao.chinhphu.vn','datafiles.chinhphu.vn','congbaocdn.chinhphu.vn','xaydungchinhsach.chinhphu.vn','molisa.gov.vn','ts1.vieclamhcm.com.vn','webapps.ilo.org']);
@@ -8,7 +9,7 @@ const kinds=new Set(['establishment_stock','enterprise_stock','workplace_stock',
 const geoRoles=new Set(['WORKPLACE','LOCAL_PRODUCTION','ADVERTISED_WORKPLACE','REGISTERED_JOBSEEKER_GROUP','EVENT_VENUE','RESIDENCE','ORIGIN_ONLY','OD_ENDPOINTS','SOURCE_REPORT_GEOGRAPHY']);
 const levels={country:new Set(['country']),province:new Set(['province','municipality']),district:new Set(['district','town','city','urban_district']),commune:new Set(['commune','ward','township','special_zone'])};
 const periodicity=new Set(['FIVE_YEAR_CENSUS','ANNUAL','QUARTERLY','MONTHLY','SOURCE_INTERVAL','EVENT','OTHER']);
-const bases=new Set(['annual','quarter','month','ytd','five_year_census_round','as_of','event_interval','retrospective_window','matched_cohort']);
+const bases=new Set(['annual','quarter','month','ytd','five_year_census_round','as_of','event_interval','retrospective_window','matched_cohort','survey_year_anchor']);
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const shape=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const txt=(x,max=800)=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
@@ -38,7 +39,7 @@ const boundaryFields=['key','sourceKey','effectiveDate','fromKeys','toKeys','unr
 const obsFields=['id','sourceKey','indicatorKey','period','scope','unit','denominator','value','status','method','origin','destination','cohort','sourceRef','evidenceStatus'];
 const endpointFields=['geoKey','geoAsOf','sourceGeoLabel','sourceGeoEdition','industryKey','industryAsOf','sourceIndustryLabel'];
 const periodFields=['start','endExclusive','basis','sourceLabel'];
-function urlOk(s,mode){try{const u=new URL(s.url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(mode==='SYNTHETIC_FIXTURE'?u.hostname==='synthetic.invalid':hosts.has(u.hostname))}catch{return false}}
+function urlOk(s,mode){try{const u=new URL(s.url);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;if(s.family===VHLSS_FAMILY)return mode==='CANDIDATE_OBSERVATIONS'&&isVhlssSource(s);return mode==='SYNTHETIC_FIXTURE'?u.hostname==='synthetic.invalid':hosts.has(u.hostname)}catch{return false}}
 function exactDefinition(i){
  if(i.definitionEdition!=='TT148-2026-TT-BTC-ANNEX-II')return true;
  const allowed={
@@ -111,6 +112,9 @@ function parsed(bundle){
   if(!shape(r,obsFields)||sources.get(r.sourceKey)?.role!=='DATA_PUBLICATION'||!indicators.has(r.indicatorKey)||!shape(r.period,periodFields)||!interval(r.period.start,r.period.endExclusive)||r.period.endExclusive===null||!bases.has(r.period.basis)||!periodBounds(r.period)||!txt(r.period.sourceLabel,160)||!txt(r.unit,120)||!txt(r.denominator,400)||typeof r.value!=='number'||!Number.isFinite(r.value)||!['published','preliminary','estimated','source_reported'].includes(r.status)||!txt(r.sourceRef,700)||!['BODY_PINNED_REVIEW','METADATA_ONLY_CANDIDATE'].includes(r.evidenceStatus)||r.evidenceStatus==='BODY_PINNED_REVIEW'&&!sha(sources.get(r.sourceKey).bodySha256)||
    r.id!==observationKey(r)||rows.has(r.id))return {reason:'observation-identity-period-source'};
   const i=indicators.get(r.indicatorKey),kind=i.measureKind;
+  // Only this pinned, source-labelled historical share family may use a survey-year anchor; no transfer dates, geo/VSIC or OD.
+  const isVhlss=sources.get(r.sourceKey)?.family===VHLSS_FAMILY;
+  if((isVhlss||r.period.basis==='survey_year_anchor')&&(!isVhlss||!isVhlssSource(sources.get(r.sourceKey))||!isVhlssReviewObservation(r,i)))return {reason:'vhlss-source-survey-anchor-held'};
   if(r.scope.geoKey!==null&&(r.scope.geoAsOf<r.period.start||r.scope.geoAsOf>=r.period.endExclusive))return {reason:'geographic-reference-outside-observation-period'};
   if(i.unit!==null&&i.unit!==r.unit||i.denominator!==null&&i.denominator!==r.denominator||kind!=='financial_value'&&r.value<0||kind==='reported_share'&&r.unit==='%'&&r.value>100||!exactEndpoint(r.scope))return {reason:'observation-unit-scope-value'};
   if(i.periodicity==='ANNUAL'&&r.period.basis!=='annual'||i.periodicity==='FIVE_YEAR_CENSUS'&&r.period.basis!=='five_year_census_round'||i.periodicity==='QUARTERLY'&&r.period.basis!=='quarter'||i.periodicity==='MONTHLY'&&r.period.basis!=='month')return {reason:'observation-period-definition'};

@@ -317,7 +317,7 @@ const SKY_NAV_GROUPS = [
 /**
  * Cổng xác thực MiniSSO toàn trang: không sidebar, không topbar, không popup đăng nhập trước khi xác thực.
  */
-function SsoGate({ children }) {
+export function SsoGate({ children }) {
   const [session, setSession] = useState(null);
   const [checked, setChecked] = useState(false);
   const [ssoError, setSsoError] = useState('');

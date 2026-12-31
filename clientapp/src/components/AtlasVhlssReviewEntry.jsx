@@ -1,0 +1,20 @@
+import {lazy,Suspense,useLayoutEffect,useRef,useState} from 'react';
+import {classifyVhlssReviewOwner,canReadVhlssReview,vhlssSessionOwner} from './atlasVhlssReviewOwner.mjs';
+import '../atlas-vhlss-app-review.css';
+const ReviewPage=lazy(()=>import('./AtlasVhlssAppReviewPage.jsx'));
+export default function AtlasVhlssReviewEntry({session,entryOwner}){
+ const [invalidated,setInvalidated]=useState(false);
+ const initialSession=useRef(session), currentOwner=vhlssSessionOwner(session), initialOwner=useRef(currentOwner);
+ useLayoutEffect(()=>{if(session!==initialSession.current||currentOwner!==initialOwner.current)setInvalidated(true)},[session,currentOwner]);
+ useLayoutEffect(()=>{
+  const invalidate=()=>setInvalidated(true);
+  const hidden=()=>{if(document.hidden)invalidate()};
+  const restored=e=>{if(e.persisted)invalidate()};
+  const listeners=[['popstate',invalidate],['hashchange',invalidate],['pagehide',invalidate],['pageshow',restored],['storage',invalidate]];
+  for(const [event,handler] of listeners)window.addEventListener(event,handler);
+  document.addEventListener('visibilitychange',hidden);window.navigation?.addEventListener('currententrychange',invalidate);
+  return()=>{for(const [event,handler] of listeners)window.removeEventListener(event,handler);document.removeEventListener('visibilitychange',hidden);window.navigation?.removeEventListener('currententrychange',invalidate)};
+ },[]);
+ if(invalidated||session!==initialSession.current||currentOwner!==initialOwner.current||entryOwner!=='EXACT'||classifyVhlssReviewOwner(window.location)!=='EXACT'||!canReadVhlssReview(session))return <main className="vhlss-review-shell" data-testid="vhlss-review-held"><div className="vhlss-review-sheet"><a href="/country/VN" className="vhlss-back">← Việt Nam</a><h1>Chưa thể mở bản tham chiếu</h1><p className="vhlss-note" role="status">Phạm vi hoặc phiên hiện tại chưa đủ bằng chứng. Không hiển thị dữ liệu. Tải lại trang sau khi xác nhận quyền truy cập.</p><a className="vhlss-back" href="/country/VN?tab=vhlss-source-review">Kiểm tra lại</a></div></main>;
+ return <Suspense fallback={<main className="vhlss-review-shell" data-testid="vhlss-review-loading"><div className="vhlss-review-sheet"><p role="status">Đang mở bản tham chiếu…</p></div></main>}><ReviewPage session={session}/></Suspense>;
+}
