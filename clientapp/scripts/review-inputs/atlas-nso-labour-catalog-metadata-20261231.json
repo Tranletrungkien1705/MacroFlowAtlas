@@ -1,0 +1,54 @@
+{
+  "schema": "atlas.nso-labour-catalog-metadata/v1",
+  "sourceId": "nso-vn-labour-press-catalogue",
+  "catalogUrl": "https://www.nso.gov.vn/lao-dong/thong-cao-bao-chi/",
+  "publisher": "Cục Thống kê - Bộ Tài chính",
+  "observedDate": "2026-12-31",
+  "scope": "FIRST_PUBLIC_CATALOGUE_PAGE_ONLY",
+  "access": "PUBLIC_RENDERED_METADATA_REFERENCE",
+  "catalogBodySha256": null,
+  "sourceRights": {
+    "decision": "963/QĐ-CTK 25/12/2026",
+    "decisionUrl": "https://www.nso.gov.vn/wp-content/uploads/2026/12/QD-ban-hanh-quy-che-pho-bien-cung-cap-TTTK_F.pdf",
+    "statisticalLawUrl": "https://congbaocdn.chinhphu.vn/180507251028987904/2026/3/31/469122-1774862188_v1_1774919264_signed.pdf#page=30",
+    "basis": "Published statistic source attribution and accurate metadata only; not a database transfer or automated collection permission.",
+    "automationStatus": "HOLD_ROBOTS_AND_HTML_SELECTOR_UNVERIFIED"
+  },
+  "rows": [
+    {
+      "url": "https://www.nso.gov.vn/tin-tuc-thong-ke/2026/10/thong-cao-bao-chi-ve-tinh-hinh-lao-dong-viec-lam-quy-iii-va-9-thang-nam-2026/",
+      "title": "Thông cáo báo chí về tình hình lao động, việc làm quý III và 9 tháng năm 2026",
+      "postedDate": "2026-10-03",
+      "sourcePeriodLabel": "9/2026",
+      "nextPublicationLabel": null
+    },
+    {
+      "url": "https://www.nso.gov.vn/du-lieu-va-so-lieu-thong-ke/2026/10/thong-cao-bao-chi-tinh-hinh-kinh-te-xa-hoi-quy-iii-va-9-thang-nam-2026/",
+      "title": "Thông cáo báo chí tình hình kinh tế - xã hội quý III và 9 tháng năm 2026",
+      "postedDate": "2026-10-03",
+      "sourcePeriodLabel": null,
+      "nextPublicationLabel": null
+    },
+    {
+      "url": "https://www.nso.gov.vn/bai-top/2026/09/cong-bo-ket-qua-phan-tich-chuyen-sau-ve-chi-phi-do-nguoi-lao-dong-viet-nam-chi-tra-de-lam-viec-o-nuoc-ngoai-chi-tieu-thong-ke-phat-trien-ben-vung-10-7-1/",
+      "title": "Công bố kết quả phân tích chuyên sâu về chi phí do người lao động Việt Nam chi trả để làm việc ở nước ngoài - chỉ tiêu thống kê phát triển bền vững 10.7.1",
+      "postedDate": "2026-09-08",
+      "sourcePeriodLabel": null,
+      "nextPublicationLabel": null
+    },
+    {
+      "url": "https://www.nso.gov.vn/du-lieu-va-so-lieu-thong-ke/2026/07/thong-cao-bao-chi-ve-tinh-hinh-kinh-te-xa-hoi-quy-ii-va-sau-thang-dau-nam-2026/",
+      "title": "Thông cáo báo chí về tình hình kinh tế - xã hội quý II và sáu tháng đầu năm 2026",
+      "postedDate": "2026-07-03",
+      "sourcePeriodLabel": "6/2026",
+      "nextPublicationLabel": "03/08/2026"
+    },
+    {
+      "url": "https://www.nso.gov.vn/tin-tuc-thong-ke/2026/04/thong-cao-bao-chi-ve-tinh-hinh-lao-dong-viec-lam-quy-i-nam-2026/",
+      "title": "Thông cáo báo chí về tình hình lao động, việc làm quý I năm 2026",
+      "postedDate": "2026-04-04",
+      "sourcePeriodLabel": "Quý I/2026",
+      "nextPublicationLabel": "03/07/2026"
+    }
+  ]
+}
