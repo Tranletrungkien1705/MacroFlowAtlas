@@ -22,6 +22,7 @@ import CrossFilterBreadcrumb from './CrossFilterBreadcrumb';
 import SaveViewPopover from './SaveViewPopover';
 import ShareSnapshotModal from './ShareSnapshotModal';
 import DrilldownDrawer from './DrilldownDrawer';
+import NsoReleaseCalendarPanel from './NsoReleaseCalendarPanel';
 
 export const WORKSPACE_CATALOG = [
   { id: 'yearly-shift', path: '/yearly-shift', group: 'Dự báo & Cấu trúc', icon: '📈', title: 'Dự báo Dịch chuyển 2026–2036', shortLabel: 'Dự báo 26–36' },
@@ -1191,6 +1192,7 @@ export default function AnalyticsWorkspacePage({
             {/* SCANNER */}
             {normalizedPanel === 'scanner' && (
               <div className="mf-fp-stack">
+                <NsoReleaseCalendarPanel />
                 <div className="card-box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                   <div>
                     <strong style={{ fontSize: 14, color: '#f8fafc' }}>World Bank Open Data Auto-Scanner</strong>
