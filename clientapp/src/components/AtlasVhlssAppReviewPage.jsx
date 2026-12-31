@@ -21,7 +21,7 @@ function Margin({group}){
  return <section className="vhlss-margin"><h3>{group.basis==='home-margin'?'Cơ cấu ngành ban đầu — Bảng 3(d)':'Cơ cấu ngành tại nơi đến — Bảng 3(c)'}</h3><p>Mẫu số: toàn bộ mẫu người di cư trong Bảng 3, không rõ n.</p><dl>{group.cells.map(c=><div key={c.id} data-testid="vhlss-margin" data-cell={c.id} data-source-page={c.pdfPage}><dt>{labels[c.numerator]}</dt><dd>{c.display}%</dd></div>)}</dl></section>
 }
 
-export default function AtlasVhlssAppReviewPage({session,onOpenPhuTho,onOpenCanTho,onOpenDakLak}){
+export default function AtlasVhlssAppReviewPage({session,onOpenPhuTho,onOpenCanTho,onOpenDakLak,onOpenQuangTri}){
  const epoch=useRef(null);if(!epoch.current)epoch.current=createVhlssReviewEpoch();
  const latest=useRef(session);latest.current=session;
  const [state,setState]=useState({status:'LOADING',lease:null,result:null});
@@ -50,7 +50,7 @@ export default function AtlasVhlssAppReviewPage({session,onOpenPhuTho,onOpenCanT
  const {result}=state;
  return <main className="vhlss-review-shell" data-testid="vhlss-source-review" data-source-rows={result.sourceReferenceRows}>
   <div className="vhlss-review-sheet">
-   <header className="vhlss-header"><a className="vhlss-back" href="/country/VN">← Việt Nam</a><span className="vhlss-review-tag">Bản tham chiếu lịch sử · chỉ xem</span><button type="button" className="vhlss-back" data-testid="open-phutho-stock" onClick={onOpenPhuTho}>Số liệu xã/phường Phú Thọ 2025 ↗</button><button type="button" className="vhlss-back" data-testid="open-cantho-bhtn" onClick={onOpenCanTho}>BHTN Cần Thơ · sơ bộ 2025 ↗</button><button type="button" className="vhlss-back" data-testid="open-daklak-age" onClick={onOpenDakLak}>Đắk Lắk · cơ cấu tuổi 2025 ↗</button></header>
+   <header className="vhlss-header"><a className="vhlss-back" href="/country/VN">← Việt Nam</a><span className="vhlss-review-tag">Bản tham chiếu lịch sử · chỉ xem</span><button type="button" className="vhlss-back" data-testid="open-phutho-stock" onClick={onOpenPhuTho}>Số liệu xã/phường Phú Thọ 2025 ↗</button><button type="button" className="vhlss-back" data-testid="open-cantho-bhtn" onClick={onOpenCanTho}>BHTN Cần Thơ · sơ bộ 2025 ↗</button><button type="button" className="vhlss-back" data-testid="open-daklak-age" onClick={onOpenDakLak}>Đắk Lắk · cơ cấu tuổi 2025 ↗</button><button type="button" className="vhlss-back" data-testid="open-quangtri-bhtn" onClick={onOpenQuangTri}>BHTN Quảng Trị · sơ bộ 2025 ↗</button></header>
    <section className="vhlss-intro"><div><p className="vhlss-eyebrow">Việt Nam / Nguồn nghiên cứu</p><h1>Dịch chuyển ngành nghề</h1><p className="vhlss-lede">Các tỷ lệ được báo cáo trong nghiên cứu World Bank, dựa trên VHLSS 2012. 40 ô đã ghim phiên bản nguồn; không phải dữ liệu lao động hiện tại.</p></div><aside className="vhlss-period"><strong>2012</strong><span>Năm khảo sát · hồi cứu tối đa 10 năm</span><span>Không rõ ngày chuyển dịch từng người</span></aside></section>
    <section className="vhlss-note" aria-label="Giới hạn dữ liệu"><strong>Không phải luồng người theo địa phương.</strong> Mẫu tổng hợp theo địa bàn hộ gốc của khảo sát Việt Nam, gồm động cơ làm việc và không làm việc; không xác lập riêng di cư nội địa. Không có mã xã/huyện hoặc ngành VSIC, số người, ngày dịch chuyển, dữ liệu hiện tại hay dự báo.</section>
    <div className="vhlss-switch" role="group" aria-label="Mẫu số phân tích">
