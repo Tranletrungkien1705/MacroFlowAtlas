@@ -20,6 +20,7 @@ PdfLayoutWriter.EnsureFontResolver();
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, PrivateStatsReferenceStartupFilter>();
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
 {
@@ -107,6 +108,7 @@ builder.Services.AddHttpClient();
 
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com";
 var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? string.Empty;
+builder.Services.AddSingleton(_ => new PrivateStatsReferenceCentral(ssoAuthority));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.Authority = ssoAuthority;
