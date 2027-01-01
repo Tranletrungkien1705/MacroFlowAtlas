@@ -28,8 +28,8 @@ internal sealed class PrivateStatsReferenceStore
         Geography Geography, Locality[] Localities, Series[] Series);
     internal sealed record Loaded(Pack Pack, string Sha256);
 
-    // Exact disjoint stock scopes. The data source, not this catalog, determines period/status.
-    private static readonly Dictionary<int, (string Measure, string Unit)> Measures = new()
+    // Keep the Ninh Binh reviewed stock scopes and their existing period/status rules.
+    private static readonly Dictionary<int, (string Measure, string Unit)> NinhBinhMeasures = new()
     {
         [50] = ("participants_unemployment_insurance", "person"),
         [74] = ("active_enterprises_with_business_outcomes", "enterprise"),
@@ -41,6 +41,77 @@ internal sealed class PrivateStatsReferenceStore
         [116] = ("employees_nonfarm_individual_business_establishments", "person"),
         [118] = ("female_employees_nonfarm_individual_business_establishments", "person")
     };
+
+    // Only metadata and schema rules are compiled. No published numeric cells, totals or locality rows.
+    // A source-specific table number is not globally meaningful across yearbooks.
+    internal enum SourceProfile { NinhBinh, Hcmc }
+
+    private const string Qd19DirectorySha = "2FD391335947AFFBFB86FA2B9438F0FDCA90694E80887E205266542C3236AEA1";
+    private const string NinhBinhSourceSha = "C1F2AA8E50027621D42D0120FE92B4A1A5E2F71706DD5B27F222566F524993D5";
+    private const string HcmcSourceSha = "08D63E519EE76B60FDC8948AF307B23D81B70D48E869773E87D3F9CE1268DE39";
+    private const string NinhBinhSourceUrl = "https://thongkeninhbinh.nso.gov.vn/nien-giam-thong-ke/4";
+    private const string HcmcSourceUrl = "https://thongkehochiminh.nso.gov.vn/uploads/NIEN%20GIAM%20TP%202025_20261016104855_16a485877d7a4c18b4c8d457120e6e12.pdf";
+    private static readonly Dictionary<int, (string Measure, string Unit, string Period, DateOnly ReferenceDate, int FirstPage, int LastPage)> HcmcMeasures = new()
+    {
+        [66] = ("active_enterprises_with_business_outcomes", "enterprise", "2024", new DateOnly(2024, 12, 31), 230, 235),
+        [69] = ("employees_active_enterprises_with_business_outcomes", "person", "2024", new DateOnly(2024, 12, 31), 239, 244),
+        // Table 72 has an unresolved source-total discrepancy; intentionally no entry.
+        [103] = ("active_cooperatives_with_business_outcomes", "cooperative", "2024", new DateOnly(2024, 12, 31), 380, 386),
+        [104] = ("employees_active_cooperatives_with_business_outcomes", "person", "2024", new DateOnly(2024, 12, 31), 387, 393),
+        [106] = ("nonfarm_individual_business_establishments", "establishment", "2025", new DateOnly(2025, 12, 31), 395, 401),
+        [108] = ("employees_nonfarm_individual_business_establishments", "person", "2025", new DateOnly(2025, 12, 31), 403, 409),
+        [110] = ("female_employees_nonfarm_individual_business_establishments", "person", "2025", new DateOnly(2025, 12, 31), 411, 417)
+    };
+
+    // This resolves metadata only, not authority or rights. Validate() checks the
+    // exact configured file/source/directory hashes and the real/synthetic rights gate first.
+    internal static SourceProfile? ResolveProfile(Pack p)
+    {
+        if (p.Source is null || p.Geography is null) return null;
+        var g = p.Geography;
+        var source = p.Source;
+        if (g.ValidFrom != new DateOnly(2025, 7, 1) || g.RecastStatus != "method-not-verified")
+            return null;
+        if (p.Synthetic)
+        {
+            if (g.Edition != "SYNTHETIC_QD19_PLAN" || source.PublicationDate != new DateOnly(2026, 11, 1))
+                return null;
+            if (p.Id == "fx-stock" && g.ProvinceCode == "99" && source.Url == "https://source-example.invalid/stock" &&
+                HashEquals(source.PdfSha256, new string('a', 64)) && HashEquals(g.DirectorySha256, new string('b', 64)))
+                return SourceProfile.NinhBinh;
+            if (p.Id == "fx-hcmc-stock" && g.ProvinceCode == "98" && source.Url == "https://source-example.invalid/hcmc-stock" &&
+                HashEquals(source.PdfSha256, new string('c', 64)) && HashEquals(g.DirectorySha256, new string('d', 64)))
+                return SourceProfile.Hcmc;
+            return null;
+        }
+        if (g.Edition != "QD19/2025/QD-TTg" || !HashEquals(g.DirectorySha256, Qd19DirectorySha))
+            return null;
+        if (p.Id == "ninh-binh-stock-2024-2025" && g.ProvinceCode == "37" &&
+            source.Url == NinhBinhSourceUrl && HashEquals(source.PdfSha256, NinhBinhSourceSha) &&
+            source.PublicationDate == new DateOnly(2026, 11, 4))
+            return SourceProfile.NinhBinh;
+        if (p.Id == "hcmc-current-locality-stock-2024-2025" && g.ProvinceCode == "79" &&
+            source.Url == HcmcSourceUrl && HashEquals(source.PdfSha256, HcmcSourceSha) &&
+            source.PublicationDate == new DateOnly(2026, 10, 16))
+            return SourceProfile.Hcmc;
+        return null; // no cross-source fallback or union of table numbers
+    }
+
+    private static bool HashEquals(string? actual, string expected) =>
+        string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
+
+    private static bool MatchesProfileSeries(SourceProfile profile, Series t)
+    {
+        if (profile == SourceProfile.NinhBinh)
+            return NinhBinhMeasures.TryGetValue(t.TableNo, out var n) &&
+                t.Measure == n.Measure && t.Scope == n.Measure && t.Unit == n.Unit;
+        if (profile != SourceProfile.Hcmc || !HcmcMeasures.TryGetValue(t.TableNo, out var h))
+            return false;
+        return t.Measure == h.Measure && t.Scope == h.Measure && t.Unit == h.Unit &&
+            t.Period == h.Period && t.ReferenceDate == h.ReferenceDate && t.Status == "preliminary" &&
+            t.Cells.All(c => c.Presence == "observed" && c.Value is >= 0 &&
+                c.PdfPageOneBased == c.PrintedPage && c.PrintedPage >= h.FirstPage && c.PrintedPage <= h.LastPage);
+    }
 
     internal static async Task<Loaded?> LoadAsync(PrivateStatsReferenceSettings settings, IWebHostEnvironment env, CancellationToken ct)
     {
@@ -109,22 +180,32 @@ internal sealed class PrivateStatsReferenceStore
             g.Edition != (p.Synthetic ? "SYNTHETIC_QD19_PLAN" : "QD19/2025/QD-TTg") ||
             g.ValidFrom != new DateOnly(2025, 7, 1) || g.RecastStatus != "method-not-verified") return false;
         if (p.Localities.Length is < 1 or > 350 || p.Series.Length is < 1 or > 9) return false;
+        var profile = ResolveProfile(p);
+        if (profile is null) return false;
+        // The HCMC review projection is complete for exactly seven accepted scopes.
+        // File hash ties the actual data to its independently reviewed projection.
+        if (profile == SourceProfile.Hcmc && (p.Localities.Length != 168 || p.Series.Length != HcmcMeasures.Count))
+            return false;
         var codes = new HashSet<string>(StringComparer.Ordinal);
         var tables = new HashSet<int>();
         if (!p.Localities.All(l => l is not null && Digits(l.Code, 5) && Text(l.Label, 100) && codes.Add(l.Code))) return false;
+        if (profile == SourceProfile.Hcmc && p.Localities.Select(l => l.Label).Distinct(StringComparer.Ordinal).Count() != p.Localities.Length)
+            return false;
         foreach (var t in p.Series)
         {
-            if (t is null || !tables.Add(t.TableNo) || !Measures.TryGetValue(t.TableNo, out var m) ||
-                t.Measure != m.Measure || t.Scope != m.Measure || t.Unit != m.Unit ||
+            if (t is null || !tables.Add(t.TableNo) ||
                 t.Cells is null || t.Cells.Length != p.Localities.Length ||
                 !Digits(t.Period, 4) || !int.TryParse(t.Period, out var year) || year is < 2024 or > 2026 ||
                 t.Status is not ("as_published" or "preliminary" or "official" or "revised") ||
                 (t.ReferenceDate is { } date && date.Year != year)) return false;
             if (!t.Cells.All(c => c is not null && c.PdfPageOneBased is >= 1 and <= 5000 && c.PrintedPage is >= 1 and <= 5000 &&
                 (c.Presence == "observed" ? c.Value is >= 0 : c.Presence == "not_reported" && c.Value is null))) return false;
+            if (!MatchesProfileSeries(profile.Value, t)) return false;
         }
-        // Subset checks apply only when both series exist with the same actual period/status/reference scope.
-        return Subset(p.Series, 80, 77) && Subset(p.Series, 118, 116);
+        // Subset checks apply only within the selected source and matching period/status/reference scope.
+        return profile == SourceProfile.Hcmc
+            ? Subset(p.Series, 110, 108)
+            : Subset(p.Series, 80, 77) && Subset(p.Series, 118, 116);
     }
 
     private static bool Subset(Series[] all, int female, int total)
